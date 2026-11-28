@@ -136,7 +136,7 @@ class PostgresPrivateMediaMigrationJournalTest extends TestCase
 
         $this->assertSame('passed', $delta['report']['status']);
         $this->assertSame(0, $delta['report']['pending_delete_jobs_count']);
-        $this->assertSame($snapshot['revision'] + 2, $delta['report']['current_revision']);
+        $this->assertSame($snapshot['revision'] + 2, $delta['report']['to_revision']);
 
         $destination = new FilesystemPrivateObjectStorage(Storage::disk('migration_destination'));
         $source = app(PrivateObjectStorage::class);
