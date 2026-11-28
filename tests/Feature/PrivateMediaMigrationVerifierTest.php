@@ -215,7 +215,7 @@ class PrivateMediaMigrationVerifierTest extends TestCase
 
         $destination = \Mockery::mock(PrivateObjectStorage::class);
         $destination->shouldReceive('listObjects')->once()->with('users')->andReturn([]);
-        $destination->shouldReceive('exists')->once()->with($row['destination_key'])->andReturnFalse();
+        $destination->shouldReceive('exists')->twice()->with($row['destination_key'])->andReturnFalse();
         $destination->shouldReceive('put')->once()->with($row['destination_key'], 'verified source');
         $destination->shouldReceive('get')->once()->with($row['destination_key'])->andReturn('tampered read-back');
 

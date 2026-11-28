@@ -37,8 +37,69 @@ final class PrivateMediaMigrationVerifier
     }
 
     /**
-     * Copy a manifest batch only after both inventories and every source
-     * object's bytes pass preflight. Source objects are never deleted.
+     * Reconcile a complete metadata-key snapshot against one complete object
+     * inventory. Call this separately from bounded copy batches. The returned
+     * report contains counts only and never exposes object keys.
+     *
+     * @param iterable<string> $metadataKeys
+     */
+    public function reconcileInventory(iterable $metadataKeys, PrivateObjectStorage $storage): array
+    {
+        $errors = [];
+        $expectedKeys = [];
+
+        foreach ($metadataKeys as $key) {
+            if (! is_string($key) || $this->parseObjectKey($key) === null) {
+                $this->addError($errors, 'INVALID_METADATA_OBJECT_KEY');
+
+                continue;
+            }
+
+            if (isset($expectedKeys[$key])) {
+                $this->addError($errors, 'DUPLICATE_METADATA_OBJECT_KEY');
+
+                continue;
+            }
+
+            $expectedKeys[$key] = true;
+        }
+
+        $actualKeys = $this->listKeys($storage, 'OBJECT_LIST_FAILED', $errors);
+        $missingCount = 0;
+        $orphanCount = 0;
+
+        foreach ($expectedKeys as $key => $_) {
+            if (! isset($actualKeys[$key])) {
+                $missingCount++;
+                $this->addError($errors, 'OBJECT_MISSING_FOR_METADATA');
+            }
+        }
+
+        foreach ($actualKeys as $key => $_) {
+            if (! isset($expectedKeys[$key])) {
+                $orphanCount++;
+                $this->addError($errors, 'ORPHAN_CANDIDATE');
+            }
+        }
+
+        ksort($errors);
+
+        return [
+            'schema_version' => self::SCHEMA_VERSION,
+            'status' => $errors === [] ? 'passed' : 'blocked',
+            'metadata_key_count' => count($expectedKeys),
+            'object_key_count' => count($actualKeys),
+            'missing_object_count' => $missingCount,
+            'orphan_object_count' => $orphanCount,
+            'error_count' => array_sum($errors),
+            'error_counts' => $errors,
+        ];
+    }
+
+    /**
+     * Copy a bounded manifest batch after validating only the keys in that
+     * batch. Full-snapshot orphan reconciliation is a separate operation.
+     * Source objects are never deleted.
      *
      * The caller must inject explicitly selected storage adapters. This
      * service does not resolve disks, read environment variables, mutate
@@ -69,33 +130,18 @@ final class PrivateMediaMigrationVerifier
             );
         }
 
-        $expectedSourceKeys = [];
-        $expectedDestinationKeys = [];
-
-        foreach ($rows as $row) {
-            $expectedSourceKeys[$row['source_key']] = true;
-            $expectedDestinationKeys[$row['destination_key']] = true;
-        }
-
-        $sourceKeys = $this->listKeys($source, 'SOURCE_LIST_FAILED', $errors);
-        $destinationKeys = $this->listKeys($destination, 'DESTINATION_LIST_FAILED', $errors);
-
-        foreach ($sourceKeys as $key => $_) {
-            if (! isset($expectedSourceKeys[$key])) {
-                $this->addError($errors, 'ORPHAN_CANDIDATE');
-            }
-        }
-
-        foreach ($destinationKeys as $key => $_) {
-            if (! isset($expectedDestinationKeys[$key])) {
-                $this->addError($errors, 'DESTINATION_ORPHAN_CANDIDATE');
-            }
-        }
-
         $alreadyPresent = [];
 
         foreach ($rows as $row) {
-            if (! isset($sourceKeys[$row['source_key']])) {
+            try {
+                $sourceExists = $source->exists($row['source_key']);
+            } catch (Throwable) {
+                $this->addError($errors, 'SOURCE_EXISTS_CHECK_FAILED');
+
+                continue;
+            }
+
+            if (! $sourceExists) {
                 $this->addError($errors, 'SOURCE_OBJECT_MISSING');
 
                 continue;
@@ -117,7 +163,15 @@ final class PrivateMediaMigrationVerifier
 
             $this->verifyBytes($sourceBytes, $row, 'SOURCE', $errors);
 
-            if (! isset($destinationKeys[$row['destination_key']])) {
+            try {
+                $destinationExists = $destination->exists($row['destination_key']);
+            } catch (Throwable) {
+                $this->addError($errors, 'DESTINATION_EXISTS_CHECK_FAILED');
+
+                continue;
+            }
+
+            if (! $destinationExists) {
                 continue;
             }
 
