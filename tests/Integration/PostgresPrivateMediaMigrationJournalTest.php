@@ -61,14 +61,15 @@ class PostgresPrivateMediaMigrationJournalTest extends TestCase
     public function test_postgresql_snapshot_and_delta_preserve_ordered_upload_and_delete_events(): void
     {
         $owner = $this->createOwner();
+        $revisionBeforeSnapshot = (int) DB::table('private_media_migration_state')->where('id', 1)->value('revision');
         $first = $this->createMedia($owner, 'initial PostgreSQL media');
         $snapshotResult = app(PrivateMediaMigrationSnapshotService::class)->capture();
         $snapshot = $snapshotResult['snapshot'];
 
         $this->assertSame('passed', $snapshotResult['report']['status']);
-        $this->assertSame(1, $snapshotResult['report']['snapshot_revision']);
+        $this->assertSame($revisionBeforeSnapshot + 1, $snapshotResult['report']['snapshot_revision']);
         $this->assertNotNull($snapshot);
-        $this->assertSame(1, $snapshot['revision']);
+        $this->assertSame($revisionBeforeSnapshot + 1, $snapshot['revision']);
         $this->assertCount(1, $snapshot['records']);
 
         $second = $this->createMedia($owner, 'new PostgreSQL upload');
@@ -113,10 +114,13 @@ class PostgresPrivateMediaMigrationJournalTest extends TestCase
         $this->assertSame(1, $pendingDelta['report']['upsert_count']);
         $this->assertSame(1, $pendingDelta['report']['delete_count']);
         $this->assertSame(1, $pendingDelta['report']['pending_delete_jobs_count']);
-        $this->assertSame([2, 3], array_map(
-            static fn (array $event): int => (int) $event['revision'],
-            $pendingDelta['events'],
-        ));
+        $this->assertSame(
+            [$snapshot['revision'] + 1, $snapshot['revision'] + 2],
+            array_map(
+                static fn (array $event): int => (int) $event['revision'],
+                $pendingDelta['events'],
+            ),
+        );
 
         $deleteJob = new DeletePrivateObjectJob($first->object_key);
         $deleteJob->handle(
@@ -132,7 +136,7 @@ class PostgresPrivateMediaMigrationJournalTest extends TestCase
 
         $this->assertSame('passed', $delta['report']['status']);
         $this->assertSame(0, $delta['report']['pending_delete_jobs_count']);
-        $this->assertSame(3, $delta['report']['current_revision']);
+        $this->assertSame($snapshot['revision'] + 2, $delta['report']['current_revision']);
 
         $destination = new FilesystemPrivateObjectStorage(Storage::disk('migration_destination'));
         $source = app(PrivateObjectStorage::class);
@@ -183,12 +187,20 @@ class PostgresPrivateMediaMigrationJournalTest extends TestCase
 
         try {
             DB::transaction(function () use ($media): void {
-                $locked = UserMedia::query()
+                $owner = User::query()
+                    ->whereKey($media->user_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $journal = app(PrivateMediaMigrationJournal::class);
+                $journal->lockAndGetRevision();
+
+                $locked = $owner->media()
                     ->whereKey($media->getKey())
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                app(PrivateMediaMigrationJournal::class)->recordDelete($locked, 'user_delete');
+                $journal->recordDelete($locked, 'user_delete');
                 $locked->delete();
 
                 throw new RuntimeException('synthetic PostgreSQL journal rollback');
