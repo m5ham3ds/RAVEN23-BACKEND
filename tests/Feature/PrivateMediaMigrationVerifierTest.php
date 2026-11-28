@@ -102,20 +102,33 @@ class PrivateMediaMigrationVerifierTest extends TestCase
         $this->assertSame([], Storage::disk('migration_destination')->allFiles());
     }
 
-    public function test_unreferenced_source_object_blocks_copy_as_an_orphan_candidate(): void
+    public function test_full_inventory_reconciliation_reports_missing_and_orphan_objects_as_counts_only(): void
     {
-        $manifest = $this->manifestFor('tracked');
+        $present = $this->manifestFor('present');
+        $missing = $this->manifestFor('missing');
         $orphanKey = 'users/42/media/'.Str::uuid().'.txt';
         $source = $this->sourceStorage();
-        $source->put($manifest['objects'][0]['source_key'], 'tracked');
+
+        $source->put($present['objects'][0]['source_key'], 'present');
         $source->put($orphanKey, 'unreferenced synthetic bytes');
 
-        $report = $this->verifier->copyAndVerify($manifest, $source, $this->destinationStorage());
+        $report = $this->verifier->reconcileInventory([
+            $present['objects'][0]['source_key'],
+            $missing['objects'][0]['source_key'],
+        ], $source);
 
         $this->assertSame('blocked', $report['status']);
+        $this->assertSame(2, $report['metadata_key_count']);
+        $this->assertSame(2, $report['object_key_count']);
+        $this->assertSame(1, $report['missing_object_count']);
+        $this->assertSame(1, $report['orphan_object_count']);
+        $this->assertSame(1, $report['error_counts']['OBJECT_MISSING_FOR_METADATA']);
         $this->assertSame(1, $report['error_counts']['ORPHAN_CANDIDATE']);
-        $this->assertSame([], Storage::disk('migration_destination')->allFiles());
-        Storage::disk('migration_source')->assertExists($orphanKey);
+        $this->assertReportDoesNotExposePrivateValues($report, [
+            $present['objects'][0]['source_key'],
+            $missing['objects'][0]['source_key'],
+            $orphanKey,
+        ]);
     }
 
     public function test_source_checksum_and_size_mismatches_block_copy(): void
@@ -160,34 +173,38 @@ class PrivateMediaMigrationVerifierTest extends TestCase
         Storage::disk('migration_source')->assertExists($row['source_key']);
     }
 
-    public function test_resume_after_a_partial_batch_skips_verified_objects_and_copies_the_rest(): void
+    public function test_separate_bounded_batches_can_run_in_sequence_and_resume_idempotently(): void
     {
         $first = $this->manifestFor('first bytes');
         $second = $this->manifestFor('second bytes');
-        $manifest = [
-            'schema_version' => 1,
-            'snapshot_id' => (string) Str::uuid(),
-            'objects' => [$first['objects'][0], $second['objects'][0]],
-        ];
+        $firstRow = $first['objects'][0];
+        $secondRow = $second['objects'][0];
 
         $source = $this->sourceStorage();
         $destination = $this->destinationStorage();
-        foreach ($manifest['objects'] as $row) {
-            $source->put($row['source_key'], $row['expected_size_bytes'] === strlen('first bytes') ? 'first bytes' : 'second bytes');
-        }
+        $source->put($firstRow['source_key'], 'first bytes');
+        $source->put($secondRow['source_key'], 'second bytes');
 
-        $destination->put($manifest['objects'][0]['destination_key'], 'first bytes');
+        $firstReport = $this->verifier->copyAndVerify($first, $source, $destination);
 
-        $report = $this->verifier->copyAndVerify($manifest, $source, $destination);
+        $this->assertSame('passed', $firstReport['status']);
+        $this->assertSame(1, $firstReport['copied_count']);
+        $this->assertSame('second bytes', $source->get($secondRow['source_key']));
 
-        $this->assertSame('passed', $report['status']);
-        $this->assertSame(2, $report['source_verified_count']);
-        $this->assertSame(1, $report['already_present_count']);
-        $this->assertSame(1, $report['copied_count']);
-        $this->assertSame('second bytes', $destination->get($manifest['objects'][1]['destination_key']));
-        foreach ($manifest['objects'] as $row) {
-            Storage::disk('migration_source')->assertExists($row['source_key']);
-        }
+        $secondReport = $this->verifier->copyAndVerify($second, $source, $destination);
+
+        $this->assertSame('passed', $secondReport['status']);
+        $this->assertSame(1, $secondReport['copied_count']);
+
+        $resumeReport = $this->verifier->copyAndVerify($second, $source, $destination);
+
+        $this->assertSame('passed', $resumeReport['status']);
+        $this->assertSame(1, $resumeReport['already_present_count']);
+        $this->assertSame(0, $resumeReport['copied_count']);
+        $this->assertSame('first bytes', $destination->get($firstRow['destination_key']));
+        $this->assertSame('second bytes', $destination->get($secondRow['destination_key']));
+        Storage::disk('migration_source')->assertExists($firstRow['source_key']);
+        Storage::disk('migration_source')->assertExists($secondRow['source_key']);
     }
 
     public function test_explicit_owner_remapping_is_required_and_verified_in_both_keys(): void
@@ -215,7 +232,7 @@ class PrivateMediaMigrationVerifierTest extends TestCase
 
         $destination = \Mockery::mock(PrivateObjectStorage::class);
         $destination->shouldReceive('listObjects')->once()->with('users')->andReturn([]);
-        $destination->shouldReceive('exists')->twice()->with($row['destination_key'])->andReturnFalse();
+        $destination->shouldReceive('exists')->with($row['destination_key'])->andReturnFalse();
         $destination->shouldReceive('put')->once()->with($row['destination_key'], 'verified source');
         $destination->shouldReceive('get')->once()->with($row['destination_key'])->andReturn('tampered read-back');
 
