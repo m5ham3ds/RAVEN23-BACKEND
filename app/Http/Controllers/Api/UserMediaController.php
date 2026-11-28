@@ -162,12 +162,18 @@ class UserMediaController extends Controller
     public function destroy(Request $request, string $mediaId): JsonResponse
     {
         DB::transaction(function () use ($request, $mediaId): void {
-            $media = $request->user()->media()
+            // Keep the same owner -> journal -> media lock order as uploads and account deletion.
+            $owner = $request->user()->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($request->user()->getKey());
+
+            $this->migrationJournal->lockAndGetRevision();
+
+            $media = $owner->media()
                 ->whereKey($mediaId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->migrationJournal->lockAndGetRevision();
             $this->migrationJournal->recordDelete($media, 'user_delete');
             DeletePrivateObjectJob::dispatch($media->object_key);
             $media->delete();
