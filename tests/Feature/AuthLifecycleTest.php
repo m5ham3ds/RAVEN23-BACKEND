@@ -54,6 +54,18 @@ class AuthLifecycleTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::connection('sqlite')->create('user_media', static function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('purpose', 16);
+            $table->string('object_key', 512)->unique();
+            $table->string('original_name', 180);
+            $table->string('mime_type', 127);
+            $table->unsignedBigInteger('size_bytes');
+            $table->char('checksum_sha256', 64);
+            $table->timestamps();
+        });
+
         Schema::connection('sqlite')->create('personal_access_tokens', static function (Blueprint $table): void {
             $table->id();
             $table->morphs('tokenable');
@@ -554,6 +566,42 @@ class AuthLifecycleTest extends TestCase
         $this->withToken($guestToken)->getJson('/api/v1/user/profile')->assertUnauthorized();
     }
 
+    public function test_login_refuses_to_consume_a_guest_account_that_still_owns_private_media(): void
+    {
+        $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $guest = $this->postJson('/api/v1/auth/guest')->assertOk();
+        $guestId = (int) $guest->json('user.id');
+        $guestToken = (string) $guest->json('token');
+        $mediaId = (string) \Illuminate\Support\Str::uuid();
+
+        DB::table('user_media')->insert([
+            'id' => $mediaId,
+            'user_id' => $guestId,
+            'purpose' => 'attachment',
+            'object_key' => sprintf('users/%d/media/%s.txt', $guestId, $mediaId),
+            'original_name' => 'guest-private.txt',
+            'mime_type' => 'text/plain',
+            'size_bytes' => 13,
+            'checksum_sha256' => hash('sha256', 'guest-private'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'raven-test@example.test',
+            'password' => 'Raven-Test-Password-42!',
+            'guest_token' => $guestToken,
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'guest_media_requires_reconciliation');
+
+        $this->assertDatabaseHas('users', ['id' => $guestId, 'is_guest' => true]);
+        $this->assertDatabaseHas('user_media', ['id' => $mediaId, 'user_id' => $guestId]);
+        $this->withToken($guestToken)
+            ->getJson('/api/v1/user/profile')
+            ->assertOk()
+            ->assertJsonPath('user.id', $guestId);
+    }
+
     public function test_google_creates_a_verified_account_and_reuses_it_on_next_login(): void
     {
         $this->useGoogleClaims($this->googleClaims());
@@ -591,6 +639,50 @@ class AuthLifecycleTest extends TestCase
             ->assertJsonPath('code', 'email_password_account_exists');
 
         $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_google_linking_refuses_to_discard_a_guest_that_still_owns_private_media(): void
+    {
+        $target = $this->postJson('/api/v1/auth/register', $this->registrationData([
+            'email' => 'google-test@example.test',
+            'username' => 'google_target',
+        ]))->assertCreated();
+        $targetUser = User::findOrFail($target->json('user.id'));
+        $targetUser->forceFill([
+            'provider' => 'google',
+            'google_id' => 'google-subject-123456789',
+            'is_verified' => true,
+            'email_verified_at' => now(),
+        ])->save();
+
+        $guest = $this->postJson('/api/v1/auth/guest')->assertOk();
+        $guestId = (int) $guest->json('user.id');
+        $guestToken = (string) $guest->json('token');
+        $mediaId = (string) \Illuminate\Support\Str::uuid();
+
+        DB::table('user_media')->insert([
+            'id' => $mediaId,
+            'user_id' => $guestId,
+            'purpose' => 'attachment',
+            'object_key' => sprintf('users/%d/media/%s.txt', $guestId, $mediaId),
+            'original_name' => 'guest-private.txt',
+            'mime_type' => 'text/plain',
+            'size_bytes' => 13,
+            'checksum_sha256' => hash('sha256', 'guest-private'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->useGoogleClaims($this->googleClaims());
+        $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+            'guest_token' => $guestToken,
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'guest_media_requires_reconciliation');
+
+        $this->assertDatabaseHas('users', ['id' => $guestId, 'is_guest' => true]);
+        $this->assertDatabaseHas('users', ['id' => $targetUser->getKey(), 'google_id' => 'google-subject-123456789']);
+        $this->assertDatabaseHas('user_media', ['id' => $mediaId, 'user_id' => $guestId]);
     }
 
     public function test_unverified_google_email_is_rejected_without_creating_an_account(): void

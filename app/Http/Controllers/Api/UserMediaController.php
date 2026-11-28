@@ -6,6 +6,7 @@ use App\Contracts\Storage\PrivateObjectStorage;
 use App\Http\Controllers\Controller;
 use App\Jobs\DeletePrivateObjectJob;
 use App\Models\UserMedia;
+use App\Services\Storage\PrivateMediaMigrationJournal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,10 @@ use Throwable;
 
 class UserMediaController extends Controller
 {
-    public function __construct(private readonly PrivateObjectStorage $storage) {}
+    public function __construct(
+        private readonly PrivateObjectStorage $storage,
+        private readonly PrivateMediaMigrationJournal $migrationJournal,
+    ) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -90,6 +94,8 @@ class UserMediaController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($request->user()->getKey());
 
+                $this->migrationJournal->lockAndGetRevision();
+
                 if ($quotaBytes > 0) {
                     $usedBytes = (int) $owner->media()->sum('size_bytes');
 
@@ -102,8 +108,7 @@ class UserMediaController extends Controller
 
                 $this->storage->put($objectKey, $contents);
 
-                return $owner->media()->create([
-                    'id' => $mediaId,
+                $media = new UserMedia([
                     'purpose' => $purpose,
                     'object_key' => $objectKey,
                     'original_name' => $originalName,
@@ -111,6 +116,11 @@ class UserMediaController extends Controller
                     'size_bytes' => $sizeBytes,
                     'checksum_sha256' => hash('sha256', $contents),
                 ]);
+                $media->setAttribute('id', $mediaId);
+                $owner->media()->save($media);
+                $this->migrationJournal->recordUpsert($media);
+
+                return $media;
             });
         } catch (Throwable $exception) {
             try {
@@ -157,6 +167,8 @@ class UserMediaController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->migrationJournal->lockAndGetRevision();
+            $this->migrationJournal->recordDelete($media, 'user_delete');
             DeletePrivateObjectJob::dispatch($media->object_key);
             $media->delete();
         });

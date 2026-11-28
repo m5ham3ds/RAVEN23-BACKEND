@@ -6,6 +6,7 @@ use App\Contracts\Storage\PrivateObjectStorage;
 use App\Jobs\DeletePrivateObjectJob;
 use App\Models\User;
 use App\Models\UserMedia;
+use App\Services\Storage\PrivateMediaMigrationJournal;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
@@ -107,6 +108,7 @@ class UserMediaTest extends TestCase
             'checksum_sha256' => hash('sha256', $uploaded['bytes']),
         ]);
         Storage::disk('private_media')->assertExists($uploaded['media']->object_key);
+        $this->assertStringContainsString('/'.$uploaded['id'].'.', $uploaded['media']->object_key);
 
         $download = $this->withToken($account['token'])
             ->get($uploaded['url'])
@@ -119,6 +121,31 @@ class UserMediaTest extends TestCase
         $this->assertStringContainsString('private', $cacheControl);
         $this->assertStringContainsString('no-store', $cacheControl);
         $this->assertSame($uploaded['bytes'], $download->getContent());
+    }
+
+    public function test_upload_and_delete_write_ordered_private_media_journal_events_when_enabled(): void
+    {
+        config(['filesystems.private_media_migration_journal_enabled' => true]);
+
+        $account = $this->registerAccount();
+        $uploaded = $this->uploadAvatar($account['token']);
+        $this->assertDatabaseHas('private_media_migration_events', [
+            'revision' => 1,
+            'media_id' => $uploaded['id'],
+            'event_type' => 'upsert',
+        ]);
+
+        Queue::fake();
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->deleteJson('/api/v1/user/media/'.$uploaded['id'])
+            ->assertAccepted();
+
+        $events = DB::table('private_media_migration_events')->orderBy('revision')->get();
+        $this->assertCount(2, $events);
+        $this->assertSame([1, 2], $events->pluck('revision')->map(static fn ($value): int => (int) $value)->all());
+        $this->assertSame(['upsert', 'delete'], $events->pluck('event_type')->all());
+        $this->assertDatabaseHas('private_media_migration_state', ['id' => 1, 'revision' => 2]);
     }
 
     public function test_temporary_download_urls_are_signed_owner_bound_and_expire(): void
@@ -265,7 +292,7 @@ class UserMediaTest extends TestCase
                 && $job->afterCommit;
         });
 
-        Queue::pushed(DeletePrivateObjectJob::class)->first()->handle(app(PrivateObjectStorage::class));
+        Queue::pushed(DeletePrivateObjectJob::class)->first()->handle(app(PrivateObjectStorage::class), app(PrivateMediaMigrationJournal::class));
         Storage::disk('private_media')->assertMissing($objectKey);
     }
 
@@ -303,7 +330,7 @@ class UserMediaTest extends TestCase
         Storage::disk('private_media')->assertMissing($objectKey);
 
         // A repeated cleanup is a successful no-op for an already-missing object.
-        (new DeletePrivateObjectJob($objectKey))->handle(app(PrivateObjectStorage::class));
+        (new DeletePrivateObjectJob($objectKey))->handle(app(PrivateObjectStorage::class), app(PrivateMediaMigrationJournal::class));
         Storage::disk('private_media')->assertMissing($objectKey);
     }
 

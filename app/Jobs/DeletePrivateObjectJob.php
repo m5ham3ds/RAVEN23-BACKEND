@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Contracts\Storage\PrivateObjectStorage;
+use App\Services\Storage\PrivateMediaMigrationJournal;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,9 +34,18 @@ class DeletePrivateObjectJob implements ShouldBeEncrypted, ShouldQueue
         return [10, 30, 90, 180];
     }
 
-    public function handle(PrivateObjectStorage $storage): void
+    public function handle(PrivateObjectStorage $storage, PrivateMediaMigrationJournal $migrationJournal): void
     {
-        // Missing objects are treated as successful idempotent deletions.
-        $storage->delete($this->objectKey);
+        if (! $migrationJournal->enabled()) {
+            // Missing objects are treated as successful idempotent deletions.
+            $storage->delete($this->objectKey);
+
+            return;
+        }
+
+        DB::transaction(function () use ($storage, $migrationJournal): void {
+            $migrationJournal->lockAndGetRevision();
+            $storage->delete($this->objectKey);
+        });
     }
 }

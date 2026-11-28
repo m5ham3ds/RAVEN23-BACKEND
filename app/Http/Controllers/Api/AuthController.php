@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DeletePrivateObjectJob;
 use App\Models\User;
 use App\Services\Notifications\NotificationOutboxService;
+use App\Services\Storage\PrivateMediaMigrationJournal;
 use App\Support\GoogleIdTokenVerifier;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,10 @@ use Throwable;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly GoogleIdTokenVerifier $googleVerifier) {}
+    public function __construct(
+        private readonly GoogleIdTokenVerifier $googleVerifier,
+        private readonly PrivateMediaMigrationJournal $mediaJournal,
+    ) {}
 
     private function markStage(Request $request, string $stage): void
     {
@@ -425,10 +429,29 @@ class AuthController extends Controller
         $this->markStage($request, 'login.consume_guest_account');
         $guest = $this->guestAccount($data['guest_token'] ?? null);
         if ($guest && ! $guest->is($user)) {
-            DB::transaction(function () use ($guest): void {
-                $guest->tokens()->delete();
-                $guest->delete();
+            $consumed = DB::transaction(function () use ($guest): bool {
+                $lockedGuest = User::query()->whereKey($guest->getKey())->lockForUpdate()->first();
+                if (! $lockedGuest) {
+                    return true;
+                }
+
+                if (Schema::hasTable('user_media') && $lockedGuest->media()->exists()) {
+                    return false;
+                }
+
+                $lockedGuest->tokens()->delete();
+                $lockedGuest->delete();
+
+                return true;
             });
+
+            if (! $consumed) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'guest_media_requires_reconciliation',
+                    'message' => 'The guest account contains private media that must be reconciled before account linking.',
+                ], 409);
+            }
         }
 
         $this->markStage($request, 'login.issue_session');
@@ -498,6 +521,16 @@ class AuthController extends Controller
                     'email_password_account_exists',
                     'This email already has a password account. Sign in with your password first.',
                 );
+            }
+
+            if ($user && $guest && ! $user->is($guest)) {
+                $lockedGuest = User::query()->whereKey($guest->getKey())->lockForUpdate()->first();
+                if ($lockedGuest && Schema::hasTable('user_media') && $lockedGuest->media()->exists()) {
+                    return $this->googleConflict(
+                        'guest_media_requires_reconciliation',
+                        'The guest account contains private media that must be reconciled before account linking.',
+                    );
+                }
             }
 
             if ($user) {
@@ -959,8 +992,10 @@ class AuthController extends Controller
             // Encrypted cleanup jobs retain only server-generated object keys.
             // afterCommit prevents deletion before the account transaction commits.
             if (Schema::hasTable('user_media')) {
-                foreach ($owner->media()->orderBy('id')->pluck('object_key') as $objectKey) {
-                    DeletePrivateObjectJob::dispatch((string) $objectKey);
+                foreach ($owner->media()->orderBy('id')->get() as $media) {
+                    $this->mediaJournal->lockAndGetRevision();
+                    $this->mediaJournal->recordDelete($media, 'account_delete');
+                    DeletePrivateObjectJob::dispatch((string) $media->object_key);
                 }
             }
 

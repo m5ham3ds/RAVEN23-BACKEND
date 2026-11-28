@@ -44,6 +44,8 @@ RUN set -eu; \
       tests/Feature/LaravelFoundationTest.php tests/Feature/RuntimeHealthTest.php \
       tests/Feature/SecurityResponseTest.php tests/Feature/QueuedNotificationsTest.php tests/Fixtures/IdempotentNotificationOutboxTransportFake.php tests/Fixtures/TransientFailingNotificationOutboxTransportFake.php tests/Feature/PrivateObjectStorageTest.php tests/Feature/UserMediaTest.php \
       app/Services/Storage/PrivateMediaMigrationVerifier.php tests/Feature/PrivateMediaMigrationVerifierTest.php \
+      app/Services/Storage/PrivateMediaMigrationJournal.php app/Services/Storage/PrivateMediaMigrationSnapshotService.php \
+      database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php tests/Feature/PrivateMediaMigrationSnapshotTest.php \
       tests/Integration/PostgresAuthLifecycleTest.php tests/Integration/PostgresNotificationOutboxTest.php tests/Integration/PostgresUserMediaTest.php \
       tests/Integration/S3PrivateObjectStorageTest.php tests/Fixtures/ConcurrentWellnessSyncWorker.php docker/Caddyfile docker/entrypoint.sh \
       docker/queue-worker.sh docker/php-production.ini; do \
