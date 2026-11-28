@@ -4,13 +4,13 @@ namespace App\Jobs;
 
 use App\Contracts\Storage\PrivateObjectStorage;
 use App\Services\Storage\PrivateMediaMigrationJournal;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 
 class DeletePrivateObjectJob implements ShouldBeEncrypted, ShouldQueue
 {

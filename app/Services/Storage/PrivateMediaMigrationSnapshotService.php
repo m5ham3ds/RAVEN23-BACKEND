@@ -86,6 +86,7 @@ final class PrivateMediaMigrationSnapshotService
                     (string) $row->id,
                 )) {
                     $this->addError($errors, 'OWNER_OR_MEDIA_PATH_MISMATCH');
+
                     continue;
                 }
 
@@ -93,11 +94,13 @@ final class PrivateMediaMigrationSnapshotService
                     $contents = $this->storage->get((string) $row->object_key);
                 } catch (Throwable) {
                     $this->addError($errors, 'SOURCE_READ_FAILED');
+
                     continue;
                 }
 
                 if (! is_string($contents)) {
                     $this->addError($errors, 'SOURCE_OBJECT_MISSING');
+
                     continue;
                 }
 

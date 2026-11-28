@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
@@ -572,7 +573,7 @@ class AuthLifecycleTest extends TestCase
         $guest = $this->postJson('/api/v1/auth/guest')->assertOk();
         $guestId = (int) $guest->json('user.id');
         $guestToken = (string) $guest->json('token');
-        $mediaId = (string) \Illuminate\Support\Str::uuid();
+        $mediaId = (string) Str::uuid();
 
         DB::table('user_media')->insert([
             'id' => $mediaId,
@@ -658,7 +659,7 @@ class AuthLifecycleTest extends TestCase
         $guest = $this->postJson('/api/v1/auth/guest')->assertOk();
         $guestId = (int) $guest->json('user.id');
         $guestToken = (string) $guest->json('token');
-        $mediaId = (string) \Illuminate\Support\Str::uuid();
+        $mediaId = (string) Str::uuid();
 
         DB::table('user_media')->insert([
             'id' => $mediaId,
