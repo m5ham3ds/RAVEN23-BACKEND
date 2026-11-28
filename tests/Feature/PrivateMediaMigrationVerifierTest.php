@@ -51,6 +51,9 @@ class PrivateMediaMigrationVerifierTest extends TestCase
             $row['destination_key'],
             (string) $row['source_owner_id'],
             $row['expected_sha256'],
+            $row['original_name'],
+            $row['created_at'],
+            $row['updated_at'],
         ]);
     }
 
@@ -58,7 +61,6 @@ class PrivateMediaMigrationVerifierTest extends TestCase
     {
         $manifest = $this->manifestFor('synthetic');
         $row = $manifest['objects'][0];
-        $manifest['objects'][0]['original_name'] = 'private-customer-file.txt';
         $manifest['objects'][0]['download_url'] = 'https://private.invalid/signed-download';
         $manifest['objects'][0]['access_token'] = 'synthetic-token-value';
 
@@ -69,11 +71,52 @@ class PrivateMediaMigrationVerifierTest extends TestCase
         $this->assertReportDoesNotExposePrivateValues($report, [
             $row['media_id'],
             $row['source_key'],
-            'private-customer-file.txt',
+            $row['original_name'],
             'https://private.invalid/signed-download',
             'synthetic-token-value',
             $row['expected_sha256'],
+            $row['created_at'],
+            $row['updated_at'],
         ]);
+    }
+
+    public function test_manifest_requires_a_bounded_original_name_and_valid_metadata_timestamps(): void
+    {
+        $missingName = $this->manifestFor('synthetic');
+        unset($missingName['objects'][0]['original_name']);
+
+        $missingNameReport = $this->verifier->validateManifest($missingName);
+
+        $this->assertSame('rejected', $missingNameReport['status']);
+        $this->assertSame(1, $missingNameReport['error_counts']['INVALID_OBJECT_ENTRY']);
+
+        $invalidTimestamp = $this->manifestFor('synthetic');
+        $invalidTimestamp['objects'][0]['created_at'] = 'yesterday';
+
+        $invalidTimestampReport = $this->verifier->validateManifest($invalidTimestamp);
+
+        $this->assertSame('rejected', $invalidTimestampReport['status']);
+        $this->assertSame(1, $invalidTimestampReport['error_counts']['INVALID_OBJECT_ENTRY']);
+
+        $invalidName = $this->manifestFor('synthetic');
+        $invalidName['objects'][0]['original_name'] = str_repeat('x', 181);
+
+        $invalidNameReport = $this->verifier->validateManifest($invalidName);
+
+        $this->assertSame('rejected', $invalidNameReport['status']);
+        $this->assertSame(1, $invalidNameReport['error_counts']['INVALID_OBJECT_ENTRY']);
+    }
+
+    public function test_manifest_rejects_a_batch_range_outside_the_snapshot(): void
+    {
+        $manifest = $this->manifestFor('synthetic');
+        $manifest['batch_offset'] = 1;
+        $manifest['snapshot_record_count'] = 1;
+
+        $report = $this->verifier->validateManifest($manifest);
+
+        $this->assertSame('rejected', $report['status']);
+        $this->assertSame(1, $report['error_counts']['INVALID_MANIFEST_BATCH_RANGE']);
     }
 
     public function test_manifest_rejects_owner_path_mismatch_and_path_traversal(): void
@@ -231,6 +274,9 @@ class PrivateMediaMigrationVerifierTest extends TestCase
         $manifest = [
             'schema_version' => 1,
             'snapshot_id' => (string) Str::uuid(),
+            'snapshot_revision' => 7,
+            'batch_offset' => 0,
+            'snapshot_record_count' => 2,
             'objects' => $rows,
         ];
 
@@ -282,16 +328,22 @@ class PrivateMediaMigrationVerifierTest extends TestCase
         return [
             'schema_version' => 1,
             'snapshot_id' => (string) Str::uuid(),
+            'snapshot_revision' => 7,
+            'batch_offset' => 0,
+            'snapshot_record_count' => 1,
             'objects' => [[
                 'media_id' => $mediaId,
                 'source_owner_id' => $sourceOwnerId,
                 'destination_owner_id' => $destinationOwnerId,
                 'source_key' => $sourceKey,
                 'destination_key' => $destinationKey,
+                'original_name' => 'synthetic-attachment.txt',
                 'purpose' => 'attachment',
                 'mime_type' => 'text/plain',
                 'expected_size_bytes' => strlen($bytes),
                 'expected_sha256' => hash('sha256', $bytes),
+                'created_at' => '2026-11-28 18:00:00',
+                'updated_at' => '2026-11-28 18:00:00',
             ]],
         ];
     }

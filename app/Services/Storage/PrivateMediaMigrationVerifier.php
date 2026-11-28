@@ -283,7 +283,14 @@ final class PrivateMediaMigrationVerifier
     private function inspectManifest(array $manifest): array
     {
         $errors = [];
-        $allowedManifestFields = ['schema_version', 'snapshot_id', 'objects'];
+        $allowedManifestFields = [
+            'schema_version',
+            'snapshot_id',
+            'snapshot_revision',
+            'batch_offset',
+            'snapshot_record_count',
+            'objects',
+        ];
         $unknownManifestFields = array_diff(array_keys($manifest), $allowedManifestFields);
 
         if ($unknownManifestFields !== []) {
@@ -293,11 +300,27 @@ final class PrivateMediaMigrationVerifier
         if (
             ($manifest['schema_version'] ?? null) !== self::SCHEMA_VERSION
             || ! $this->isUuid($manifest['snapshot_id'] ?? null)
+            || ! is_int($manifest['snapshot_revision'] ?? null)
+            || $manifest['snapshot_revision'] < 0
+            || ! is_int($manifest['batch_offset'] ?? null)
+            || $manifest['batch_offset'] < 0
+            || ! is_int($manifest['snapshot_record_count'] ?? null)
+            || $manifest['snapshot_record_count'] < 1
             || ! is_array($manifest['objects'] ?? null)
             || ! array_is_list($manifest['objects'])
             || $manifest['objects'] === []
         ) {
             $this->addError($errors, 'INVALID_MANIFEST_SCHEMA');
+
+            return [
+                'objects' => [],
+                'errors' => $errors,
+                'expected_bytes_total' => 0,
+            ];
+        }
+
+        if ($manifest['batch_offset'] + count($manifest['objects']) > $manifest['snapshot_record_count']) {
+            $this->addError($errors, 'INVALID_MANIFEST_BATCH_RANGE');
 
             return [
                 'objects' => [],
@@ -329,10 +352,13 @@ final class PrivateMediaMigrationVerifier
             'destination_owner_id',
             'source_key',
             'destination_key',
+            'original_name',
             'purpose',
             'mime_type',
             'expected_size_bytes',
             'expected_sha256',
+            'created_at',
+            'updated_at',
         ];
 
         foreach ($manifest['objects'] as $object) {
@@ -358,10 +384,13 @@ final class PrivateMediaMigrationVerifier
             $destinationOwnerId = $object['destination_owner_id'];
             $sourceKey = $object['source_key'];
             $destinationKey = $object['destination_key'];
+            $originalName = $object['original_name'];
             $purpose = $object['purpose'];
             $mimeType = $object['mime_type'];
             $sizeBytes = $object['expected_size_bytes'];
             $sha256 = $object['expected_sha256'];
+            $createdAt = $object['created_at'];
+            $updatedAt = $object['updated_at'];
 
             if (
                 ! $this->isUuid($mediaId)
@@ -371,12 +400,15 @@ final class PrivateMediaMigrationVerifier
                 || $destinationOwnerId < 1
                 || ! is_string($sourceKey)
                 || ! is_string($destinationKey)
+                || ! $this->isValidOriginalName($originalName)
                 || ! is_string($purpose)
                 || ! is_string($mimeType)
                 || ! is_int($sizeBytes)
                 || $sizeBytes < 0
                 || ! is_string($sha256)
                 || preg_match('/^[a-f0-9]{64}$/D', $sha256) !== 1
+                || ! $this->isValidTimestamp($createdAt)
+                || ! $this->isValidTimestamp($updatedAt)
             ) {
                 $this->addError($errors, 'INVALID_OBJECT_ENTRY');
 
@@ -443,10 +475,13 @@ final class PrivateMediaMigrationVerifier
                 'destination_owner_id' => $destinationOwnerId,
                 'source_key' => $sourceKey,
                 'destination_key' => $destinationKey,
+                'original_name' => $originalName,
                 'purpose' => $purpose,
                 'mime_type' => $mimeType,
                 'expected_size_bytes' => $sizeBytes,
                 'expected_sha256' => $sha256,
+                'created_at' => $createdAt,
+                'updated_at' => $updatedAt,
             ];
         }
 
@@ -503,6 +538,29 @@ final class PrivateMediaMigrationVerifier
             && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $value) === 1;
     }
 
+    private function isValidOriginalName(mixed $value): bool
+    {
+        return is_string($value)
+            && $value !== ''
+            && mb_check_encoding($value, 'UTF-8')
+            && mb_strlen($value) <= 180
+            && preg_match('/[\x00-\x1F\x7F]/u', $value) === 0;
+    }
+
+    private function isValidTimestamp(mixed $value): bool
+    {
+        if (
+            ! is_string($value)
+            || preg_match('/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})?$/D', $value, $matches) !== 1
+        ) {
+            return false;
+        }
+
+        return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])
+            && (int) $matches[4] <= 23
+            && (int) $matches[5] <= 59
+            && (int) $matches[6] <= 59;
+    }
     private function listKeys(
         PrivateObjectStorage $storage,
         string $failureCode,
@@ -581,3 +639,4 @@ final class PrivateMediaMigrationVerifier
         ];
     }
 }
+

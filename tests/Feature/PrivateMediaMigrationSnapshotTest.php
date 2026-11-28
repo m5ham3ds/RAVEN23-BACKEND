@@ -7,7 +7,9 @@ use App\Jobs\DeletePrivateObjectJob;
 use App\Models\User;
 use App\Models\UserMedia;
 use App\Services\Storage\PrivateMediaMigrationJournal;
+use App\Services\Storage\PrivateMediaMigrationManifestBuilder;
 use App\Services\Storage\PrivateMediaMigrationSnapshotService;
+use App\Services\Storage\PrivateMediaMigrationVerifier;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -92,6 +94,17 @@ class PrivateMediaMigrationSnapshotTest extends TestCase
         $this->assertNotNull($snapshot);
         $this->assertSame(1, count($snapshot['records']));
         $this->assertSame($media->object_key, $snapshot['records'][0]['object_key']);
+        $this->assertSame($media->original_name, $snapshot['records'][0]['original_name']);
+        $this->assertSame($media->created_at->toDateTimeString(), $snapshot['records'][0]['created_at']);
+        $this->assertSame($media->updated_at->toDateTimeString(), $snapshot['records'][0]['updated_at']);
+
+        $manifest = app(PrivateMediaMigrationManifestBuilder::class)->buildBatch($snapshot);
+        $manifestRow = $manifest['objects'][0];
+        $this->assertSame($media->object_key, $manifestRow['source_key']);
+        $this->assertSame($media->original_name, $manifestRow['original_name']);
+        $this->assertSame($media->created_at->toDateTimeString(), $manifestRow['created_at']);
+        $this->assertSame($media->updated_at->toDateTimeString(), $manifestRow['updated_at']);
+        $this->assertSame('passed', app(PrivateMediaMigrationVerifier::class)->validateManifest($manifest)['status']);
 
         $json = json_encode($report, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString($media->object_key, $json);

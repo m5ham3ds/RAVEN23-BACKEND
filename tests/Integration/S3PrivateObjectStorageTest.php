@@ -82,16 +82,22 @@ class S3PrivateObjectStorageTest extends TestCase
         $manifest = [
             'schema_version' => 1,
             'snapshot_id' => (string) Str::uuid(),
+            'snapshot_revision' => 7,
+            'batch_offset' => 0,
+            'snapshot_record_count' => 1,
             'objects' => [[
                 'media_id' => $mediaId,
                 'source_owner_id' => 42,
                 'destination_owner_id' => 73,
                 'source_key' => $sourceKey,
                 'destination_key' => $destinationKey,
+                'original_name' => 'synthetic-s3-attachment.txt',
                 'purpose' => 'attachment',
                 'mime_type' => 'text/plain',
                 'expected_size_bytes' => strlen($contents),
                 'expected_sha256' => hash('sha256', $contents),
+                'created_at' => '2026-11-28 18:00:00',
+                'updated_at' => '2026-11-28 18:00:00',
             ]],
         ];
 
