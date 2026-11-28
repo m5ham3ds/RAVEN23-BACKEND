@@ -98,7 +98,8 @@ class PrivateMediaMigrationSnapshotTest extends TestCase
         $this->assertStringNotContainsString((string) $media->getKey(), $json);
         $this->assertStringNotContainsString($media->checksum_sha256, $json);
         $this->assertStringNotContainsString($media->original_name, $json);
-        $this->assertStringNotContainsString((string) $media->user_id, $json);
+        $this->assertStringNotContainsString('"user_id"', $json);
+        $this->assertStringNotContainsString('"owner_id"', $json);
         $this->assertArrayNotHasKey('records', $report);
     }
 
