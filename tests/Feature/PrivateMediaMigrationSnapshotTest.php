@@ -97,6 +97,8 @@ class PrivateMediaMigrationSnapshotTest extends TestCase
         $this->assertStringNotContainsString($media->object_key, $json);
         $this->assertStringNotContainsString((string) $media->getKey(), $json);
         $this->assertStringNotContainsString($media->checksum_sha256, $json);
+        $this->assertStringNotContainsString($media->original_name, $json);
+        $this->assertStringNotContainsString((string) $media->user_id, $json);
         $this->assertArrayNotHasKey('records', $report);
     }
 
@@ -202,6 +204,8 @@ class PrivateMediaMigrationSnapshotTest extends TestCase
         $this->assertStringNotContainsString($first->object_key, $reportJson);
         $this->assertStringNotContainsString($second->object_key, $reportJson);
         $this->assertStringNotContainsString((string) $first->getKey(), $reportJson);
+        $this->assertStringNotContainsString($second->original_name, $reportJson);
+        $this->assertStringNotContainsString($second->checksum_sha256, $reportJson);
     }
 
     public function test_delta_rejects_a_missing_journal_revision(): void

@@ -78,10 +78,13 @@ final class PrivateMediaMigrationJournal
             'owner_id' => (int) $media->user_id,
             'event_type' => $eventType,
             'object_key' => (string) $media->object_key,
+            'original_name' => (string) $media->original_name,
             'purpose' => (string) $media->purpose,
             'mime_type' => (string) $media->mime_type,
             'size_bytes' => (int) $media->size_bytes,
             'checksum_sha256' => (string) $media->checksum_sha256,
+            'media_created_at' => $media->created_at ?? now(),
+            'media_updated_at' => $media->updated_at ?? now(),
             'reason' => $reason,
             'recorded_at' => now(),
         ]);

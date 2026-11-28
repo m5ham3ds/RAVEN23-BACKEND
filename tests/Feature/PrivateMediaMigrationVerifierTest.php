@@ -223,6 +223,33 @@ class PrivateMediaMigrationVerifierTest extends TestCase
         $this->assertSame('mapped owner', $destination->get($row['destination_key']));
     }
 
+    public function test_explicit_many_to_one_owner_mapping_supports_a_confirmed_account_merge(): void
+    {
+        $first = $this->manifestFor('first guest media', 42, 73);
+        $second = $this->manifestFor('second guest media', 84, 73);
+        $rows = [$first['objects'][0], $second['objects'][0]];
+        $manifest = [
+            'schema_version' => 1,
+            'snapshot_id' => (string) Str::uuid(),
+            'objects' => $rows,
+        ];
+
+        $source = $this->sourceStorage();
+        $destination = $this->destinationStorage();
+        $source->put($rows[0]['source_key'], 'first guest media');
+        $source->put($rows[1]['source_key'], 'second guest media');
+
+        $report = $this->verifier->copyAndVerify($manifest, $source, $destination);
+
+        $this->assertSame('passed', $report['status']);
+        $this->assertSame(2, $report['copied_count']);
+        $this->assertStringStartsWith('users/73/', $rows[0]['destination_key']);
+        $this->assertStringStartsWith('users/73/', $rows[1]['destination_key']);
+        $this->assertNotSame($rows[0]['destination_key'], $rows[1]['destination_key']);
+        $this->assertSame('first guest media', $destination->get($rows[0]['destination_key']));
+        $this->assertSame('second guest media', $destination->get($rows[1]['destination_key']));
+    }
+
     public function test_destination_read_back_mismatch_fails_and_keeps_the_source(): void
     {
         $manifest = $this->manifestFor('verified source');

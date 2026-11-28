@@ -321,7 +321,6 @@ final class PrivateMediaMigrationVerifier
         $seenSourceKeys = [];
         $seenDestinationKeys = [];
         $ownerMappings = [];
-        $reverseOwnerMappings = [];
         $expectedBytesTotal = 0;
 
         $allowedObjectFields = [
@@ -426,10 +425,7 @@ final class PrivateMediaMigrationVerifier
                 continue;
             }
 
-            if (
-                (isset($ownerMappings[$sourceOwnerId]) && $ownerMappings[$sourceOwnerId] !== $destinationOwnerId)
-                || (isset($reverseOwnerMappings[$destinationOwnerId]) && $reverseOwnerMappings[$destinationOwnerId] !== $sourceOwnerId)
-            ) {
+            if (isset($ownerMappings[$sourceOwnerId]) && $ownerMappings[$sourceOwnerId] !== $destinationOwnerId) {
                 $this->addError($errors, 'OWNER_MAPPING_CONFLICT');
 
                 continue;
@@ -439,7 +435,6 @@ final class PrivateMediaMigrationVerifier
             $seenSourceKeys[$sourceKey] = true;
             $seenDestinationKeys[$destinationKey] = true;
             $ownerMappings[$sourceOwnerId] = $destinationOwnerId;
-            $reverseOwnerMappings[$destinationOwnerId] = $sourceOwnerId;
             $expectedBytesTotal += $sizeBytes;
 
             $rows[] = [

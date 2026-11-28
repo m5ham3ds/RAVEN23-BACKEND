@@ -26,9 +26,12 @@ return new class extends Migration
                 $table->unsignedBigInteger('owner_id')->index();
                 $table->string('event_type', 16);
                 $table->string('object_key', 512);
+                $table->string('original_name', 180);
                 $table->string('purpose', 16);
                 $table->string('mime_type', 127);
                 $table->unsignedBigInteger('size_bytes');
+                $table->timestamp('media_created_at');
+                $table->timestamp('media_updated_at');
                 $table->char('checksum_sha256', 64);
                 $table->string('reason', 32)->nullable();
                 $table->timestamp('recorded_at');

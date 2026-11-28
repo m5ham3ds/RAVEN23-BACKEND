@@ -47,9 +47,12 @@ final class PrivateMediaMigrationSnapshotService
                     'user_id',
                     'purpose',
                     'object_key',
+                    'original_name',
                     'mime_type',
                     'size_bytes',
                     'checksum_sha256',
+                    'created_at',
+                    'updated_at',
                 ]);
 
             $inventory = $this->verifier->reconcileInventory(
@@ -133,10 +136,13 @@ final class PrivateMediaMigrationSnapshotService
                     'media_id' => (string) $row->id,
                     'owner_id' => (int) $row->user_id,
                     'object_key' => (string) $row->object_key,
+                    'original_name' => (string) $row->original_name,
                     'purpose' => (string) $row->purpose,
                     'mime_type' => (string) $row->mime_type,
                     'size_bytes' => $size,
                     'checksum_sha256' => $expectedHash,
+                    'created_at' => $row->created_at,
+                    'updated_at' => $row->updated_at,
                 ];
             }
 
@@ -210,10 +216,13 @@ final class PrivateMediaMigrationSnapshotService
                         'owner_id',
                         'event_type',
                         'object_key',
+                        'original_name',
                         'purpose',
                         'mime_type',
                         'size_bytes',
                         'checksum_sha256',
+                        'media_created_at',
+                        'media_updated_at',
                         'reason',
                         'recorded_at',
                     ])
