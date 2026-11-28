@@ -1,8 +1,8 @@
 # Phase12A — Private Media Object Inventory and Integrity Migration Contract
 
-**Status:** DESIGN SPECIFICATION COMPLETE; no real object inventory, copy, or restore has been run.  
-**Date:** 2026-11-28  
-**Backend baseline:** `m5ham3ds/RAVEN23-BACKEND@72cebe78fb436a6036b7144ff3b0c31e542204a0`  
+**Status:** BACKEND SYNTHETIC ACCEPTANCE COMPLETE on `e17d2d0ee1735eed3ec86f8f3e465c1b534383d9`; Phase12A overall remains IN_PROGRESS. No real production object inventory, copy, or restore has been run.  
+**Date:** 2026-11-29  
+**Backend acceptance SHA:** `m5ham3ds/RAVEN23-BACKEND@e17d2d0ee1735eed3ec86f8f3e465c1b534383d9`  
 **Scope:** provider-neutral data inventory and migration contract; no provider or target selection.
 
 ## 1. Purpose and proof boundary
@@ -130,31 +130,48 @@ Required negative assertions: no source deletion; no public visibility; no metad
 
 ## 8. Current capabilities and implementation gaps
 
-Already present:
-- metadata table with owner FK, unique object key, size and SHA-256 fields;
-- private storage abstraction with put/get/exists/delete/list;
-- current local private disk plus optional S3 disk configuration;
-- owner-scoped authenticated downloads and owner-bound temporary signed downloads;
-- encrypted after-commit deletion job and explicit dry-run/opt-in orphan cleanup;
-- SQLite Feature and PostgreSQL Integration tests for ownership, byte checksum metadata, private download, signed URL expiry, quota, and orphan/delete behavior.
+### Implemented and CI-verified at the provider-neutral synthetic boundary
 
-Not yet present/proven:
-- no migration-specific object manifest or copy/verify/rollback command;
-- object listing does not expose size/checksum; byte verification must read contents;
-- no real source or target disk inventory, object count, total bytes, or current deployment disk verified;
-- no real bucket/provider, provider-side encryption policy, or external backup configured;
-- no tested write freeze/delta capture spanning object writes, DB rows, and queued deletes;
-- no production object restore/cutover or rollback evidence.
+- PostgreSQL `user_media` metadata retains its owner FK, unique object key, size, and SHA-256 fields.
+- `PrivateObjectStorage` supports explicit put/get/exists/delete/list operations. The current default remains the local private disk; an S3 adapter is configurable but no deployed provider is assumed.
+- `PrivateMediaMigrationManifestBuilder` builds a complete restricted metadata manifest and deterministic bounded batches (maximum 500 objects), including owner mapping, allowed key shape, MIME/purpose/extension checks, timestamps, expected byte length, and SHA-256.
+- `PrivateMediaMigrationVerifier` validates manifest shape and privacy, reconciles a complete metadata-key set with a complete object inventory, and copies a bounded batch only after preflight. It verifies source bytes, rejects destination collisions, writes to an explicitly injected destination adapter, reads the destination back, and checks byte length and SHA-256. It never deletes source objects, changes active-disk configuration, mutates metadata, resolves disks from environment variables, or dispatches cleanup jobs.
+- Operational reports expose aggregate counts/status/error codes only. Tests reject object keys, filenames, owner IDs, media UUIDs, checksums and other private fields from public reports.
+- The PostgreSQL migration journal records ordered upsert/delete events with a durable high-water revision in the same metadata transaction. Snapshot capture checks metadata/object parity and the delete queue; ordered delta capture blocks on invalid cursors, revision gaps, or pending/failed delete jobs.
+- The PostgreSQL journal tests exercise upload/delete ordering, pending delete queue detection, delta replay to a separate private fake destination, byte length/SHA-256 read-back, and transaction rollback of both journal revision and event rows.
+- CI ran the private object storage contract and migration verifier against a disposable S3Mock endpoint/bucket; this is a mock integration, not a live provider connection.
+
+### Evidence on the accepted commit
+
+- Docker #705: `https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46202801788` — SUCCESS, including build/SQLite, S3Mock, Pint, restricted PostgreSQL integration, both backup/restore rehearsals, non-root runtime, rollback, and release packaging.
+- Pint #449: `https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46202801735` — SUCCESS.
+- Authentication #327: `https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46202801789` — SUCCESS.
+- Security #451: `https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46202801743` — SUCCESS.
+- S3Mock: 2 tests passed (15 assertions).
+- PostgreSQL Integration: 33 tests passed (587 assertions); the 2 S3-specific tests were skipped in this PostgreSQL-only invocation because they ran separately against S3Mock.
+- `PostgresPrivateMediaMigrationJournalTest`: both tests passed, covering ordered upload/delete delta replay and transaction rollback.
+- CI-only PostgreSQL synthetic backup/restore: 3 accounts, 4 media rows, 2 events; encrypted archive round-trip SHA-256 matched and the separate target's content/constraints/indexes matched.
+- Full-schema CI restore: 24 migration files/ledger rows, 36 public tables, 22 sequences; table inventory, schema definitions, sequence values/`is_called`, and per-table row fingerprints matched. Row values were not included in the artifact.
+- The trusted-main Docker job signed the tested image provenance/SBOM, rollback image provenance/SBOM, and immutable release manifest; the final release bundle upload succeeded.
+
+### Not present or not proven
+
+- No live source disk or target bucket has been listed, measured, read, copied, restored, or switched. The active storage disk/provider in any deployment remains unverified.
+- No real bucket/provider, provider-side encryption policy, credentials, lifecycle policy, external backup, or production retention/rollback window has been configured.
+- S3Mock and fake disks do not prove provider behavior, account permissions, region, at-rest encryption, lifecycle/versioning, or performance.
+- No production object restore/cutover or source cleanup has occurred. A CI PostgreSQL database rehearsal does not back up or restore object bytes.
+- The device/legacy-Firebase owner-rekey workstream remains open elsewhere in Phase12A.
 
 Do not describe S3Mock or local fake storage as a live object-storage integration.
 
-## 9. Phase12A exit criteria for private objects
+## 9. Phase12A exit criteria for the private-media Backend workstream
 
-This workstream's design is complete. Phase12A remains IN_PROGRESS until:
-- a synthetic object manifest validator passes and forbids private fields in public reports;
-- synthetic local/S3Mock fixture tests cover all OBJ scenarios that are implementable without a real provider;
-- a repeatable copy/read-back/checksum verifier is implemented and tested without enabling any live target;
-- a DB+object+queue snapshot/delta acceptance rehearsal demonstrates no lost writes/deletes;
-- source/target and any provider-dependent criteria remain deferred until the approvals required by D-050/D-051.
+The provider-neutral Backend synthetic acceptance criteria for this workstream are now **PASS** on `e17d2d0ee1735eed3ec86f8f3e465c1b534383d9`:
 
-Passing this workstream does not complete Phase12A, authorize real copy, complete Phase12B/12C, or open Phase13B.
+- Synthetic manifest building/validation passes, including bounded batches, owner mappings, media metadata checks, and aggregate-only public reports.
+- Synthetic local and disposable S3Mock tests pass for storage contract, copy, destination read-back, checksum/size integrity, privacy, and source retention.
+- PostgreSQL snapshot/delta journal tests pass for ordered upload/delete events, queue-aware delta status, replay to a private fake destination, and transaction rollback.
+- Encrypted PostgreSQL backup/restore and full-schema restore rehearsals pass only on disposable CI databases, with aggregate-only evidence.
+- Rollback rehearsal and signed release evidence pass; neither publishes an image nor deploys or touches production.
+
+Remaining gates are outside this synthetic Backend workstream: approved live source/target inventory and provider policy remain deferred under D-050/D-051; Phase12A device merge, bookmark/playlist journals and legacy Firebase owner re-key remain open. Phase12A overall therefore remains IN_PROGRESS. This workstream does not authorize real copy, complete Phase12B/12C, or open Phase13B.
