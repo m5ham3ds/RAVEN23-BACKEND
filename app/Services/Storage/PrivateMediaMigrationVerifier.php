@@ -561,6 +561,7 @@ final class PrivateMediaMigrationVerifier
             && (int) $matches[5] <= 59
             && (int) $matches[6] <= 59;
     }
+
     private function listKeys(
         PrivateObjectStorage $storage,
         string $failureCode,
