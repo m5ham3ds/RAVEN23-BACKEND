@@ -271,4 +271,16 @@ PostgreSQL backup/restore is insufficient for user media: table `user_media` hol
 
 The execution contract, synthetic test matrix, public-artifact privacy rules, and copy/read-back/rollback sequence are in `phases/PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md`.
 
-No media inventory/copy was run in this work. Real source/target approval, provider decision, DB/object/queue delta handling, and source-retention period remain prerequisites; do not use orphan cleanup as a migration mechanism.
+No real production media inventory or copy was run. A provider-neutral synthetic Backend implementation and rehearsal has since passed: manifests, bounded copy/read-back integrity, S3Mock, PostgreSQL snapshot/delta journal, and synthetic backup/restore/rollback. This does not identify the deployed source disk or target provider and does not count as a live inventory or real copy. Real source/target approval, provider decision, and source-retention period remain prerequisites; do not use orphan cleanup as a migration mechanism.
+
+## 12. Backend private-media synthetic acceptance — 29 November 2026
+
+The provider-neutral private-media Backend slice is now implemented and CI-verified on `m5ham3ds/RAVEN23-BACKEND@e17d2d0ee1735eed3ec86f8f3e465c1b534383d9`.
+
+- Docker #705, Pint #449, Authentication #327 and Security #451 all succeeded on that exact SHA.
+- Manifest builder/validator, bounded copy/read-back verifier, aggregate-only reports, PostgreSQL journal/snapshot/delta and delete-queue handling passed their synthetic Feature/Integration tests.
+- S3-compatible object storage and the copy/read-back verifier passed against a disposable S3Mock service, never a real bucket.
+- PostgreSQL encrypted synthetic backup/restore and full-schema restore passed on disposable CI databases. The evidence contains aggregate counts and fingerprints only; row values were excluded.
+- Isolated rollback rehearsal and the trusted-main signed release evidence completed successfully.
+
+This is not a source inventory or production transfer. No deployed disk/bucket was identified, no production data or credential was accessed, no provider was selected, no destination was switched, and no source cleanup or deployment occurred. Phase12A overall remains IN_PROGRESS because device/guest merge, bookmark/playlist journals, cross-store owner re-key, and legacy Firebase owner-rekey/exchange acceptance remain open. Phase12B/12C remain WAITING_EXTERNAL/OWNER_APPROVAL under D-050/D-051.
