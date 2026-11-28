@@ -41,7 +41,7 @@ final class PrivateMediaMigrationVerifier
      * inventory. Call this separately from bounded copy batches. The returned
      * report contains counts only and never exposes object keys.
      *
-     * @param iterable<string> $metadataKeys
+     * @param  iterable<string>  $metadataKeys
      */
     public function reconcileInventory(iterable $metadataKeys, PrivateObjectStorage $storage): array
     {
@@ -319,7 +319,7 @@ final class PrivateMediaMigrationVerifier
             ];
         }
 
-        if ($manifest['batch_offset'] + count($manifest['objects']) > $manifest['snapshot_record_count']) {
+        if ($manifest['snapshot_record_count'] < $manifest['batch_offset'] + count($manifest['objects'])) {
             $this->addError($errors, 'INVALID_MANIFEST_BATCH_RANGE');
 
             return [
@@ -640,4 +640,3 @@ final class PrivateMediaMigrationVerifier
         ];
     }
 }
-
