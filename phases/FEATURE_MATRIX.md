@@ -1,8 +1,8 @@
 # مصفوفة ميزات RAVEN23 Backend — الموجود والجزئي والمفقود
 
-**Backend application/runtime baseline:** `27cfcc9e577cca33c28e9845096a0c5564b02045`؛ **آخر SHA اجتاز CI الأربع قبل مزامنة الوثائق:** `617ce7efd669b4d3af61c42f77b4cd1f986e3fae` (التغييرات بينهما توثيقية فقط)  
+**Backend source/CI verified SHA:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — Docker #711/Security #457/Auth #333/Pint #455 كلها SUCCESS؛ آخر تغيير على هذا SHA اختبار Phase12A في UserMediaTest فقط.
 **Flutter SHA:** 6d12023e446db3d444716c3b407572a89cf545be  
-**الحالة:** COMPLETE كجرد مصدر؛ آخر مزامنة 27 نوفمبر 2026. لا تدعي هذه المصفوفة تشغيل أي مزود خارجي أو staging/production.
+**الحالة:** COMPLETE كجرد source-level؛ آخر مزامنة 29 نوفمبر 2026 على `main`. لا تدعي هذه المصفوفة تشغيل أي مزود خارجي أو staging/production.
 
 الحالات:
 - **موجود ومختبر آليًا:** تنفيذ في Backend وله اختبار يمر.
@@ -130,3 +130,11 @@ Bookmarks وRecently watched وPlaylist sync أصبحت لها migrations/contro
 ## D-051 — توقيت إعادة فتح القرار بعد نهاية الخطة كاملة
 
 لا يُطلب اختيار أي مزود أو منطقة أو خطة أو تكلفة عند إنهاء مرحلة منفردة. جميع اختيارات المزودين تُؤجل إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل. حتى ذلك الوقت يستمر العمل المحايد الذي لا يحتاج مزودًا، وتبقى معايير القبول التي تستلزم مزودًا حقيقيًا مؤجلة ولا تُسجل COMPLETE. راجع phases/DECISIONS.md (D-050 وD-051).
+
+## 11. تحديث Phase12A Backend — 29 نوفمبر 2026
+
+- Private media inventory/migration: manifest builder and validator، bounded batches حتى 500 object، owner-key mapping، full inventory reconciliation، explicit source/destination adapters، source preflight، destination collision/idempotency checks، read-back وbyte-length/SHA-256 verification؛ المصدر لا يُحذف ولا يتغير active disk.
+- PostgreSQL Journal: migration 000020، revision/event store، upsert/delete capture في upload/delete/account deletion transactions، snapshot and ordered delta with delete-queue inspection. التفعيل الافتراضي Off.
+- CI synthetic acceptance: Docker #711 على `7676cf651891a40258bdcb83ce380b66ef6ddd91` سجل SQLite Feature 178/1,957؛ PostgreSQL 33/587 (اختبارا S3 تم تخطيهما في هذا job فقط)؛ S3Mock 2/15 منفصلة؛ بقية البوابات الأربع SUCCESS.
+- هذه الشريحة لا تمثل تكاملًا مع storage provider حقيقي ولا production inventory/copy/restore/cutover.
+- Open in overall Phase12A: device/guest confirmed playlist and bookmark journal acceptance، local owner re-key عبر المخازن، Firebase exchange route/identity policy، unresolved playlist import/sharing contract. Client-local fixes تنتمي إلى Flutter repo؛ لا تغييرات عليه ضمن هذا التحديث.

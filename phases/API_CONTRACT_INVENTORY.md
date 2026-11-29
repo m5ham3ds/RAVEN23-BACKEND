@@ -1,7 +1,7 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
-**آخر مزامنة المصدر:** 27 نوفمبر 2026
-**Backend API source baseline:** `27cfcc9e577cca33c28e9845096a0c5564b02045`؛ آخر CI baseline قبل مزامنة الوثائق: `617ce7efd669b4d3af61c42f77b4cd1f986e3fae`؛ لا تغيير في routes/contracts في هذه الشريحة
+**آخر مزامنة المصدر:** 29 نوفمبر 2026
+**Backend source snapshot:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`؛ `contracts/api-v1.json` ما زال يحتوي 39 route/method/auth records؛ اختبار ApiV1ContractTest اجتاز في Docker #711. آخر تغيير على هذا SHA اختبار Phase12A فقط؛ لا route أو response contract جديد.
 **Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE — جرد source-level لمسارات Backend ومستهلكي Laravel الأساسية؛ التكامل الحي يؤجل إلى staging.
 
@@ -15,7 +15,7 @@
 
 ## 2. المسارات الموجودة في Backend الحالي
 
-المصدر التاريخي: routes/api.php على main SHA f0b9823c2ab5dba2ddcc9b92600abe6ac1476c19؛ الجدول الكامل الحالي مشتق من contracts/api-v1.json واختبار ApiV1ContractTest.
+المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحتوي 39 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest.
 
 | الطريقة | المسار | المصادقة | وضع التنفيذ |
 |---|---|---|---|
@@ -289,10 +289,11 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 
 ## 20. المصدر الحالي الكامل لعقد API v1 — 27 نوفمبر 2026
 
-- `contracts/api-v1.json` هو manifest الآلي الحالي، ويحتوي 39 سجل route/method/auth.
-- `contracts/API-V1.md` يشرح الاستجابات المرئية، و`tests/Feature/ApiV1ContractTest.php` يقارن manifest بالـRouter ويختبر حدود المصادقة وأشكال الاستجابة.
+- `contracts/api-v1.json` هو manifest الآلي الحالي، ويحتوي 39 سجل route/method/auth على SHA `7676cf651891a40258bdcb83ce380b66ef6ddd91`.
+- `contracts/API-V1.md` يشرح الاستجابات المرئية، و`tests/Feature/ApiV1ContractTest.php` يقارن manifest بالـRouter ويختبر حدود المصادقة وأشكال الاستجابة؛ Docker #711 أكد نجاح اختباراته.
 - `GET /up` هو liveness من Laravel bootstrap خارج API v1؛ readiness داخل `GET /api/v1/health`.
-- الـcommit `617ce7e` لا يغير `routes/api.php` أو `contracts/api-v1.json`؛ الجدول أدناه هو المرجع الحالي ويعلو على الجداول الأقدم في هذه الوثيقة عند التعارض.
+- لا يوجد route باسم `POST /api/v1/auth/firebase/exchange`; Firebase exchange ما زال design-only ولا يجوز استعمال Google verifier بدل Firebase Secure Token verifier.
+- لا يوجد Backend playlist import/sharing endpoints؛ تبقى فجوة العقد `PLAYLIST_IMPORT_SHARING_BACKEND_CONTRACT_MISSING` المحالة إلى مراجعة Phase06. لا تضف schema/routes دون قرار.
 
 | Method | API path | Auth | Purpose |
 |---|---|---|---|
@@ -343,3 +344,11 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 - Private media routes موجودة مع signed short-lived URL وowner authorization؛ storage default محلي، واختبار S3Mock لا يثبت bucket خارجي.
 - Entitlements وwallet routes الحالية read-only؛ لا top-up/checkout/payment/webhook/renewal/coupon public routes.
 - Billing plan catalog موجود لكنه مغلق افتراضيًا (`purchases_enabled=false`, `plans=[]`).
+
+## 21. مراجعة عقد API مع رأس main — 29 نوفمبر 2026
+
+- تمت مطابقة `routes/api.php` و`contracts/api-v1.json` واختبار `ApiV1ContractTest` في شجرة `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحوي 39 route/method/auth records.
+- الالتزام الأخير يضيف تغطية اختبار حذف وسائط الحساب فقط؛ لا يضيف ولا يغيّر routes أو request/response fields.
+- Firebase exchange route غير موجود، وGoogle ID-token verifier ليس بديلًا عن Firebase Secure Token verifier. مواصفة Firebase تبقى design-only.
+- Private-media migration journal داخلي وليس public API. تسجيل الأحداث على مسار الرفع/الحذف وحذف الحساب لا يضيف endpoint جديدًا.
+- تقرأ هذه الوثيقة مع `contracts/api-v1.json` و`contracts/API-V1.md`؛ أي تغيير route مستقبلي يجب أن يحدّث الثلاثة واختبار ApiV1ContractTest.

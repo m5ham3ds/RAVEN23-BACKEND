@@ -1,58 +1,38 @@
-# فهرس ملفات RAVEN23-BACKEND — المزامنة الحالية مع main
+# فهرس ملفات RAVEN23-BACKEND — جرد كامل للشجرة الحالية
 
-**لقطة الشجرة:** eaa522f53bf80911e869ce25af0115b516a9b8dd
-
-**تاريخ المزامنة:** 27 نوفمبر 2026
-
-**الدليل:** Git Trees API recursive؛ truncated=false.
-
-
+**SHA المزامنة:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`
+**تاريخ المزامنة:** 29 نوفمبر 2026
+**الفرع:** `main` فقط
+**الدليل:** Git Trees API recursive؛ `truncated=false`.
 
 ## ملخص الجرد
 
-
-
-- الملفات المتتبعة (blobs): **253**.
-
-- مجلدات الشجرة (trees): **55**.
-
-- مجلد phases: **79 ملفًا**، منها 78 Markdown و45 تقريرًا و16 مواصفة باسم PHASE-XX.
-
+- الملفات المتتبعة (blobs): **278**.
+- مسارات المجلدات المميزة: **14**.
+- مجلد phases: **93 ملفًا**، منها **54 تقريرًا**.
 - GitHub Actions: **6 workflows**.
+- Database migrations: **24**.
+- PHP test files: **46** (25 Feature، 15 Integration، والبقية Fixtures/TestCase).
+- App PHP files: **53**؛ config PHP files: **13**.
 
-- Database migrations: **23**.
+هذا فهرس ملفات Git المتتبعة عند SHA أعلاه؛ لا يشمل الملفات غير المتتبعة أو runtime state أو secrets أو بيانات أي قاعدة تشغيل.
 
-- PHP tests: **42** (22 Feature، 14 Integration، والبقية Fixtures/TestCase).
+## الملفات المتتبعة حسب المسار
 
-- App PHP files: **49**؛ config PHP files: **13**.
-
-
-
-هذا فهرس snapshot لمحتويات Git على commit المذكور؛ لا يشمل الملفات غير المتتبعة أو runtime state أو secrets أو بيانات أي قاعدة تشغيل.
-
-
-
-## ملاحظة عن السجل التاريخي
-
-
-
-الأقسام والأعداد القديمة في نسخ هذا الفهرس السابقة كانت تصف خط أساس 21–23 نوفمبر، ولا تصف الشجرة الحالية. هذا الإصدار هو snapshot كامل للمستودع الحالي. تقارير المراحل القديمة محفوظة كسجل تاريخي ولم تُحذف أو تُستبدل.
-
-
-
-## جميع الملفات المتتبعة حسب المسار
-
-
-
-## .dockerignore/ (1)
+### (root files) (10)
 
 - `.dockerignore`
-
-## .env.example/ (1)
-
 - `.env.example`
+- `.gitignore`
+- `.opentofu-version`
+- `Dockerfile`
+- `README.md`
+- `artisan`
+- `composer.json`
+- `composer.lock`
+- `phpunit.xml`
 
-## .github/ (6)
+### .github (6)
 
 - `.github/workflows/auth-smoke.yml`
 - `.github/workflows/docker-build.yml`
@@ -61,23 +41,7 @@
 - `.github/workflows/security-scans.yml`
 - `.github/workflows/users-auth-tests.yml`
 
-## .gitignore/ (1)
-
-- `.gitignore`
-
-## .opentofu-version/ (1)
-
-- `.opentofu-version`
-
-## Dockerfile/ (1)
-
-- `Dockerfile`
-
-## README.md/ (1)
-
-- `README.md`
-
-## app/ (49)
+### app (53)
 
 - `app/Console/Commands/CleanupOrphanedPrivateMedia.php`
 - `app/Console/Commands/DispatchPendingNotificationOutbox.php`
@@ -125,29 +89,21 @@
 - `app/Services/Notifications/LaravelNotificationOutboxTransport.php`
 - `app/Services/Notifications/NotificationOutboxService.php`
 - `app/Services/Storage/FilesystemPrivateObjectStorage.php`
+- `app/Services/Storage/PrivateMediaMigrationJournal.php`
+- `app/Services/Storage/PrivateMediaMigrationManifestBuilder.php`
+- `app/Services/Storage/PrivateMediaMigrationSnapshotService.php`
+- `app/Services/Storage/PrivateMediaMigrationVerifier.php`
 - `app/Services/Wallet/WalletLedger.php`
 - `app/Support/GoogleIdTokenVerifier.php`
 - `app/Support/Raven23AuthSchema.php`
 
-## artisan/ (1)
-
-- `artisan`
-
-## bootstrap/ (3)
+### bootstrap (3)
 
 - `bootstrap/app.php`
 - `bootstrap/cache/.gitignore`
 - `bootstrap/providers.php`
 
-## composer.json/ (1)
-
-- `composer.json`
-
-## composer.lock/ (1)
-
-- `composer.lock`
-
-## config/ (13)
+### config (13)
 
 - `config/app.php`
 - `config/auth.php`
@@ -163,12 +119,12 @@
 - `config/services.php`
 - `config/session.php`
 
-## contracts/ (2)
+### contracts (2)
 
 - `contracts/API-V1.md`
 - `contracts/api-v1.json`
 
-## database/ (23)
+### database (24)
 
 - `database/migrations/0001_01_01_000000_create_users_table.php`
 - `database/migrations/0001_01_01_000001_create_cache_table.php`
@@ -193,18 +149,20 @@
 - `database/migrations/2026_11_24_000017_create_subscription_events_table.php`
 - `database/migrations/2026_11_24_000018_add_subscription_event_projection_columns.php`
 - `database/migrations/2026_11_24_000019_create_user_wallets_and_transactions.php`
+- `database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php`
 
-## docker/ (4)
+### docker (4)
 
 - `docker/Caddyfile`
 - `docker/entrypoint.sh`
 - `docker/php-production.ini`
 - `docker/queue-worker.sh`
 
-## infra/ (8)
+### infra (9)
 
 - `infra/opentofu/README.md`
 - `infra/opentofu/contracts/PLATFORM-MODULE-CONTRACTS.md`
+- `infra/opentofu/contracts/POST-PLAN-11B2-11F-EXECUTION-PLAYBOOK.md`
 - `infra/opentofu/contracts/STATE-AND-RECOVERY-DESIGN.md`
 - `infra/opentofu/main.tf`
 - `infra/opentofu/outputs.tf`
@@ -212,7 +170,7 @@
 - `infra/opentofu/tests/test-guardrail-provider-neutral.sh`
 - `infra/opentofu/variables.tf`
 
-## phases/ (79)
+### phases (93)
 
 - `phases/API_CONTRACT_INVENTORY.md`
 - `phases/BACKEND_FILE_CATALOG.md`
@@ -238,7 +196,12 @@
 - `phases/PHASE-09-SUBSCRIPTIONS-ENTITLEMENTS.md`
 - `phases/PHASE-10-QUALITY-AND-RELEASE-ENGINEERING.md`
 - `phases/PHASE-11-PORTABLE-INFRASTRUCTURE-AND-DEPLOYMENT.md`
+- `phases/PHASE-12-DATA-MAPPING-AND-INTEGRITY.md`
 - `phases/PHASE-12-DATA-MIGRATION-CUTOVER.md`
+- `phases/PHASE-12A-DEVICE-MERGE-AND-SNAPSHOT-ACCEPTANCE.md`
+- `phases/PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT.md`
+- `phases/PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md`
+- `phases/PHASE-13-OPS-RUNBOOKS.md`
 - `phases/PHASE-13-PRODUCTION-OPERATIONS-RESILIENCE.md`
 - `phases/PUSH-PROVIDER-SELECTION-DEFERRED.md`
 - `phases/README.md`
@@ -281,12 +244,21 @@
 - `phases/reports/PHASE-10-PROGRESS-REPORT-2026-11-25-10E-10F.md`
 - `phases/reports/PHASE-10-PROGRESS-REPORT-2026-11-25-10F-10G.md`
 - `phases/reports/PHASE-10G-RELEASE-MANIFEST-ROLLBACK-CLOSEOUT-2026-11-25.md`
+- `phases/reports/PHASE-11-CI-AND-PROVIDER-NEUTRAL-READINESS-2026-11-27.md`
+- `phases/reports/PHASE-11-DEFERRAL-AND-PHASE-12-ENTRY-2026-11-28.md`
 - `phases/reports/PHASE-11A-PORTABILITY-SCORECARD-AND-11B1-TRUST-DESIGN-2026-11-25.md`
 - `phases/reports/PHASE-11A-PORTABLE-OBJECT-STORAGE-CONFIG-2026-11-25.md`
 - `phases/reports/PHASE-11A-PROVIDER-NEUTRAL-ARCHITECTURE-START-2026-11-25.md`
 - `phases/reports/PHASE-11B1-TRUST-BOUNDARY-REMEDIATION-2026-11-26.md`
 - `phases/reports/PHASE-11B1-TRUST-MODEL-DESIGN-CLOSEOUT-2026-11-25.md`
 - `phases/reports/PHASE-11C-PROVIDER-NEUTRAL-VALIDATION-2026-11-26.md`
+- `phases/reports/PHASE-12A-DEVICE-LOCAL-STORES-AND-GUEST-MERGE-REVIEW-2026-11-28.md`
+- `phases/reports/PHASE-12A-DEVICE-MERGE-ACCEPTANCE-SPEC-2026-11-28.md`
+- `phases/reports/PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT-2026-11-28.md`
+- `phases/reports/PHASE-12A-PRIVATE-MEDIA-OBJECT-REVIEW-2026-11-28.md`
+- `phases/reports/PHASE-12A-PRIVATE-MEDIA-SYNTHETIC-ACCEPTANCE-2026-11-29.md`
+- `phases/reports/PHASE-13A-DESIGN-BASELINE-CLOSEOUT-2026-11-28.md`
+- `phases/reports/PHASE-13A-ENTRY-AND-CI-REVIEW-2026-11-28.md`
 - `phases/reports/PHASE11C-APPLY-COMMAND-SUBSTITUTION-REPAIR.md`
 - `phases/reports/PHASE11C-APPROVAL-GUARDRAIL-TESTS.md`
 - `phases/reports/PHASE11C-PROVIDER-NEUTRAL-IAC-BASELINE.md`
@@ -294,27 +266,24 @@
 - `phases/reports/PHASE_REPORT_TEMPLATE.md`
 - `phases/reports/POST-PLAN-MANUAL-BRANCH-PROTECTION-SETUP.md`
 
-## phpunit.xml/ (1)
-
-- `phpunit.xml`
-
-## public/ (1)
+### public (1)
 
 - `public/index.php`
 
-## routes/ (3)
+### routes (3)
 
 - `routes/api.php`
 - `routes/console.php`
 - `routes/web.php`
 
-## scripts/ (3)
+### scripts (4)
 
 - `scripts/postgres-backup-restore-rehearsal.sh`
+- `scripts/postgres-full-schema-restore-rehearsal.sh`
 - `scripts/rollback-rehearsal.sh`
 - `scripts/rollback-traffic-proxy.py`
 
-## storage/ (6)
+### storage (6)
 
 - `storage/app/private/.gitignore`
 - `storage/app/public/.gitignore`
@@ -323,7 +292,7 @@
 - `storage/framework/views/.gitignore`
 - `storage/logs/.gitignore`
 
-## tests/ (43)
+### tests (47)
 
 - `tests/Feature/ApiV1ContractTest.php`
 - `tests/Feature/AuthLifecycleTest.php`
@@ -335,6 +304,9 @@
 - `tests/Feature/LaravelFoundationTest.php`
 - `tests/Feature/PlaylistSyncTest.php`
 - `tests/Feature/PreferenceSyncTest.php`
+- `tests/Feature/PrivateMediaMigrationManifestBuilderTest.php`
+- `tests/Feature/PrivateMediaMigrationSnapshotTest.php`
+- `tests/Feature/PrivateMediaMigrationVerifierTest.php`
 - `tests/Feature/PrivateObjectStorageTest.php`
 - `tests/Feature/PushSubscriptionTest.php`
 - `tests/Feature/QueuedNotificationsTest.php`
@@ -359,6 +331,7 @@
 - `tests/Integration/PostgresNotificationOutboxTest.php`
 - `tests/Integration/PostgresPlaylistSyncTest.php`
 - `tests/Integration/PostgresPreferenceSyncTest.php`
+- `tests/Integration/PostgresPrivateMediaMigrationJournalTest.php`
 - `tests/Integration/PostgresPushSubscriptionTest.php`
 - `tests/Integration/PostgresRecentlyWatchedSyncTest.php`
 - `tests/Integration/PostgresSubscriptionEventLedgerTest.php`

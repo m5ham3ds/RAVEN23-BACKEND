@@ -128,3 +128,16 @@ LARAVEL_API_URL هو account/data API؛ RAVEN23_API_URL هو scraper/source serv
 ## D-051 — توقيت إعادة فتح القرار بعد نهاية الخطة كاملة
 
 لا يُطلب اختيار أي مزود أو منطقة أو خطة أو تكلفة عند إنهاء هذه المرحلة منفردة. جميع اختيارات المزودين تُؤجل إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل. حتى ذلك الوقت يستمر العمل المحايد الذي لا يحتاج مزودًا، وتبقى معايير القبول التي تستلزم مزودًا حقيقيًا أو staging/production operation مؤجلة ولا تُسجل COMPLETE. راجع phases/DECISIONS.md (D-050 وD-051).
+
+## 11. Phase12A private-media migration controls — 29 نوفمبر 2026
+
+تمت مطابقة هذه الأسماء مع `.env.example` و`config/filesystems.php` وملفات التنفيذ على `7676cf651891a40258bdcb83ce380b66ef6ddd91`:
+
+| الاسم | الافتراضي | الغرض / القيد |
+|---|---|---|
+| `RAVEN23_PRIVATE_MEDIA_MIGRATION_JOURNAL_ENABLED` | `false` | تسجيل upsert/delete revisions لأغراض rehearsal؛ معطل افتراضيًا ولا يفعّل مزودًا أو ينقل ملفات. |
+| `RAVEN23_PRIVATE_MEDIA_ORPHAN_CLEANUP_ENABLED` | `false` | يمنع تطبيق حذف orphan candidates إلا بتفعيل صريح؛ dry-run افتراضيًا. |
+| `RAVEN23_PRIVATE_MEDIA_ORPHAN_GRACE_SECONDS` | `604800` | فترة انتظار للمرشحين، والحد الأدنى في التنفيذ 86,400 ثانية. |
+| `RAVEN23_PRIVATE_MEDIA_ORPHAN_BATCH_LIMIT` | `500` | حد الدفعة الافتراضي؛ config يقيّد الحد الأقصى إلى 5,000. |
+
+هذه أسماء إعدادات فقط. لم تتم قراءة قيم runtime أو Secrets، ولم يتم تفعيلها في production.

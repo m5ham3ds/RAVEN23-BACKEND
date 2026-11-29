@@ -284,3 +284,17 @@ The provider-neutral private-media Backend slice is now implemented and CI-verif
 - Isolated rollback rehearsal and the trusted-main signed release evidence completed successfully.
 
 This is not a source inventory or production transfer. No deployed disk/bucket was identified, no production data or credential was accessed, no provider was selected, no destination was switched, and no source cleanup or deployment occurred. Phase12A overall remains IN_PROGRESS because device/guest merge, bookmark/playlist journals, cross-store owner re-key, and legacy Firebase owner-rekey/exchange acceptance remain open. Phase12B/12C remain WAITING_EXTERNAL/OWNER_APPROVAL under D-050/D-051.
+
+## 12. Backend private-media synthetic acceptance update — 29 نوفمبر 2026
+
+الشريحة التي كانت مواصفة تصميم في تحديث 28 نوفمبر أصبحت منفذة ومثبتة باختبارات اصطناعية على Backend:
+- manifest builder/validator وbounded batches بحد 500 object.
+- full metadata/object inventory reconciliation وbyte-length/SHA-256 source verification.
+- copy إلى destination عبر adapters محددة صراحةً مع collision/idempotency check وread-back integrity؛ لا source delete ولا active disk switch.
+- PostgreSQL snapshot/delta journal مع upload/delete events ومراقبة delete queue.
+- S3Mock copy/read-back وPostgreSQL snapshot/delta integration وsynthetic DB/full-schema restore وisolated rollback/signing.
+- آخر قبول إضافي: حذف حساب اصطناعي يملك ملفين، والتأكد من تسجيل upsert/upsert/delete/delete revisions 1–4 وجدولة حذف الملفين.
+
+**بوابات CI على `7676cf651891a40258bdcb83ce380b66ef6ddd91`:** Docker #711، Security #457، Authentication #333، Pint #455 — SUCCESS؛ Docker سجل SQLite 178/1,957، PostgreSQL 33/587 (S3 tests skipped in this invocation)، وS3Mock منفصل 2/15.
+
+هذا لا يمثل inventory أو backup أو copy حقيقيًا لملفات production. لم يُعرف active source disk/provider؛ تبقى source/target approval و12B/12C وFirebase identity exchange وdevice-local merge gaps مفتوحة.

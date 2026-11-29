@@ -1,7 +1,7 @@
 # Phase12A — خريطة ترحيل البيانات وعقد السلامة والتكامل
 
-**التاريخ:** 28 نوفمبر 2026  
-**الحالة:** SOURCE-CODE MAPPING DOCUMENTED؛ عقد المشاركة/الاستيراد وبعض source metadata gaps مفتوحة؛ source/target الفعليان وبيانات الإنتاج غير متاحين وغير معتمدين.  
+**التاريخ:** 29 نوفمبر 2026  
+**الحالة:** SOURCE-CODE MAPPING DOCUMENTED؛ Backend private-media synthetic implementation/CI acceptance مكتمل على `7676cf651891a40258bdcb83ce380b66ef6ddd91`، بينما device merge/Firebase/source-of-truth/playlist import-sharing gaps تبقى مفتوحة؛ source/target الفعليان وبيانات الإنتاج غير متاحين وغير معتمدين.  
 **النطاق:** إعداد محايد لمزود الخدمة فقط؛ لا اتصال بقاعدة الإنتاج ولا اختيار وجهة أو مزود أو تنفيذ cutover.
 
 ## 1. الغرض وحدود الإثبات
@@ -399,3 +399,15 @@ The metadata/object contract and migration requirements are documented in `phase
 - Temporary signed download URLs are short-lived capabilities, not durable data; issue fresh URLs after an approved switch.
 
 The current SQLite Feature and PostgreSQL Integration tests exercise synthetic upload/download/checksum/owner access/signed expiry/quota/delete/orphan behavior. They do not prove an actual provider-side object backup or migration. No real object was listed, read, copied, or deleted in this review.
+
+## 17. Private-media Backend implementation evidence — 29 نوفمبر 2026
+
+تم تنفيذ الشريحة المحايدة للمزود التي كانت مواصفتها في هذا المستند وفي `PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md`:
+
+- `PrivateMediaMigrationManifestBuilder`: يتحقق من كامل snapshot قبل تقطيعه إلى batches، يمنع duplicate IDs/keys والحقول غير المعتمدة، ويدعم owner mapping صريحًا.
+- `PrivateMediaMigrationVerifier`: aggregate-only reports؛ يعيد مطابقة metadata keys مع inventory؛ يرفض missing/orphan/collision؛ يتحقق من source bytes؛ ينسخ إلى destination adapter محقون صراحةً ثم يقرأ destination back ويتحقق من length وSHA-256. لا يحذف source ولا يغيّر active disk.
+- `PrivateMediaMigrationJournal` و`PrivateMediaMigrationSnapshotService`: revision/event journal، snapshot metadata+object byte integrity، ordered delta، revision continuity، inspect deletion queues. Migration 000020 تضيف state/events.
+- `UserMediaController` و`AuthController`: upsert/delete events ضمن المعاملات؛ حذف الحساب يسجل لكل ملف قبل حذف المالك، وتُجدول مهام حذف الكائن بعد commit.
+- اختبار إضافي على `7676cf651891a40258bdcb83ce380b66ef6ddd91` يغطي account deletion with two media objects؛ أربع events بالترتيب ومهمتا cleanup. CI: Docker #711 وAuth #333 وSecurity #457 وPint #455 SUCCESS؛ SQLite 178/1,957، PostgreSQL 33/587 (مع تخطي S3-only cases في هذا job)، وS3Mock منفصل 2/15.
+
+**حدود الإثبات:** هذا synthetic CI فقط. لا يثبت disk/provider deployed أو حجم objects أو source-of-truth. لا production object listing/read/copy/restore/cutover أو source cleanup. Firebase exchange وlocal owner re-key ما زالا خارج التنفيذ الحالي؛ لا route exchange في Backend.

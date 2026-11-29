@@ -2,8 +2,8 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified runtime SHA: 6750eac566c513c4fc97951f1b80cb7f54cd0c0a; latest main docs/CI SHA: 72cebe78fb436a6036b7144ff3b0c31e542204a0 (Docker #687/Security #433/Auth #309/Pint #431 all SUCCESS); IaC #31 remains SUCCESS on unchanged dbd281c — 28 November 2026
-> application/runtime note: all changes after runtime SHA 6750eac through current main SHA 72cebe7 are limited to phases/ documentation; application, routes, migrations, Docker, workflows and IaC are unchanged.
+> latest fully CI-verified main SHA: `7676cf651891a40258bdcb83ce380b66ef6ddd91` — Docker #711, Security #457, Authentication #333 and Pint #455 all SUCCESS — 29 November 2026
+> source note: the last commit adds a Phase12A account-media deletion journal acceptance test in `tests/Feature/UserMediaTest.php`; no API route or response contract changed in that commit.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -12,26 +12,26 @@
 
 1. MASTER_PLAN.md — الخطة الشاملة وتقسيم المراحل واعتمادياتها.
 2. STATUS.md — الحالة الحالية لكل مرحلة وما يمنع البدء أو الإغلاق.
-3. BASELINE_AUDIT.md — نتائج مراجعة المستودع وحدود التحقق.
-4. BACKEND_FILE_CATALOG.md — فهرس كل الملفات المتتبعة في Backend عند خط الأساس.
-5. API_CONTRACT_INVENTORY.md — مطابقة المسارات الحالية مع طلبات تطبيق RAVEN23.
+3. BASELINE_AUDIT.md — جرد خط الأساس وحدود الإثبات التاريخية.
+4. BACKEND_FILE_CATALOG.md — فهرس ملفات الشجرة الحالية مع SHA المزامنة.
+5. API_CONTRACT_INVENTORY.md — مطابقة المسارات مع تطبيق RAVEN23.
 6. DATABASE_AND_DATA_INVENTORY.md — جرد الجداول والبيانات والـmigrations.
-7. PHASE-12-DATA-MAPPING-AND-INTEGRITY.md — خريطة ترحيل البيانات والعقود والقيود والتكامل.
-7. ENVIRONMENT_AND_SECRET_NAMES.md — أسماء متغيرات البيئة والأسرار فقط، دون قيم.
-8. WORKFLOW_INVENTORY.md — جرد GitHub Actions والاختبارات وعمليات النشر.
-9. FEATURE_MATRIX.md — ما هو موجود ومختبر، وما هو جزئي أو مفقود.
-10. TOOLS_AND_SERVICES.md — الأدوات والتقنيات والخدمات الحالية والمقترحة.
-11. USER_RULES_AND_CONSTRAINTS.md — قواعد المستخدم وقيوده غير القابلة للتجاوز.
-12. EXECUTION_PROTOCOL.md — آلية العمل والاختبار وتسجيل النتائج وإغلاق المرحلة.
-13. DECISIONS.md — سجل القرارات المعمارية والمنتج.
-14. SECURITY-OPERATIONS-POLICY.md — ضوابط PostgreSQL وTLS والسجلات والنسخ الاحتياطية.
-15. PHASE-XX-*.md — مواصفات كل مرحلة ومعايير قبولها.
-16. PUSH-PROVIDER-SELECTION-DEFERRED.md — قرار تأجيل اختيار FCM/OneSignal.
-17. reports/PHASE_REPORT_TEMPLATE.md — قالب التقرير الإلزامي.
-18. reports/PHASES-SOURCE-RECONCILIATION-AND-GLOBAL-PROVIDER-DEFERRAL-2026-11-27.md — أحدث مزامنة للمصدر وقرار D-050.
-19. reports/PHASE-11-CI-AND-PROVIDER-NEUTRAL-READINESS-2026-11-27.md — تحقق Phase11 السابق على SHA 74f57a0 ونتائج IaC/CI وحدود ما ينتظر قرار المزود.
-20. reports/PHASE-11-DEFERRAL-AND-PHASE-12-ENTRY-2026-11-28.md — توثيق تأجيل 11 الخارجي وفتح 12A ونتائج CI المرجعية.
-
+7. PHASE-12-DATA-MAPPING-AND-INTEGRITY.md — خريطة الترحيل وعقود سلامة البيانات.
+8. ENVIRONMENT_AND_SECRET_NAMES.md — أسماء متغيرات البيئة فقط دون قيم أسرار.
+9. WORKFLOW_INVENTORY.md — جرد GitHub Actions ونتائج CI.
+10. FEATURE_MATRIX.md — الموجود والمختبر والجزئي والمفقود.
+11. TOOLS_AND_SERVICES.md — الأدوات والتقنيات والخدمات.
+12. USER_RULES_AND_CONSTRAINTS.md — قيود المالك غير القابلة للتجاوز.
+13. EXECUTION_PROTOCOL.md — قواعد التنفيذ والاختبار والتقارير.
+14. DECISIONS.md — سجل القرارات المعمارية وقرارات المنتج.
+15. SECURITY-OPERATIONS-POLICY.md — PostgreSQL وTLS والسجلات والنسخ الاحتياطية.
+16. PHASE-XX-*.md — مواصفات المراحل ومعايير القبول.
+17. PUSH-PROVIDER-SELECTION-DEFERRED.md — تأجيل اختيار مزود Push.
+18. reports/PHASE_REPORT_TEMPLATE.md — قالب تقارير المراحل.
+19. reports/PHASES-SOURCE-RECONCILIATION-AND-GLOBAL-PROVIDER-DEFERRAL-2026-11-27.md — قرار D-050/D-051.
+20. reports/PHASE-11-CI-AND-PROVIDER-NEUTRAL-READINESS-2026-11-27.md — دليل Phase11 المحايد.
+21. reports/PHASE-11-DEFERRAL-AND-PHASE-12-ENTRY-2026-11-28.md — تأجيل Phase11 وفتح Phase12A.
+22. reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md — أحدث تدقيق شامل ومزامنة.
 ## الحالة الحالية
 
 راجع `STATUS.md` بوصفه snapshot موحدًا. Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08 و09 IN_PROGRESS؛ Phase10 IN_PROGRESS مع 10B مؤجلة بقرار المالك؛ Phase11 PAUSED/DEFERRED_BY_OWNER عند حد الاعتماد الخارجي وفق D-050/D-051؛ 11A/11B1 مكتملتان تقنيًا و11C guardrails 30/30، أما adapters و11B2 و11D–11F فمؤجلة حتى بعد خطة Backend والقرار الموحد و10B. Phase12 هي مسار العمل الحالي على 12A provider-neutral preparation؛ 12B real migration و12C cutover ما زالتا تنتظران المزود/المصدر/الوجهة والموافقات. Phase13A provider-neutral design baseline has now been documented and reviewed in parallel under D-053; Phase13B remains gated by Phase12 COMPLETE. قرار 27 نوفمبر 2026 يؤجل جميع اختيارات المزود والمنطقة والتكلفة (hosting/database/storage/mail/push/payment/registry/secrets/monitoring/DNS) إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل، لا بعد نهاية مرحلة منفردة (D-051). لا يوقف ذلك أعمال الكود والاختبارات المحايدة. التفاصيل في `MASTER_PLAN.md` و`DECISIONS.md` وD-050.
@@ -119,3 +119,10 @@ The next design artifact is `PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT.md`. I
 ## Phase12A private media handoff — 28 November 2026
 
 The new specification `PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md` covers DB metadata/object-byte reconciliation, SHA-256 and byte-length verification, private visibility, orphan/missing object handling, queue/write deltas, and rollback/source-retention rules. It is design only. A live object inventory, copy verifier, provider integration, or actual media backup has not been performed.
+
+## أحدث مزامنة شاملة — 29 نوفمبر 2026
+
+- تمت مراجعة الشجرة recursive على `7676cf651891a40258bdcb83ce380b66ef6ddd91`؛ `truncated=false` وبها 278 ملفًا متتبعًا، و93 ملفًا تحت `phases/`، و54 تقريرًا.
+- آخر بوابات CI على SHA نفسه: Docker #711 وSecurity #457 وAuthentication #333 وPint #455 — جميعها SUCCESS.
+- شريحة Phase12A الخاصة بـPrivate Media لها تنفيذ اصطناعي واختبارات CI ناجحة؛ Phase12A الكلية لا تزال IN_PROGRESS.
+- تفاصيل حالة كل مرحلة والملفات التي تمت مزامنتها والاعتماديات المفتوحة في `reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md`.

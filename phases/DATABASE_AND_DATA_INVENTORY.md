@@ -1,6 +1,6 @@
 # جرد قاعدة البيانات والبيانات — RAVEN23
 
-**آخر مزامنة مصدر:** `617ce7efd669b4d3af61c42f77b4cd1f986e3fae` — 27 نوفمبر 2026؛ الأقسام الأولى تحتفظ ببعض سياق خط الأساس التاريخي  
+**آخر مزامنة مصدر:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — 29 نوفمبر 2026؛ الأقسام القديمة التي تذكر 21–27 نوفمبر لقطات تاريخية.  
 **Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE على مستوى source inventory — مبني على جميع migrations/models/client data stores؛ لم يتم الاتصال بقاعدة الإنتاج وفق قواعد السلامة.
 
@@ -183,9 +183,9 @@ Sanctum bearer sessions:
 
 ## 11. مزامنة المخطط الحالي من Git tree — 27 نوفمبر 2026
 
-**الرأس:** `617ce7efd669b4d3af61c42f77b4cd1f986e3fae` — `main`. شجرة Git recursive غير مبتورة؛ يوجد 23 ملف migration ملتزمًا. لا تمثل هذه الجردات اتصالًا بقاعدة إنتاج أو قياسًا لعدد صفوفها.
+**الرأس:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — `main`. شجرة Git recursive غير مبتورة؛ يوجد 24 ملف migration ملتزمًا. لا تمثل هذه الجردات اتصالًا بقاعدة إنتاج أو قياسًا لعدد صفوفها.
 
-### migrations الحالية (23)
+### migrations الحالية (24)
 
 - `database/migrations/0001_01_01_000000_create_users_table.php`
 - `database/migrations/0001_01_01_000001_create_cache_table.php`
@@ -210,13 +210,14 @@ Sanctum bearer sessions:
 - `database/migrations/2026_11_24_000017_create_subscription_events_table.php`
 - `database/migrations/2026_11_24_000018_add_subscription_event_projection_columns.php`
 - `database/migrations/2026_11_24_000019_create_user_wallets_and_transactions.php`
+- `database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php`
 
 ### المجالات والجداول التي يثبتها المصدر الحالي
 
 - Laravel framework: `users`, `cache`, `jobs`, `job_batches`, `failed_jobs`, `migrations`، وSanctum `personal_access_tokens`.
 - User foundation: `user_profiles`, `user_preferences`, `user_devices`, و`email_verification_tokens`.
 - Personal library/sync: `user_bookmarks`, `user_recent_media`, `user_sync_revisions`, `user_playlist_*`, bookmark/preference sync state، وwellness session/daily summary tables.
-- Private media: `user_media` metadata؛ الملف نفسه يمر عبر private filesystem/S3-compatible storage abstraction وليس قرص الحاوية العامة.
+- Private media: `user_media` metadata؛ الملف نفسه يمر عبر private filesystem/S3-compatible storage abstraction وليس قرص الحاوية العامة. Migration 000020 تضيف `private_media_migration_state` و`private_media_migration_events` لتسجيل revision متسلسل وأحداث upsert/delete.
 - Notifications: `notification_outbox` و`user_push_subscriptions`; payloads/registered tokens مشفرة؛ لا sender provider خارجي مثبت.
 - Entitlements/billing: `user_entitlements`, `subscription_events` (append-only event ledger/projection).
 - Wallet: `user_wallets`, `wallet_transactions` (append-only internal ledger؛ القراءة HTTP فقط ولا توجد top-up/payment write API).
@@ -227,3 +228,14 @@ Sanctum bearer sessions:
 - `.env.example` يحدد `CACHE_STORE=database`, `SESSION_DRIVER=database`, `QUEUE_CONNECTION=database`, `FILESYSTEM_DISK=local`, و`RAVEN23_PRIVATE_STORAGE_DISK=private_media`.
 - real backup/restore لقاعدة مستخدمين أو مصدر إنتاج لم يُنفذ؛ الاختبار الناجح اصطناعي داخل CI فقط.
 - لا تُستنتج row counts أو أحجام قاعدة الإنتاج أو وجود جداول/سجلات حية من Git migrations؛ يلزم مصدر ووجهة معتمدان وrestore معزول قبل Phase12.
+
+## 12. Phase12A — private media migration journal (29 نوفمبر 2026)
+
+على SHA `7676cf651891a40258bdcb83ce380b66ef6ddd91` توجد migration رقم 24:
+
+- `private_media_migration_state`: سجل الحالة والـhigh-water revision.
+- `private_media_migration_events`: أحداث ordered مع revision فريد وevent UUID وmedia/owner identity والبيانات الوصفية للحدث.
+- التفعيل محكوم بـ`RAVEN23_PRIVATE_MEDIA_MIGRATION_JOURNAL_ENABLED`، وقيمته الافتراضية `false`; لا يبدأ التسجيل في التشغيل الاعتيادي حتى التفعيل في rehearsal معتمد.
+- عمليات الرفع والحذف الفردي وحذف الحساب تسجل upsert/delete ضمن معاملات قاعدة البيانات. مهام حذف object منفصلة ومشفرة وتعمل بعد commit.
+- اختبارات SQLite وPostgreSQL تتحقق من ترتيب الأحداث والتراجع الذري، وsnapshot/delta، وكشف jobs المعلقة/الفاشلة. اختبار جديد على SHA الحالي يغطي حذف حساب يملك ملفين، ويثبت أربع عمليات بالترتيب ومهمتي cleanup.
+- لا يوجد دليل على تفعيل Journal في production أو تنفيذ جرد/نسخ ملفات حقيقية. المصدر والوجهة ما زالا غير معتمدين.

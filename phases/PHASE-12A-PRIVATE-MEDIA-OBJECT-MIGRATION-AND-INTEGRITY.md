@@ -175,3 +175,16 @@ The provider-neutral Backend synthetic acceptance criteria for this workstream a
 - Rollback rehearsal and signed release evidence pass; neither publishes an image nor deploys or touches production.
 
 Remaining gates are outside this synthetic Backend workstream: approved live source/target inventory and provider policy remain deferred under D-050/D-051; Phase12A device merge, bookmark/playlist journals and legacy Firebase owner re-key remain open. Phase12A overall therefore remains IN_PROGRESS. This workstream does not authorize real copy, complete Phase12B/12C, or open Phase13B.
+
+## 10. Supplemental account-deletion journal acceptance — 29 نوفمبر 2026
+
+The original synthetic private-media acceptance on `e17d2d0` remains the implementation baseline. A later acceptance-test-only commit `7676cf651891a40258bdcb83ce380b66ef6ddd91` adds a regression for account deletion with multiple private media objects:
+
+- Two synthetic media uploads produce ordered `upsert` events.
+- Deleting the owner produces one `delete` event per media UUID before the metadata cascade completes.
+- The test asserts ordered revisions 1–4, two delete identities, Journal high-water revision 4, and exactly two encrypted after-commit cleanup jobs.
+- No route, response contract, migration, or runtime behavior changed in this supplemental commit.
+
+Exact-SHA CI: Docker #711, Authentication #333, Security #457 and Pint #455 all SUCCESS. Docker reports 178 SQLite Feature tests / 1,957 assertions; PostgreSQL Integration 33 / 587 with two S3-specific skips in that invocation; separate S3Mock 2 / 15. Synthetic backup/restore, full-schema restore, isolated rollback and signed release evidence passed.
+
+**Proof boundary unchanged:** no real production inventory, object read/copy/restore, provider selection, active-disk switch, cutover or source cleanup occurred. Overall Phase12A remains IN_PROGRESS.

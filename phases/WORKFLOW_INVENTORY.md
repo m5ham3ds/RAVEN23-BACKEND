@@ -1,8 +1,8 @@
 # جرد GitHub Actions وعمليات النشر
 
-**Latest fully CI-verified code/runtime SHA:** `6750eac566c513c4fc97951f1b80cb7f54cd0c0a`; **latest main docs + CI SHA:** `72cebe78fb436a6036b7144ff3b0c31e542204a0` (Docker #687, Security #433, Authentication #309, Pint #431 — all SUCCESS).
-**Latest application/runtime commit beneath this docs-only snapshot:** `6750eac566c513c4fc97951f1b80cb7f54cd0c0a`  
-**تاريخ المزامنة:** 28 نوفمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها  
+**Latest fully CI-verified main SHA:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`; Docker #711, Security #457, Authentication #333, Pint #455 — all SUCCESS on the exact SHA (29 November 2026).
+**Latest tested source tree:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`; includes the Phase12A account-deletion journal acceptance test in `tests/Feature/UserMediaTest.php`.
+**تاريخ المزامنة:** 29 نوفمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها  
 **الحالة:** ست workflows CI/manual read-only؛ أضيف OpenTofu provider-neutral validation في Phase11C ولا توجد قناة cloud deploy أو provider deployment.
 
 ## 1. ملفات workflows الحالية (بعد مراجعة شجرة main)
@@ -421,3 +421,23 @@ On `72cebe78fb436a6036b7144ff3b0c31e542204a0`:
 - Pint [#431](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46106501529): SUCCESS; changed-PHP steps skipped as no PHP files changed; strict Pint in Docker passed.
 
 These workflows validate the backend code and disposable CI storage. They do not inventory, back up, or restore real private media objects.
+
+## Current main CI review — 29 November 2026 — `7676cf651891a40258bdcb83ce380b66ef6ddd91`
+
+All four required workflows completed successfully on the exact same main SHA:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Docker Validation | [#711](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656965) | SUCCESS |
+| Security Scans | [#457](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656928) | SUCCESS |
+| Authentication Regression | [#333](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279657003) | SUCCESS |
+| Pint Format Report | [#455](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656971) | SUCCESS |
+
+Docker #711 results on this SHA:
+- SQLite Feature: **178 passed / 1,957 assertions**; includes the account deletion journal acceptance test.
+- PostgreSQL Integration: **33 passed / 587 assertions**; 2 S3-specific tests skipped in this PostgreSQL-only invocation.
+- Separate disposable S3Mock integration: **2 passed / 15 assertions**.
+- Synthetic backup/restore, full-schema restore, runtime non-root/liveness/readiness, isolated rollback, trusted-main signing and release evidence upload: PASS.
+- Release/rollback bundle artifact [15318325168](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656965/artifacts/15318325168); synthetic restore evidence [15317577638](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656965/artifacts/15317577638).
+
+No registry push, provider deployment, production DB, production secret, real storage object inventory, or cutover was part of these jobs. IaC #31 remains the last relevant IaC pass on its unchanged baseline because no `infra/` or IaC workflow files changed in this commit; it is not a cloud provisioning approval.
