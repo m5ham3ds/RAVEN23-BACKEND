@@ -176,7 +176,8 @@ class PlaylistSharingTest extends TestCase
             ->assertJsonPath('code', 'playlist_not_found');
 
         Auth::forgetGuards();
-        $this->putJson('/api/v1/playlists/'.self::PLAYLIST.'/sharing', ['public' => true])
+        $this->withToken('invalid-session-token')
+            ->putJson('/api/v1/playlists/'.self::PLAYLIST.'/sharing', ['public' => true])
             ->assertUnauthorized();
 
         $this->getJson('/api/v1/shared-lists/fq-AAAAAAAAAA')
