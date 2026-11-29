@@ -1,7 +1,7 @@
 # Phase12A — خريطة ترحيل البيانات وعقد السلامة والتكامل
 
 **التاريخ:** 29 نوفمبر 2026  
-**الحالة:** SOURCE-CODE MAPPING DOCUMENTED؛ Backend private-media synthetic implementation/CI acceptance مكتمل على `7676cf651891a40258bdcb83ce380b66ef6ddd91`، بينما device merge/Firebase/source-of-truth/playlist import-sharing gaps تبقى مفتوحة؛ source/target الفعليان وبيانات الإنتاج غير متاحين وغير معتمدين.  
+**الحالة:** SOURCE-CODE MAPPING DOCUMENTED؛ Backend private-media synthetic implementation/CI acceptance وplaylist public-sharing slice مكتملان على `00f809bbad92c6a0709e159802cd8db0bd0c05b5`، بينما device/guest merge وFirebase/source-of-truth وplaylist import تبقى مفتوحة؛ source/target الفعليان وبيانات الإنتاج غير متاحين وغير معتمدين.
 **النطاق:** إعداد محايد لمزود الخدمة فقط؛ لا اتصال بقاعدة الإنتاج ولا اختيار وجهة أو مزود أو تنفيذ cutover.
 
 ## 1. الغرض وحدود الإثبات
@@ -411,3 +411,16 @@ The current SQLite Feature and PostgreSQL Integration tests exercise synthetic u
 - اختبار إضافي على `7676cf651891a40258bdcb83ce380b66ef6ddd91` يغطي account deletion with two media objects؛ أربع events بالترتيب ومهمتا cleanup. CI: Docker #711 وAuth #333 وSecurity #457 وPint #455 SUCCESS؛ SQLite 178/1,957، PostgreSQL 33/587 (مع تخطي S3-only cases في هذا job)، وS3Mock منفصل 2/15.
 
 **حدود الإثبات:** هذا synthetic CI فقط. لا يثبت disk/provider deployed أو حجم objects أو source-of-truth. لا production object listing/read/copy/restore/cutover أو source cleanup. Firebase exchange وlocal owner re-key ما زالا خارج التنفيذ الحالي؛ لا route exchange في Backend.
+
+## 18. تصحيح عقد playlist sharing بعد تنفيذ Backend — 29 نوفمبر 2026
+
+الفقرة 13.3 وما يتصل بها تسجل **لقطة source gap بتاريخ 28 نوفمبر**، وكانت صحيحة وقت المراجعة. تغيرت الحالة بعد ذلك في Backend على `00f809b`:
+
+- migration `000021` تضيف `user_playlists.is_public` (false افتراضيًا) و`share_code` nullable unique.
+- `PlaylistSyncController::playlistPayload()` يضم `visibility`, `share_code`, `share_url`؛ public/private transitions تُسجّل في `user_playlist_changes` وتزيد `user_sync_revisions`.
+- `PUT /api/v1/playlists/{playlist}/sharing` owner-scoped، و`GET /api/v1/shared-lists/{code}` public-only.
+- رابط المشاركة العام يأخذ base من `RAVEN23_PUBLIC_PLAYLIST_URL_BASE` ولا يرتبط بعنوان API/server host. الرمز يحتفظ به عند إلغاء النشر.
+- المفقود الآن هو Playlist Import فقط: start/status/cancel/commit وsource mapping (`source_provider/source_id`) لم تُنفذ، ولم يتم اختيار TMDB/IMDb أو أي مزود.
+- تنفيذ Backend لا يثبت بعد أن Flutter ينقل confirmed playlists/share metadata عند guest merge أو Firebase owner re-key. تبقى هذه حالات acceptance في Phase12A بمستودع Flutter.
+
+CI على `00f809b`: Docker #716، Security #462، Authentication #338، Pint #460 كلها SUCCESS؛ SQLite 181/2,017؛ PostgreSQL 34/605 (اختبارا S3 skipped في أمر PostgreSQL)؛ S3Mock منفصل 2/15. لم يتم الوصول إلى قواعد أو كائنات إنتاجية.

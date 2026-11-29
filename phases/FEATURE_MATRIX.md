@@ -1,6 +1,6 @@
 # مصفوفة ميزات RAVEN23 Backend — الموجود والجزئي والمفقود
 
-**Backend source/CI verified SHA:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — Docker #711/Security #457/Auth #333/Pint #455 كلها SUCCESS؛ آخر تغيير على هذا SHA اختبار Phase12A في UserMediaTest فقط.
+**Backend source/CI verified SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — Docker #716, Security #462, Auth #338 and Pint #460 all SUCCESS; SQLite 181/2,017; PostgreSQL 34/605 (two S3 tests skipped in that invocation); S3Mock 2/15.
 **Flutter SHA:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE كجرد source-level؛ آخر مزامنة 29 نوفمبر 2026 على `main`. لا تدعي هذه المصفوفة تشغيل أي مزود خارجي أو staging/production.
 
@@ -47,7 +47,8 @@
 |---|---|---|
 | Movie/TV favorites cloud | موجود ومختبر آليًا | migration 000008 وBookmarkSyncController؛ Feature + PostgreSQL tests ضمن main/CI |
 | Custom playlists cloud | موجود ومختبر آليًا | migration 000010 وPlaylistSyncController؛ 6 operations وoperation log/version conflict/cursor paging؛ Feature + PostgreSQL tests |
-| Import/share playlists | client-only / backend missing | client repository يطلب playlist-imports/shared-lists |
+| Public playlist sharing | موجود ومختبر آليًا | `PUT playlists/{id}/sharing` و`GET shared-lists/{code}`؛ owner-only change، stable share code، privacy-safe public read، revision/change-stream؛ SQLite/PostgreSQL/API-contract tests على `00f809b` |
+| Playlist import | client-only / backend missing | start/preview/status/cancel/commit غير موجودة في Backend؛ TMDB/IMDb source resolution لم يُعتمد أو يُنفذ |
 | Recently watched movies | موجود ومختبر آليًا | migration 000009 وrecent sync؛ LWW/tombstones/revisions/clock skew؛ Feature + PostgreSQL tests |
 | Recently watched episodes | موجود ومختبر آليًا | movie/episode progress؛ media metadata وserver revisions؛ اختبارات Feature/PostgreSQL |
 | Playback progress cross-device | endpoint موجود؛ CI غير معتمد | elapsed/remaining/UTC milliseconds مع server revision وupload ack؛ full multi-device/offline orchestration يبقى Phase07 |
@@ -100,7 +101,7 @@
 ## 7. خلاصة الأولويات
 
 1. لا نعيد كتابة المصادقة الموجودة؛ نكملها ونحافظ على عقدها.
-2. الفجوات المتبقية هي imports/public playlist sharing، wellness/config/ads/push/billing، والمزامنة الشاملة offline/device orchestration.
+2. الفجوات المتبقية تشمل playlist imports، Firebase exchange، device/guest cross-store owner migration، وبعض config/ads/push/billing؛ public playlist sharing صار موجودًا ومختبرًا على `00f809b`.
 3. قبل بدء schema لهذه المجالات، يجب توثيق عقود JSON والـownership وidempotency وحالات التعارض من Flutter code.
 4. لا نبدأ Phase 01 قبل إكمال كل consumer/path inventory في Phase 00.
 
@@ -137,4 +138,8 @@ Bookmarks وRecently watched وPlaylist sync أصبحت لها migrations/contro
 - PostgreSQL Journal: migration 000020، revision/event store، upsert/delete capture في upload/delete/account deletion transactions، snapshot and ordered delta with delete-queue inspection. التفعيل الافتراضي Off.
 - CI synthetic acceptance: Docker #711 على `7676cf651891a40258bdcb83ce380b66ef6ddd91` سجل SQLite Feature 178/1,957؛ PostgreSQL 33/587 (اختبارا S3 تم تخطيهما في هذا job فقط)؛ S3Mock 2/15 منفصلة؛ بقية البوابات الأربع SUCCESS.
 - هذه الشريحة لا تمثل تكاملًا مع storage provider حقيقي ولا production inventory/copy/restore/cutover.
-- Open in overall Phase12A: device/guest confirmed playlist and bookmark journal acceptance، local owner re-key عبر المخازن، Firebase exchange route/identity policy، unresolved playlist import/sharing contract. Client-local fixes تنتمي إلى Flutter repo؛ لا تغييرات عليه ضمن هذا التحديث.
+- Open in overall Phase12A: device/guest confirmed playlist and bookmark journal acceptance، local owner re-key عبر المخازن، Firebase exchange route/identity policy، unresolved playlist import contract; the Backend sharing/read API slice is now implemented on `00f809b`, while Flutter merge/preservation acceptance remains open. Client-local fixes تنتمي إلى Flutter repo؛ لا تغييرات عليه ضمن هذا التحديث.
+
+## 12. تحديث متابعة القوائم — 29 نوفمبر 2026
+
+مشاركة القوائم لم تعد فجوة Backend: أضيفت owner-scoped visibility control وpublic read route مع stable share-code وrevision journal، وأصبح عقد API المعلن 41 مسارًا. الاختبارات على `00f809b` اجتازت: SQLite 181/2,017، PostgreSQL 34/605 (مع تخطي حالتي S3 في invocation PostgreSQL فقط)، وS3Mock 2/15. Import remains missing: لا توجد start/status/cancel/commit endpoints، ولا TMDB/IMDb provider integration. لم يتغير مستودع Flutter.

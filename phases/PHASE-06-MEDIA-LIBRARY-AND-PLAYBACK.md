@@ -121,3 +121,16 @@
 - لم يُختبر Google OAuth الحقيقي على Android أو تسليم البريد الحقيقي؛ هذه فجوات Phase04/staging وليست سببًا لإبقاء Phase06 مفتوحة.
 
 **القرار:** Phase06 COMPLETE. Phase07 هي المرحلة التالية المسموح ببدئها. لا يعني ذلك أن Backend جاهز للنشر الإنتاجي.
+
+## إضافة متابعة بعد إغلاق Phase06 — مشاركة القوائم العامة/الخاصة (29 نوفمبر 2026)
+
+يبقى قرار إغلاق Phase06 الأصلي صحيحًا ضمن نطاق bookmarks/recently-watched/playlist sync. بعد ظهور عقد العميل الكامل، نُفذت شريحة مشاركة القوائم على Backend في follow-up منفصل:
+
+- `PUT /api/v1/playlists/{playlist}/sharing` للمالك فقط، مع تبديل private/public.
+- `GET /api/v1/shared-lists/{code}` لعرض قائمة public فقط، مع رد 404 موحد للقائمة الخاصة أو الرمز غير الموجود.
+- migration `000021` تضيف `is_public=false` و`share_code` فريدًا nullable.
+- تغييرات الرؤية تدخل playlist revision/change stream وتصل عبر sync؛ share code يبقى ثابتًا بعد إخفاء الرابط وإعادة تفعيله.
+- API manifest أصبح 41 مسارًا، وتمت مزامنة `contracts/API-V1.md` و`contracts/api-v1.json` واختبار العقد.
+- CI على `00f809b`: Docker #716، Security #462، Authentication #338، Pint #460 — كلها SUCCESS. SQLite 181/2,017؛ PostgreSQL 34/605 مع تخطي اختباري S3 في ذلك invocation؛ S3Mock منفصل 2/15.
+
+هذا لا ينفذ Playlist Import: لا توجد start/status/cancel/commit endpoints ولا TMDB/IMDb provider integration. ولا يغير مستودع Flutter. Phase06 تظل COMPLETE، وهذا تقرير follow-up موثق لا إعادة فتح للمرحلة الأصلية.

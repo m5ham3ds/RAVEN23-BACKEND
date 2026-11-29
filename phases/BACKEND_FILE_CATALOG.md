@@ -1,20 +1,20 @@
 # فهرس ملفات RAVEN23-BACKEND — جرد كامل للشجرة الحالية
 
-**SHA المزامنة:** `429a69c4da6d46b0affd116662285a4aa3fdd8b4`
+**Code/source SHA basis:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; تم إضافة تقرير هذه المزامنة إلى قائمة الملفات في التزام الوثائق الحالي.
 **تاريخ المزامنة:** 29 نوفمبر 2026
 **الفرع:** `main` فقط
 **الدليل:** Git Trees API recursive؛ `truncated=false`.
 
 ## ملخص الجرد
 
-- الملفات المتتبعة (blobs): **279**.
+- الملفات المتتبعة (blobs): **283** (282 في source/contract SHA `00f809b` + تقرير مزامنة جديد).
 - مسارات المجلدات المميزة (كل مستويات الشجرة): **55**.
 - مجموعات المسارات على مستوى الجذر: **15** (بما فيها مجموعة ملفات الجذر).
-- مجلد phases: **94 ملفًا**، منها **55 تقريرًا**.
+- مجلد phases: **95 ملفًا**، منها **56 تقريرًا**.
 - GitHub Actions: **6 workflows**.
-- Database migrations: **24**.
-- PHP test files: **46** (25 Feature، 15 Integration، والبقية Fixtures/TestCase).
-- App PHP files: **53**؛ config PHP files: **13**.
+- Database migrations: **25**.
+- PHP test files: **47** (26 Feature، 15 Integration، و5 Fixtures وTestCase).
+- App PHP files: **54**؛ config PHP files: **13**.
 
 هذا فهرس ملفات Git المتتبعة عند SHA أعلاه؛ لا يشمل الملفات غير المتتبعة أو runtime state أو secrets أو بيانات أي قاعدة تشغيل.
 
@@ -42,7 +42,7 @@
 - `.github/workflows/security-scans.yml`
 - `.github/workflows/users-auth-tests.yml`
 
-### app (53)
+### app (54)
 
 - `app/Console/Commands/CleanupOrphanedPrivateMedia.php`
 - `app/Console/Commands/DispatchPendingNotificationOutbox.php`
@@ -58,6 +58,7 @@
 - `app/Http/Controllers/Api/BookmarkSyncController.php`
 - `app/Http/Controllers/Api/EntitlementController.php`
 - `app/Http/Controllers/Api/HealthController.php`
+- `app/Http/Controllers/Api/PlaylistSharingController.php`
 - `app/Http/Controllers/Api/PlaylistSyncController.php`
 - `app/Http/Controllers/Api/PreferenceSyncController.php`
 - `app/Http/Controllers/Api/PushSubscriptionController.php`
@@ -125,7 +126,7 @@
 - `contracts/API-V1.md`
 - `contracts/api-v1.json`
 
-### database (24)
+### database (25)
 
 - `database/migrations/0001_01_01_000000_create_users_table.php`
 - `database/migrations/0001_01_01_000001_create_cache_table.php`
@@ -151,6 +152,7 @@
 - `database/migrations/2026_11_24_000018_add_subscription_event_projection_columns.php`
 - `database/migrations/2026_11_24_000019_create_user_wallets_and_transactions.php`
 - `database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php`
+- `database/migrations/2026_11_29_000021_add_public_sharing_to_user_playlists.php`
 
 ### docker (4)
 
@@ -171,7 +173,7 @@
 - `infra/opentofu/tests/test-guardrail-provider-neutral.sh`
 - `infra/opentofu/variables.tf`
 
-### phases (94)
+### phases (95)
 
 - `phases/API_CONTRACT_INVENTORY.md`
 - `phases/BACKEND_FILE_CATALOG.md`
@@ -224,6 +226,7 @@
 - `phases/reports/PHASE-05-COMPLETION-REPORT-2026-11-22.md`
 - `phases/reports/PHASE-06-COMPLETION-REPORT-2026-11-23.md`
 - `phases/reports/PHASE-06-MAIN-TESTS-CONSOLIDATION-2026-11-23.md`
+- `phases/reports/PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md`
 - `phases/reports/PHASE-06-PLAYLIST-SYNC-ADDENDUM-2026-11-23.md`
 - `phases/reports/PHASE-06-PROGRESS-REPORT-2026-11-23.md`
 - `phases/reports/PHASE-07-COMPLETION-REPORT-2026-11-24.md`
@@ -294,7 +297,7 @@
 - `storage/framework/views/.gitignore`
 - `storage/logs/.gitignore`
 
-### tests (47)
+### tests (48)
 
 - `tests/Feature/ApiV1ContractTest.php`
 - `tests/Feature/AuthLifecycleTest.php`
@@ -304,6 +307,7 @@
 - `tests/Feature/EntitlementReadTest.php`
 - `tests/Feature/ExpireDueEntitlementsTest.php`
 - `tests/Feature/LaravelFoundationTest.php`
+- `tests/Feature/PlaylistSharingTest.php`
 - `tests/Feature/PlaylistSyncTest.php`
 - `tests/Feature/PreferenceSyncTest.php`
 - `tests/Feature/PrivateMediaMigrationManifestBuilderTest.php`

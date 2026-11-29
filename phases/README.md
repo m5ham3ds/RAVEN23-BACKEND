@@ -2,8 +2,8 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified main SHA: `429a69c4da6d46b0affd116662285a4aa3fdd8b4` — Docker #712, Security #458, Authentication #334, Pint #456 all SUCCESS — 29 November 2026
-> latest code/test commit: `7676cf651891a40258bdcb83ce380b66ef6ddd91` (account-deletion journal acceptance); `429a69c4da6d46b0affd116662285a4aa3fdd8b4` is the documentation synchronization commit. No product route/response contract or Flutter repository changed in the documentation commits.
+> latest fully CI-verified code/contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — Docker #716, Security #462, Authentication #338, Pint #460 all SUCCESS — 29 November 2026
+> latest code/contract commit: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); this documentation synchronization records the implementation. No Flutter repository changes.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -32,6 +32,7 @@
 20. reports/PHASE-11-CI-AND-PROVIDER-NEUTRAL-READINESS-2026-11-27.md — دليل Phase11 المحايد.
 21. reports/PHASE-11-DEFERRAL-AND-PHASE-12-ENTRY-2026-11-28.md — تأجيل Phase11 وفتح Phase12A.
 22. reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md — أحدث تدقيق شامل ومزامنة.
+23. reports/PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md — تنفيذ مشاركة القوائم العامة/الخاصة ومزامنة العقد.
 ## الحالة الحالية
 
 راجع `STATUS.md` بوصفه snapshot موحدًا. Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08 و09 IN_PROGRESS؛ Phase10 IN_PROGRESS مع 10B مؤجلة بقرار المالك؛ Phase11 PAUSED/DEFERRED_BY_OWNER عند حد الاعتماد الخارجي وفق D-050/D-051؛ 11A/11B1 مكتملتان تقنيًا و11C guardrails 30/30، أما adapters و11B2 و11D–11F فمؤجلة حتى بعد خطة Backend والقرار الموحد و10B. Phase12 هي مسار العمل الحالي على 12A provider-neutral preparation؛ 12B real migration و12C cutover ما زالتا تنتظران المزود/المصدر/الوجهة والموافقات. Phase13A provider-neutral design baseline has now been documented and reviewed in parallel under D-053; Phase13B remains gated by Phase12 COMPLETE. قرار 27 نوفمبر 2026 يؤجل جميع اختيارات المزود والمنطقة والتكلفة (hosting/database/storage/mail/push/payment/registry/secrets/monitoring/DNS) إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل، لا بعد نهاية مرحلة منفردة (D-051). لا يوقف ذلك أعمال الكود والاختبارات المحايدة. التفاصيل في `MASTER_PLAN.md` و`DECISIONS.md` وD-050.
@@ -131,3 +132,9 @@ The new specification `PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md
 - اجتازت بوابات CI الأربع على documentation SHA `429a69c4da6d46b0affd116662285a4aa3fdd8b4`: Docker #712 (31/31 build/test steps؛ SQLite 178/1,957؛ PostgreSQL 33/587 مع تخطي S3-specific في invocation PostgreSQL؛ S3Mock منفصل 2/15)، Security #458 (12/12)، Authentication #334 (12/12)، Pint #456 (الخطوات الخاصة بملفات PHP skipped لأن التغيير توثيقي؛ workflow SUCCESS).
 - full-schema CI restore طابق 24 migration ledger entries و36 public tables و22 sequence states. Trusted-main signing والـrollback 17/17 اكتملتا.
 - بعد إضافة هذا التقرير، الشجرة أصبحت 279 ملفًا متتبعًا و94 ملفًا في phases و55 تقريرًا؛ الفهرس في `BACKEND_FILE_CATALOG.md` يعكس هذا العدد.
+
+## تصحيح متابعة مشاركة القوائم — 29 نوفمبر 2026
+
+الملاحظة المؤرخة 28 نوفمبر التي سجلت غياب مسارات المشاركة كانت صحيحة في لقطة ذلك التاريخ. على SHA `00f809b` أصبحت مشاركة القوائم العامة/الخاصة منفذة ومختبرة في Backend؛ أما عمليات استيراد القوائم من TMDB/IMDb فما زالت غير منفذة. راجع تقرير `reports/PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md`.
+
+Phase12A ما زالت IN_PROGRESS بسبب دمج بيانات الضيف/الأجهزة، bookmark journals، إعادة ربط المالك عبر جميع المخازن، وسياسة/تنفيذ Firebase exchange. لا تغيير في سياسة D-050/D-051: لا اختيار مزود الآن، ولا 12B/12C أو 13B قبل الاعتمادات والموافقات.

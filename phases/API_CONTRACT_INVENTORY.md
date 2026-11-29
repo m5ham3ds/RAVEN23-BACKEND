@@ -1,7 +1,7 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
 **آخر مزامنة المصدر:** 29 نوفمبر 2026
-**Backend source snapshot:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`؛ `contracts/api-v1.json` ما زال يحتوي 39 route/method/auth records؛ اختبار ApiV1ContractTest اجتاز في Docker #711. آخر تغيير على هذا SHA اختبار Phase12A فقط؛ لا route أو response contract جديد.
+**Backend source snapshot:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; `contracts/api-v1.json` contains 41 route/method/auth records; `ApiV1ContractTest`, Docker #716, Security #462, Authentication #338 and Pint #460 all passed on the same source/contract SHA.
 **Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE — جرد source-level لمسارات Backend ومستهلكي Laravel الأساسية؛ التكامل الحي يؤجل إلى staging.
 
@@ -15,7 +15,7 @@
 
 ## 2. المسارات الموجودة في Backend الحالي
 
-المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحتوي 39 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest.
+المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحتوي 41 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest.
 
 | الطريقة | المسار | المصادقة | وضع التنفيذ |
 |---|---|---|---|
@@ -45,6 +45,8 @@
 | DELETE | /api/v1/sync/bookmarks/{type}/{id} | Bearer | حذف bookmark idempotent للمستخدم الحالي |
 | POST | /api/v1/sync/recently-watched | Bearer | مزامنة movie/episode progress مع revision/tombstones |
 | POST | /api/v1/sync/playlists | Bearer | مزامنة القوائم والعناصر بالعمليات والإصدارات والصفحات الثابتة |
+| PUT | /api/v1/playlists/{playlist}/sharing | Bearer | تغيير public/private للمالك؛ يحفظ share code ويرفع playlist revision |
+| GET | /api/v1/shared-lists/{code} | عام | قراءة قائمة صريحة public فقط؛ private/unknown كلاهما 404 |
 
 ### User media
 
@@ -91,7 +93,7 @@
 | Wellness/viewing sessions | POST sync/wellness مع pagination/revision | موجود؛ owner-scoped وrevision/cursor وtombstones، واختبارات SQLite/PostgreSQL |
 | القوائم | POST sync/playlists | موجود ومختبر ضمن Docker SQLite/PostgreSQL على main |
 | استيراد القوائم | POST playlist-imports، GET playlist-imports/{id}، DELETE playlist-imports/{id}، POST playlist-imports/{id}/commit | غير موجود |
-| مشاركة القوائم | PUT playlists/{id}/sharing، GET shared-lists/{code} | غير موجود |
+| مشاركة القوائم | PUT playlists/{id}/sharing، GET shared-lists/{code} | موجود ومختبر على `00f809b`؛ owner scoped، public-only read، code ثابت، sync revision/change stream |
 | تسجيل جهاز/FCM | POST devices/register | موجود؛ token مشفر وHMAC lookup وidempotent؛ لا يوجد sender أو delivery |
 | OneSignal | POST push/subscriptions، DELETE push/subscriptions/{id} | موجود؛ UUID مشفر وowner-scoped؛ لا يوجد sender أو delivery |
 | رسائل/إشعارات داخلية | GET messages/active، GET push/messages/{id} | غير موجود |
@@ -184,7 +186,7 @@
 - العمليات: playlist.create/update/delete/reorder وitem.add/remove؛ operation IDs idempotent وbase_version يفرض conflict handling على update/reorder.
 - snapshot يثبت حتى until_revision؛ playlists ترجع في الصفحة الأولى والعناصر تتصفح بالـcursor بما يوافق PlaylistSyncEngine.
 - playlist imports: start preview ثم commit create/append ما زالت غير منفذة.
-- sharing: PUT playlists/{id}/sharing مع public والقراءة العامة GET shared-lists/{code} ما زالت غير منفذة.
+- sharing: `PUT /api/v1/playlists/{playlist}/sharing` و`GET /api/v1/shared-lists/{code}` منفذتان على `00f809b`; visibility تغيّر playlist revision وتصل عبر sync، والروابط الخاصة والعشوائية تعيد 404 متطابقًا.
 
 ### Device/push, config, ads, billing
 
@@ -293,7 +295,7 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 - `contracts/API-V1.md` يشرح الاستجابات المرئية، و`tests/Feature/ApiV1ContractTest.php` يقارن manifest بالـRouter ويختبر حدود المصادقة وأشكال الاستجابة؛ Docker #711 أكد نجاح اختباراته.
 - `GET /up` هو liveness من Laravel bootstrap خارج API v1؛ readiness داخل `GET /api/v1/health`.
 - لا يوجد route باسم `POST /api/v1/auth/firebase/exchange`; Firebase exchange ما زال design-only ولا يجوز استعمال Google verifier بدل Firebase Secure Token verifier.
-- لا يوجد Backend playlist import/sharing endpoints؛ تبقى فجوة العقد `PLAYLIST_IMPORT_SHARING_BACKEND_CONTRACT_MISSING` المحالة إلى مراجعة Phase06. لا تضف schema/routes دون قرار.
+- Playlist import endpoints ما زالت غير موجودة وتبقى فجوة Phase06؛ أمّا sharing endpoints فقد أضيفت واختُبرت على `00f809b`، مع migration `000021` وتحديث الـmanifest إلى 41 route. راجع تقرير `PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md`.
 
 | Method | API path | Auth | Purpose |
 |---|---|---|---|
@@ -334,6 +336,8 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 | DELETE | `/sync/bookmarks/{type}/{id}` | Bearer | Delete one owned bookmark |
 | POST | `/sync/recently-watched` | Bearer | Recently-watched synchronization |
 | POST | `/sync/playlists` | Bearer | Playlist synchronization |
+| PUT | `/playlists/{playlist}/sharing` | Bearer | Owner-only public/private sharing and share-link management |
+| GET | `/shared-lists/{code}` | Public | Read explicitly public playlists only |
 | POST | `/sync/preferences` | Bearer | Preference revision synchronization |
 | POST | `/sync/wellness` | Bearer | Wellness session and daily-summary synchronization |
 
@@ -347,8 +351,18 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 
 ## 21. مراجعة عقد API مع رأس main — 29 نوفمبر 2026
 
-- تمت مطابقة `routes/api.php` و`contracts/api-v1.json` واختبار `ApiV1ContractTest` في شجرة `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحوي 39 route/method/auth records.
+- تمت مطابقة `routes/api.php` و`contracts/api-v1.json` واختبار `ApiV1ContractTest` في شجرة `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحوي 41 route/method/auth records.
 - الالتزام الأخير يضيف تغطية اختبار حذف وسائط الحساب فقط؛ لا يضيف ولا يغيّر routes أو request/response fields.
 - Firebase exchange route غير موجود، وGoogle ID-token verifier ليس بديلًا عن Firebase Secure Token verifier. مواصفة Firebase تبقى design-only.
 - Private-media migration journal داخلي وليس public API. تسجيل الأحداث على مسار الرفع/الحذف وحذف الحساب لا يضيف endpoint جديدًا.
 - تقرأ هذه الوثيقة مع `contracts/api-v1.json` و`contracts/API-V1.md`؛ أي تغيير route مستقبلي يجب أن يحدّث الثلاثة واختبار ApiV1ContractTest.
+
+## 22. عقد مشاركة القوائم — تنفيذ متحقق 29 نوفمبر 2026
+
+- `PUT /api/v1/playlists/{playlist}/sharing` يتطلب Bearer token ومالك القائمة؛ body هو `{ "public": true|false }`.
+- `GET /api/v1/shared-lists/{code}` لا يعيد إلا القوائم public. private code وunknown code يعيدان `404 list_not_found` نفسه مع `Cache-Control: no-store`.
+- share code بصيغة `fq-[A-Z0-9]{10}` فريد ويظل محفوظًا عند إيقاف النشر؛ إعادة النشر تستعيد الرابط نفسه.
+- `share_url` يعتمد `RAVEN23_PUBLIC_PLAYLIST_URL_BASE` المنفصل عن عنوان الـAPI، فلا يفرض ارتباط رابط التطبيق بمضيف Backend.
+- التغييرات تزيد `user_sync_revisions` وتدخل `user_playlist_changes`؛ تظهر للعميل في sync delta/full snapshot.
+- `contracts/api-v1.json` يطابق 41 route/method/auth record، و`contracts/API-V1.md` و`ApiV1ContractTest.php` متزامنان.
+- Playlist import start/status/cancel/commit لا تزال غير موجودة؛ لا TMDB/IMDb source integration أو secrets أضيفت.

@@ -1,6 +1,6 @@
 # جرد قاعدة البيانات والبيانات — RAVEN23
 
-**آخر مزامنة مصدر:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — 29 نوفمبر 2026؛ الأقسام القديمة التي تذكر 21–27 نوفمبر لقطات تاريخية.  
+**آخر مزامنة مصدر:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — 29 نوفمبر 2026؛ الجرد مبني على migrations/models/API contract وGit tree، لا على اتصال بقاعدة الإنتاج.
 **Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE على مستوى source inventory — مبني على جميع migrations/models/client data stores؛ لم يتم الاتصال بقاعدة الإنتاج وفق قواعد السلامة.
 
@@ -154,11 +154,11 @@ Sanctum bearer sessions:
 - migration additive وdown() forward-only.
 
 ### Playlists — migration 2026_11_23_000010
-- user_playlists: UUID primary key، owner user_id FK cascade، name/description/version، timestamps.
+- user_playlists: UUID primary key، owner user_id FK cascade، name/description/version، timestamps؛ migration `2026_11_29_000021` تضيف `is_public` boolean default false و`share_code` nullable unique.
 - user_playlist_items: FK cascade to playlist؛ PK composite (playlist_id, media_type, media_id)، position وmetadata للعنوان وgenre IDs.
 - user_playlist_operations: owner FK cascade، unique (user_id, operation_id)، action، payload_hash، result JSON لإعادة المحاولة الآمنة.
 - user_playlist_changes: owner FK cascade، revision/entity_type/entity_key/payload/deleted event stream، مع indexes لدعم snapshot paging.
-- لا توجد جداول imports أو shared/public playlists؛ هذه المسارات خارج نطاق Phase06.
+- لا توجد جداول import job/source resolution؛ مشاركة القوائم تستخدم `is_public/share_code` داخل `user_playlists` ولا تحتاج جداول import مستقلة. حقول `source_provider/source_id` لم تُضف.
 - لم يتم الاتصال بقاعدة Neon الإنتاجية أو تنفيذ migrations عليها. هذا الجرد لا يثبت وجود أو حجم بيانات الإنتاج.
 
 
@@ -183,9 +183,9 @@ Sanctum bearer sessions:
 
 ## 11. مزامنة المخطط الحالي من Git tree — 27 نوفمبر 2026
 
-**الرأس:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — `main`. شجرة Git recursive غير مبتورة؛ يوجد 24 ملف migration ملتزمًا. لا تمثل هذه الجردات اتصالًا بقاعدة إنتاج أو قياسًا لعدد صفوفها.
+**الرأس:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — `main`. شجرة Git recursive غير مبتورة؛ يوجد 25 ملف migration ملتزمًا، ومنها migration مشاركة القوائم 000021. لا تمثل هذه الجردات اتصالًا بقاعدة إنتاج أو قياسًا لعدد صفوفها.
 
-### migrations الحالية (24)
+### migrations الحالية (25)
 
 - `database/migrations/0001_01_01_000000_create_users_table.php`
 - `database/migrations/0001_01_01_000001_create_cache_table.php`
@@ -211,6 +211,7 @@ Sanctum bearer sessions:
 - `database/migrations/2026_11_24_000018_add_subscription_event_projection_columns.php`
 - `database/migrations/2026_11_24_000019_create_user_wallets_and_transactions.php`
 - `database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php`
+- `database/migrations/2026_11_29_000021_add_public_sharing_to_user_playlists.php`
 
 ### المجالات والجداول التي يثبتها المصدر الحالي
 
@@ -239,3 +240,11 @@ Sanctum bearer sessions:
 - عمليات الرفع والحذف الفردي وحذف الحساب تسجل upsert/delete ضمن معاملات قاعدة البيانات. مهام حذف object منفصلة ومشفرة وتعمل بعد commit.
 - اختبارات SQLite وPostgreSQL تتحقق من ترتيب الأحداث والتراجع الذري، وsnapshot/delta، وكشف jobs المعلقة/الفاشلة. اختبار جديد على SHA الحالي يغطي حذف حساب يملك ملفين، ويثبت أربع عمليات بالترتيب ومهمتي cleanup.
 - لا يوجد دليل على تفعيل Journal في production أو تنفيذ جرد/نسخ ملفات حقيقية. المصدر والوجهة ما زالا غير معتمدين.
+
+## 13. إضافة مخطط مشاركة القوائم — 29 نوفمبر 2026
+
+- أضافت migration `2026_11_29_000021_add_public_sharing_to_user_playlists.php` عمود `is_public` مع `default(false)` وعمود `share_code` nullable مع unique index.
+- لا تنشأ صفوف مشاركة عامة تلقائيًا؛ جميع القوائم الجديدة والقديمة تبقى private إلى أن يغير المالك الرؤية صراحةً عبر API.
+- لا تزال بيانات المصدر الخارجي `source_provider/source_id` وعملية استيراد القوائم غير موجودة في Backend.
+- اختبارات SQLite/PostgreSQL أجرت migrations على قواعد اختبار مؤقتة فقط؛ لم يتم تنفيذ migration على Neon أو قاعدة إنتاج أو أي قاعدة حقيقية.
+- إجمالي migrations الملتزمة في Git tree عند SHA `00f809b`: 25.

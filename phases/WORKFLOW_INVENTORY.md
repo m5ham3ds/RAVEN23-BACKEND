@@ -1,7 +1,7 @@
 # جرد GitHub Actions وعمليات النشر
 
-**Latest fully CI-verified main SHA:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`; Docker #711, Security #457, Authentication #333, Pint #455 — all SUCCESS on the exact SHA (29 November 2026).
-**Latest tested source tree:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`; includes the Phase12A account-deletion journal acceptance test in `tests/Feature/UserMediaTest.php`.
+**Latest fully CI-verified code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; Docker #716, Security #462, Authentication #338, Pint #460 — all SUCCESS on the exact same SHA.
+**Latest tested source tree:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; includes owner-controlled public playlist sharing, public shared-list read, migration 000021, 41-route API manifest and related SQLite/PostgreSQL tests.
 **تاريخ المزامنة:** 29 نوفمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها  
 **الحالة:** ست workflows CI/manual read-only؛ أضيف OpenTofu provider-neutral validation في Phase11C ولا توجد قناة cloud deploy أو provider deployment.
 
@@ -441,3 +441,18 @@ Docker #711 results on this SHA:
 - Release/rollback bundle artifact [15318325168](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656965/artifacts/15318325168); synthetic restore evidence [15317577638](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656965/artifacts/15317577638).
 
 No registry push, provider deployment, production DB, production secret, real storage object inventory, or cutover was part of these jobs. IaC #31 remains the last relevant IaC pass on its unchanged baseline because no `infra/` or IaC workflow files changed in this commit; it is not a cloud provisioning approval.
+
+## Latest main verification — 29 November 2026 — SHA `00f809bbad92c6a0709e159802cd8db0bd0c05b5`
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Docker Validation | [#716](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306) | SUCCESS — validation 31/31; trusted-main signing 17/17; SQLite Feature 181/2,017; PostgreSQL Integration 34/605 with two S3-specific skips; S3Mock 2/15. |
+| Security Scans | [#462](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274307) | SUCCESS — Gitleaks, filesystem/dependency scan, production image scan, fixable HIGH/CRITICAL gate; Trivy image summary Clean. |
+| Authentication Regression | [#338](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274364) | SUCCESS — SQLite 22/187; PostgreSQL 4/99. |
+| Pint Format | [#460](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274355) | SUCCESS — changed PHP formatter completed successfully. |
+
+- Synthetic PostgreSQL backup/restore and full-schema restore passed; application DB role remains non-admin; web runtime non-root/liveness/readiness passed.
+- Isolated rollback rehearsal passed: current candidate HTTP 200 → simulated stop HTTP 502 → previous known-good target HTTP 200.
+- Trusted-main signing verified the tested and rollback image inputs, provenance, SBOMs, and signed immutable release manifest.
+- Artifacts: release bundle [15319713925](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306/artifacts/15319713925); synthetic restore [15320292399](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306/artifacts/15320292399); release inputs [15320198596](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306/artifacts/15320198596); Security reports [15320755272](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274307/artifacts/15320755272).
+- CI data is disposable and synthetic only; no production DB, real object store, provider deployment, registry push, or cutover was exercised. IaC #31 remains the latest applicable provider-neutral validation because no IaC files changed.

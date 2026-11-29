@@ -145,3 +145,13 @@ This specification is complete as a design artifact. The implementation workstre
 - the legacy owner exchange contract and its owner mapping are demonstrated end-to-end.
 
 Passing this workstream still does not complete Phase12A overall, Phase12B, Phase12C, or Phase13B.
+
+## 9. تحديث حالة Backend playlist-sharing contract — 29 نوفمبر 2026
+
+الملاحظة الواردة في القسم 7 عن غياب Backend sharing routes تصف الحالة كما كانت عند كتابة المواصفة في 28 نوفمبر؛ لم تعد صحيحة بالنسبة إلى Backend الحالي:
+
+- أصبحت `PUT /api/v1/playlists/{playlist}/sharing` و`GET /api/v1/shared-lists/{code}` موجودتين ومختبرتين على `00f809b`.
+- `share_code`, `visibility`, و`share_url` تدخل الآن في response/sync revision، ويظل code محفوظًا عند جعل القائمة private.
+- Playlist import endpoints ما زالت غير موجودة.
+- تبقى مسؤولية Flutter كما هي: التأكد من أن `PlaylistStore.moveInto` ينقل confirmed lists/items وsource/share metadata، وأن Bookmark journals وtombstones وpending operations وFirebase owner re-key تُختبر عبر كل المخازن.
+- لا يثبت تنفيذ Backend وحده guest/device merge أو local owner re-key؛ Phase12A تبقى IN_PROGRESS. لا تغيير على معايير 12B/12C أو Phase13B.
