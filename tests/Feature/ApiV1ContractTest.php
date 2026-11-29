@@ -219,6 +219,7 @@ class ApiV1ContractTest extends TestCase
             ['POST', '/api/v1/sync/bookmarks'],
             ['POST', '/api/v1/sync/recently-watched'],
             ['POST', '/api/v1/sync/playlists'],
+            ['PUT', '/api/v1/playlists/22222222-2222-4222-8222-222222222222/sharing'],
             ['POST', '/api/v1/sync/preferences'],
             ['POST', '/api/v1/sync/wellness'],
         ];

@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "base_path": "/api/v1",
-  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary. Response field details are covered by ApiV1ContractTest and the companion contract document.",
+  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing. Response field details are covered by ApiV1ContractTest and the companion contract document.",
   "conventions": {
     "format": "JSON",
     "bearer_auth": "Authorization: Bearer <Sanctum token>",
@@ -25,6 +25,12 @@
       "path": "api/v1/billing/plans",
       "auth": false,
       "purpose": "Public catalog; purchases stay disabled until commercial approval"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/shared-lists/{code}",
+      "auth": false,
+      "purpose": "Read an explicitly public playlist by its share code"
     },
     {
       "method": "GET",
@@ -229,6 +235,12 @@
       "path": "api/v1/sync/recently-watched",
       "auth": true,
       "purpose": "Recently-watched synchronization"
+    },
+    {
+      "method": "PUT",
+      "path": "api/v1/playlists/{playlist}/sharing",
+      "auth": true,
+      "purpose": "Owner-scoped public/private playlist visibility and share-link management"
     },
     {
       "method": "POST",

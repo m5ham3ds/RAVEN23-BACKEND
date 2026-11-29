@@ -34,6 +34,7 @@ The machine-readable route/method/authentication list is \`contracts/api-v1.json
 |---|---|---|---|
 | GET | \`/health\` | Public | API health/readiness summary |
 | GET | \`/billing/plans\` | Public | Non-purchasable catalog while commercial terms are unapproved |
+| GET | \`/shared-lists/{code}\` | Public | Read a playlist only while its owner has made it public |
 | POST | \`/auth/register\` | Public | Account creation and token issue |
 | POST | \`/auth/login\` | Public | Password authentication |
 | POST | \`/auth/google\` | Public | Verified Google authentication |
@@ -52,6 +53,7 @@ The machine-readable route/method/authentication list is \`contracts/api-v1.json
 | POST | \`/sync/bookmarks\` | Bearer | Bookmark synchronization |
 | POST | \`/sync/recently-watched\` | Bearer | Playback progress synchronization |
 | POST | \`/sync/playlists\` | Bearer | Playlist synchronization |
+| PUT | \`/playlists/{playlist}/sharing\` | Bearer | Owner enables/revokes public playlist access |
 | POST | \`/sync/preferences\` | Bearer | Preference revision synchronization |
 | POST | \`/sync/wellness\` | Bearer | Wellness sessions and daily summaries |
 
@@ -95,6 +97,74 @@ The \`user\` object fields are: \`id\`, \`name\`, \`email\`, \`username\`, \`joi
 - \`GET /wallet/transactions\`: \`{ success, transactions, next_cursor }\`.
 
 No public wallet-write route, checkout route, top-up route, or purchase permission is included in v1.
+
+## Public playlist sharing
+
+### Owner visibility control
+
+\`PUT /api/v1/playlists/{playlist}/sharing\` requires a Sanctum bearer token and the playlist owner.
+Request JSON:
+
+\`\`\`json
+{ "public": true }
+\`\`\`
+
+The \`public\` value is required and boolean. A successful response is:
+
+\`\`\`json
+{
+  "success": true,
+  "playlist": {
+    "id": "playlist-uuid",
+    "name": "Family night",
+    "description": "Films for everyone",
+    "version": 2,
+    "created_at": "2026-11-29T00:00:00Z",
+    "share_code": "fq-ABC123DE45",
+    "visibility": "public",
+    "share_url": "https://flix.quest/list/fq-ABC123DE45"
+  }
+}
+\`\`\`
+
+The generated share code uses the stable \`fq-[A-Z0-9]{10}\` format. The code is retained when visibility is turned off, so re-enabling the same list restores its prior link. A repeated request with the current visibility is idempotent and does not advance the list version or sync revision. A request for a list not owned by the authenticated account returns the same \`playlist_not_found\` response as a missing list.
+
+Visibility changes are appended to the user's playlist revision/change stream, so other authenticated devices receive them through \`POST /api/v1/sync/playlists\`. The public URL base is configured independently from the API hostname via \`RAVEN23_PUBLIC_PLAYLIST_URL_BASE\`; the default matches the client app's existing share-link format.
+
+### Public shared-list read
+
+\`GET /api/v1/shared-lists/{code}\` is public and rate-limited. It returns only a list whose \`is_public\` state is true:
+
+\`\`\`json
+{
+  "success": true,
+  "list": {
+    "code": "fq-ABC123DE45",
+    "url": "https://flix.quest/list/fq-ABC123DE45",
+    "name": "Family night",
+    "description": "Films for everyone",
+    "owner_name": "Display name"
+  },
+  "items": [
+    {
+      "media_type": "movie",
+      "media_id": 550,
+      "position": 0,
+      "title": "Fight Club",
+      "poster_path": "/poster.jpg",
+      "backdrop_path": null,
+      "vote_average": 8.2,
+      "release_date": "1999-10-15",
+      "genre_ids": [18, 53],
+      "added_at": "2026-11-29T00:00:00Z"
+    }
+  ]
+}
+\`\`\`
+
+The response omits account IDs and the private playlist UUID. Unknown and private share codes are indistinguishable and both return HTTP 404 with \`code: list_not_found\`. Responses are \`Cache-Control: no-store\` so revocation takes effect without an intermediary retaining a cached public copy.
+
+Playlist import routes are separate and remain unimplemented: \`POST /playlist-imports\`, \`GET /playlist-imports/{id}\`, \`DELETE /playlist-imports/{id}\`, and \`POST /playlist-imports/{id}/commit\`. TMDB/IMDb source resolution is not enabled by the sharing feature.
 
 ## Synchronization compatibility
 
