@@ -334,11 +334,21 @@ class UserMediaTest extends TestCase
         Storage::disk('private_media')->assertMissing($objectKey);
     }
 
-    public function test_account_deletion_queues_cleanup_and_cascades_media_metadata(): void
+    public function test_account_deletion_queues_cleanup_and_journals_every_media_deletion(): void
     {
+        config(['filesystems.private_media_migration_journal_enabled' => true]);
+
         $account = $this->registerAccount();
-        $uploaded = $this->uploadAvatar($account['token']);
-        $objectKey = $uploaded['media']->object_key;
+        $firstUpload = $this->uploadAvatar($account['token']);
+        $secondUpload = $this->uploadAvatar($account['token']);
+        $mediaIds = [
+            $firstUpload['id'],
+            $secondUpload['id'],
+        ];
+        $objectKeys = [
+            $firstUpload['media']->object_key,
+            $secondUpload['media']->object_key,
+        ];
 
         Queue::fake();
         Auth::forgetGuards();
@@ -347,8 +357,35 @@ class UserMediaTest extends TestCase
             ->assertOk();
 
         $this->assertDatabaseMissing('users', ['id' => $account['id']]);
-        $this->assertDatabaseMissing('user_media', ['id' => $uploaded['id']]);
-        Queue::assertPushed(DeletePrivateObjectJob::class, fn (DeletePrivateObjectJob $job): bool => $job->objectKey === $objectKey);
+        foreach ($mediaIds as $mediaId) {
+            $this->assertDatabaseMissing('user_media', ['id' => $mediaId]);
+        }
+
+        $events = DB::table('private_media_migration_events')
+            ->orderBy('revision')
+            ->get();
+
+        $this->assertSame(
+            [1, 2, 3, 4],
+            $events->pluck('revision')->map(static fn ($value): int => (int) $value)->all(),
+        );
+        $this->assertSame(
+            ['upsert', 'upsert', 'delete', 'delete'],
+            $events->pluck('event_type')->all(),
+        );
+        $this->assertSame(
+            collect($mediaIds)->sort()->values()->all(),
+            $events->where('event_type', 'delete')->pluck('media_id')->sort()->values()->all(),
+        );
+        $this->assertDatabaseHas('private_media_migration_state', ['id' => 1, 'revision' => 4]);
+
+        foreach ($objectKeys as $objectKey) {
+            Queue::assertPushed(
+                DeletePrivateObjectJob::class,
+                fn (DeletePrivateObjectJob $job): bool => $job->objectKey === $objectKey,
+            );
+        }
+        Queue::assertPushedTimes(DeletePrivateObjectJob::class, 2);
     }
 
     public function test_orphan_cleanup_is_dry_run_by_default_and_apply_requires_operator_opt_in(): void
