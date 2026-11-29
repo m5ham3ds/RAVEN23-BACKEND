@@ -410,7 +410,7 @@ This remains **design only**. The route and Firebase UID persistence do not exis
 
 The private media design handoff is documented in `phases/PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md`. It treats `user_media` metadata and private object bytes as separate migration entities, requires byte-level SHA-256/size read-back, exact owner/key reconciliation, private destination visibility, source retention, and an approved DB/object/queue snapshot-delta boundary.
 
-**Not implemented:** no media inventory/manifest or copy verifier exists yet; no actual disk/bucket has been inspected; no object bytes were read or copied. The current default in repository configuration is local private storage, but deployment configuration is unknown. Phase12A remains IN_PROGRESS; Phase12B/12C and Phase13B remain gated.
+**لقطة تاريخية كما كانت في 28 نوفمبر 2026، قبل تنفيذ الشريحة في 29 نوفمبر:** **Not implemented:** no media inventory/manifest or copy verifier exists yet; no actual disk/bucket has been inspected; no object bytes were read or copied. The current default in repository configuration is local private storage, but deployment configuration is unknown. Phase12A remains IN_PROGRESS; Phase12B/12C and Phase13B remain gated.
 
 ## 40. Phase12A Backend — متابعة قبول سجل حذف وسائط الحساب (29 نوفمبر 2026)
 

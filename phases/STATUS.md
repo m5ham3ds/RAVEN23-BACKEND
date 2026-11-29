@@ -2,7 +2,8 @@
 
 **آخر تحديث:** 29 نوفمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified SHA:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — Docker #711 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656965)), Security #457 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656928)), Authentication #333 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279657003)), Pint #455 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46279656971)): all SUCCESS on this exact SHA. Docker: 178 SQLite Feature tests / 1,957 assertions; 33 PostgreSQL Integration tests / 587 assertions (2 S3-specific skips in the PostgreSQL-only invocation); separate S3Mock 2 tests / 15 assertions. Synthetic backup/restore, full-schema restore, isolated rollback and trusted-main signing passed. The last commit changed only `tests/Feature/UserMediaTest.php`; no API route or product response contract changed in that commit.
+**Latest fully CI-verified main SHA:** `429a69c4da6d46b0affd116662285a4aa3fdd8b4` — Docker #712 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46281732189), 31/31)، Security #458 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46281732183), 12/12)، Authentication #334 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46281732223), 12/12)، Pint #456 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46281732237), SUCCESS). Docker: SQLite 178/1,957؛ PostgreSQL Integration 33/587 مع تخطي اختباري S3 في هذا invocation؛ S3Mock منفصل 2/15؛ full-schema restore 24 migrations/36 public tables/22 sequences؛ rollback/signing succeeded.
+**Latest code/test SHA:** `7676cf651891a40258bdcb83ce380b66ef6ddd91` — account-deletion journal acceptance. `429a69c4da6d46b0affd116662285a4aa3fdd8b4` docs-only synchronization; no API/runtime/schema change.
 **نطاق CI:** `main` فقط؛ branch listing يعيد main وحده. Phase10B protection/required checks مؤجلة بقرار المالك إلى ما بعد خطة Backend.
 
 
@@ -640,7 +641,7 @@
 - Phase12A تبقى IN_PROGRESS؛ Phase12B/12C تبقيان WAITING_EXTERNAL/OWNER_APPROVAL، وPhase13B تنتظر Phase12 COMPLETE.
 - CI على baseline `72cebe7` نجحت بواباته الأربع: Docker #687، Security #433، Authentication #309، Pint #431.
 
-## 39. Phase12A — private-media Backend synthetic acceptance — 29 November 2026
+## 39. Phase12A — initial private-media Backend synthetic acceptance — 29 November 2026
 
 - Latest accepted SHA: `e17d2d0ee1735eed3ec86f8f3e465c1b534383d9` on `main`.
 - All four gates succeeded on the exact SHA: Docker #705 (run `46202801788`), Pint #449 (`46202801735`), Authentication #327 (`46202801789`), and Security #451 (`46202801743`). No failure required a rerun or source fix in this final CI pass.
@@ -660,3 +661,10 @@
 - **بوابات CI على SHA نفسه:** Docker #711 SUCCESS؛ SQLite Feature 178/1,957؛ PostgreSQL Integration 33/587 مع تخطي اختباري S3 في هذا التشغيل؛ S3Mock المنفصل 2/15. Authentication #333 وSecurity #457 وPint #455 كلها SUCCESS.
 - **النطاق لم يتوسع:** لا route أو schema/API contract جديد، ولا تغيير لتفعيل Journal الافتراضي (ما زال false)، ولا وصول إلى production أو ملفات حقيقية.
 - **تقرير التدقيق والمزامنة:** `phases/reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md`.
+## 41. توثيق بوابات مزامنة phases — 29 نوفمبر 2026
+
+- documentation commit: `429a69c4da6d46b0affd116662285a4aa3fdd8b4`.
+- Docker #712: SUCCESS، 31/31 validation/signing steps across the build and trusted-main jobs؛ SQLite 178/1,957؛ PostgreSQL 33/587 (2 S3-specific tests skipped in PostgreSQL-only command)؛ S3Mock 2/15 منفصلة.
+- Security #458: SUCCESS 12/12؛ Authentication #334: SUCCESS 12/12؛ Pint #456: SUCCESS. خطوات Pint الخاصة بتنسيق PHP skipped لأن commit توثيقي لا يغير PHP.
+- Full-schema restore matched 24 migrations, 36 public tables, and 22 sequences. Artifacts: release bundle #15318945949 and synthetic restore #15318332534.
+- تم تحديث فهرس الشجرة بعد إضافة تقرير المزامنة: 279 tracked files، 94 تحت phases، 55 تقريرًا.

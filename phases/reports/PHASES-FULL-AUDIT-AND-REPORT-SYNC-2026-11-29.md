@@ -123,7 +123,16 @@ Artifacts:
 
 ## 10. نقطة الاستمرار الدقيقة
 
-- نقطة العمل الحالية: `m5ham3ds/RAVEN23-BACKEND@7676cf651891a40258bdcb83ce380b66ef6ddd91` على `main`.
+- نقطة العمل الحالية: main documentation snapshot `m5ham3ds/RAVEN23-BACKEND@429a69c4da6d46b0affd116662285a4aa3fdd8b4`; آخر code/test commit هو `m5ham3ds/RAVEN23-BACKEND@7676cf651891a40258bdcb83ce380b66ef6ddd91`.
 - شريحة Backend private-media synthetic acceptance ناجحة؛ لا تعِد تنفيذها.
 - الخطوة التالية ضمن Backend لا تشمل Firebase exchange route قبل حسم قرارات الهوية المحددة أعلاه. استمر فقط في أعمال Phase12A المحايدة المستقلة عن هذه القرارات، وأبقِ فجوات Flutter client في مستودعها دون لمسه.
 - قبل أي تعديل لاحق: اقرأ STATUS، MASTER_PLAN، EXECUTION_PROTOCOL، USER_RULES، مواصفة المرحلة وتقرير المزامنة هذا؛ تحقق من main وCI، ولا تنشئ فرعًا.
+## 11. ما بعد نشر تقرير المزامنة والتحقق النهائي على main — 29 نوفمبر 2026
+
+- تم نشر التزام الوثائق `429a69c4da6d46b0affd116662285a4aa3fdd8b4` بعد مراجعة المصدر/الكود على `7676cf651891a40258bdcb83ce380b66ef6ddd91`. التغيير كان phases/docs only.
+- بعد إضافة تقرير المزامنة أصبح Git tree على `429a69c4da6d46b0affd116662285a4aa3fdd8b4` يضم **279 tracked files**، منها **94 phases files** و**55 reports**؛ 24 migrations، 6 workflows، 46 PHP tests (25 Feature، 15 Integration، 6 Fixtures/TestCase)، و39 API v1 route records.
+- Docker #712: SUCCESS — 31/31 steps؛ SQLite 178 passed/1,957 assertions؛ PostgreSQL Integration 33 passed/587 assertions مع 2 S3-only skips في هذا invocation؛ S3Mock 2/15 في step منفصل. Full-schema restore طابق 24 migration rows، 36 public tables، و22 sequences.
+- Security #458: SUCCESS 12/12؛ Authentication #334: SUCCESS 12/12؛ Pint #456: SUCCESS. في Pint كانت خطوات PHP-source formatting skipped لعدم وجود PHP files changed؛ workflow نفسه SUCCESS.
+- Rollback rehearsal: current route 200 → stopped candidate 502 → switch to rollback target؛ runtime containers non-root، readiness/liveness checks passed.
+- Trusted-main signing job: 17/17; attestations/SBOM للصور المختبرة والـrollback، signed immutable release manifest، upload artifact bundle #15318945949. Synthetic restore artifact #15318332534.
+- **Current main documentation snapshot:** `429a69c4da6d46b0affd116662285a4aa3fdd8b4`. **Last code/test change in this snapshot:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`. No changes were made to Flutter repository, API routes, schema, production settings, or external provider resources.

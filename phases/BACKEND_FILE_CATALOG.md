@@ -1,15 +1,16 @@
 # فهرس ملفات RAVEN23-BACKEND — جرد كامل للشجرة الحالية
 
-**SHA المزامنة:** `7676cf651891a40258bdcb83ce380b66ef6ddd91`
+**SHA المزامنة:** `429a69c4da6d46b0affd116662285a4aa3fdd8b4`
 **تاريخ المزامنة:** 29 نوفمبر 2026
 **الفرع:** `main` فقط
 **الدليل:** Git Trees API recursive؛ `truncated=false`.
 
 ## ملخص الجرد
 
-- الملفات المتتبعة (blobs): **278**.
-- مسارات المجلدات المميزة: **14**.
-- مجلد phases: **93 ملفًا**، منها **54 تقريرًا**.
+- الملفات المتتبعة (blobs): **279**.
+- مسارات المجلدات المميزة (كل مستويات الشجرة): **55**.
+- مجموعات المسارات على مستوى الجذر: **15** (بما فيها مجموعة ملفات الجذر).
+- مجلد phases: **94 ملفًا**، منها **55 تقريرًا**.
 - GitHub Actions: **6 workflows**.
 - Database migrations: **24**.
 - PHP test files: **46** (25 Feature، 15 Integration، والبقية Fixtures/TestCase).
@@ -170,7 +171,7 @@
 - `infra/opentofu/tests/test-guardrail-provider-neutral.sh`
 - `infra/opentofu/variables.tf`
 
-### phases (93)
+### phases (94)
 
 - `phases/API_CONTRACT_INVENTORY.md`
 - `phases/BACKEND_FILE_CATALOG.md`
@@ -262,6 +263,7 @@
 - `phases/reports/PHASE11C-APPLY-COMMAND-SUBSTITUTION-REPAIR.md`
 - `phases/reports/PHASE11C-APPROVAL-GUARDRAIL-TESTS.md`
 - `phases/reports/PHASE11C-PROVIDER-NEUTRAL-IAC-BASELINE.md`
+- `phases/reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md`
 - `phases/reports/PHASES-SOURCE-RECONCILIATION-AND-GLOBAL-PROVIDER-DEFERRAL-2026-11-27.md`
 - `phases/reports/PHASE_REPORT_TEMPLATE.md`
 - `phases/reports/POST-PLAN-MANUAL-BRANCH-PROTECTION-SETUP.md`

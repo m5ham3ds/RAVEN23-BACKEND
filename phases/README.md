@@ -2,8 +2,8 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified main SHA: `7676cf651891a40258bdcb83ce380b66ef6ddd91` — Docker #711, Security #457, Authentication #333 and Pint #455 all SUCCESS — 29 November 2026
-> source note: the last commit adds a Phase12A account-media deletion journal acceptance test in `tests/Feature/UserMediaTest.php`; no API route or response contract changed in that commit.
+> latest fully CI-verified main SHA: `429a69c4da6d46b0affd116662285a4aa3fdd8b4` — Docker #712, Security #458, Authentication #334, Pint #456 all SUCCESS — 29 November 2026
+> latest code/test commit: `7676cf651891a40258bdcb83ce380b66ef6ddd91` (account-deletion journal acceptance); `429a69c4da6d46b0affd116662285a4aa3fdd8b4` is the documentation synchronization commit. No product route/response contract or Flutter repository changed in the documentation commits.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -126,3 +126,8 @@ The new specification `PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md
 - آخر بوابات CI على SHA نفسه: Docker #711 وSecurity #457 وAuthentication #333 وPint #455 — جميعها SUCCESS.
 - شريحة Phase12A الخاصة بـPrivate Media لها تنفيذ اصطناعي واختبارات CI ناجحة؛ Phase12A الكلية لا تزال IN_PROGRESS.
 - تفاصيل حالة كل مرحلة والملفات التي تمت مزامنتها والاعتماديات المفتوحة في `reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md`.
+## تحقق مزامنة الوثائق — 29 نوفمبر 2026
+
+- اجتازت بوابات CI الأربع على documentation SHA `429a69c4da6d46b0affd116662285a4aa3fdd8b4`: Docker #712 (31/31 build/test steps؛ SQLite 178/1,957؛ PostgreSQL 33/587 مع تخطي S3-specific في invocation PostgreSQL؛ S3Mock منفصل 2/15)، Security #458 (12/12)، Authentication #334 (12/12)، Pint #456 (الخطوات الخاصة بملفات PHP skipped لأن التغيير توثيقي؛ workflow SUCCESS).
+- full-schema CI restore طابق 24 migration ledger entries و36 public tables و22 sequence states. Trusted-main signing والـrollback 17/17 اكتملتا.
+- بعد إضافة هذا التقرير، الشجرة أصبحت 279 ملفًا متتبعًا و94 ملفًا في phases و55 تقريرًا؛ الفهرس في `BACKEND_FILE_CATALOG.md` يعكس هذا العدد.
