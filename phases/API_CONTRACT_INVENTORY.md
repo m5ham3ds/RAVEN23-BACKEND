@@ -15,7 +15,7 @@
 
 ## 2. المسارات الموجودة في Backend الحالي
 
-المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحتوي 41 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest.
+المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; manifest يحتوي 41 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest.
 
 | الطريقة | المسار | المصادقة | وضع التنفيذ |
 |---|---|---|---|
@@ -349,10 +349,10 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 - Entitlements وwallet routes الحالية read-only؛ لا top-up/checkout/payment/webhook/renewal/coupon public routes.
 - Billing plan catalog موجود لكنه مغلق افتراضيًا (`purchases_enabled=false`, `plans=[]`).
 
-## 21. مراجعة عقد API مع رأس main — 29 نوفمبر 2026
+## 21. لقطة تاريخية لمراجعة عقد API قبل تنفيذ مشاركة القوائم — 29 نوفمبر 2026
 
-- تمت مطابقة `routes/api.php` و`contracts/api-v1.json` واختبار `ApiV1ContractTest` في شجرة `7676cf651891a40258bdcb83ce380b66ef6ddd91`; manifest يحوي 41 route/method/auth records.
-- الالتزام الأخير يضيف تغطية اختبار حذف وسائط الحساب فقط؛ لا يضيف ولا يغيّر routes أو request/response fields.
+- تمت مطابقة `routes/api.php` و`contracts/api-v1.json` واختبار `ApiV1ContractTest` في شجرة `7676cf651891a40258bdcb83ce380b66ef6ddd91`; كان manifest في هذه اللقطة التاريخية يحوي 39 route/method/auth records.
+- الالتزام `7676cf6` أضاف تغطية اختبار حذف وسائط الحساب فقط؛ لم يضف routes أو request/response fields. أضيفت مسارات مشاركة القوائم لاحقًا في `00f809b`، وارتفع manifest الحالي إلى 41.
 - Firebase exchange route غير موجود، وGoogle ID-token verifier ليس بديلًا عن Firebase Secure Token verifier. مواصفة Firebase تبقى design-only.
 - Private-media migration journal داخلي وليس public API. تسجيل الأحداث على مسار الرفع/الحذف وحذف الحساب لا يضيف endpoint جديدًا.
 - تقرأ هذه الوثيقة مع `contracts/api-v1.json` و`contracts/API-V1.md`؛ أي تغيير route مستقبلي يجب أن يحدّث الثلاثة واختبار ApiV1ContractTest.
