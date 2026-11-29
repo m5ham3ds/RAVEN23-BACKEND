@@ -666,12 +666,24 @@ class PlaylistSyncController extends Controller
 
     private function playlistPayload(object $row): array
     {
+        $isPublic = (bool) ($row->is_public ?? false);
+        $shareCode = $row->share_code ?? null;
+        $shareBase = rtrim((string) config(
+            'services.raven23_playlists.public_url_base',
+            'https://flix.quest/list',
+        ), '/');
+
         return [
             'id' => (string) $row->id,
             'name' => (string) $row->name,
             'description' => $row->description,
             'version' => (int) $row->version,
             'created_at' => (string) $row->created_at,
+            'share_code' => $shareCode,
+            'visibility' => $isPublic ? 'public' : 'private',
+            'share_url' => $isPublic && $shareCode !== null
+                ? $shareBase.'/'.rawurlencode((string) $shareCode)
+                : null,
         ];
     }
 

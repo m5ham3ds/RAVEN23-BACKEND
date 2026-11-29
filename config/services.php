@@ -28,6 +28,10 @@ return [
         'enabled' => (bool) env('RAVEN23_PUSH_ENABLED', false),
         'provider' => env('RAVEN23_PUSH_PROVIDER', 'none'),
     ],
+    'raven23_playlists' => [
+        // Public app links are independent from the API/server hostname.
+        'public_url_base' => env('RAVEN23_PUBLIC_PLAYLIST_URL_BASE', 'https://flix.quest/list'),
+    ],
     'google' => [
         // Same public Web OAuth client ID used by the Flutter GoogleSignIn client.
         // An empty/missing deployment environment value falls back to this matching client ID.

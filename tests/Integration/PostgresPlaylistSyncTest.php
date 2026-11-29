@@ -168,6 +168,66 @@ class PostgresPlaylistSyncTest extends TestCase
         $this->assertDatabaseCount('user_playlist_changes', 3);
     }
 
+
+    public function test_postgresql_playlist_sharing_is_owner_scoped_and_revocable(): void
+    {
+        $owner = $this->createAccount();
+        $other = $this->createAccount();
+        $playlistId = (string) \Illuminate\Support\Str::uuid();
+
+        $this->withToken($owner['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'operations' => [[
+                    'operation_id' => (string) \Illuminate\Support\Str::uuid(),
+                    'action' => 'playlist.create',
+                    'playlist_id' => $playlistId,
+                    'name' => 'PostgreSQL shared list',
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 1);
+
+        Auth::forgetGuards();
+        $shared = $this->withToken($owner['token'])
+            ->putJson('/api/v1/playlists/'.$playlistId.'/sharing', ['public' => true])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('playlist.visibility', 'public');
+
+        $code = (string) $shared->json('playlist.share_code');
+        $this->assertMatchesRegularExpression('/^fq-[A-Z0-9]{10}$/', $code);
+
+        Auth::forgetGuards();
+        $this->withToken($other['token'])
+            ->putJson('/api/v1/playlists/'.$playlistId.'/sharing', ['public' => false])
+            ->assertNotFound();
+
+        Auth::forgetGuards();
+        $this->getJson('/api/v1/shared-lists/'.$code)
+            ->assertOk()
+            ->assertJsonPath('list.code', $code)
+            ->assertJsonPath('list.name', 'PostgreSQL shared list');
+
+        Auth::forgetGuards();
+        $this->withToken($owner['token'])
+            ->putJson('/api/v1/playlists/'.$playlistId.'/sharing', ['public' => false])
+            ->assertOk()
+            ->assertJsonPath('playlist.visibility', 'private')
+            ->assertJsonPath('playlist.share_code', $code)
+            ->assertJsonPath('playlist.share_url', null);
+
+        $this->getJson('/api/v1/shared-lists/'.$code)
+            ->assertNotFound()
+            ->assertJsonPath('code', 'list_not_found');
+
+        $this->assertDatabaseHas('user_playlists', [
+            'id' => $playlistId,
+            'user_id' => $owner['id'],
+            'is_public' => false,
+            'share_code' => $code,
+        ]);
+    }
+
     protected function tearDown(): void
     {
         foreach (array_reverse($this->createdTokens) as $tokenId) {

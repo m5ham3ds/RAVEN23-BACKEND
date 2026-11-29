@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
 use App\Http\Controllers\Api\EntitlementController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\PlaylistSharingController;
 use App\Http\Controllers\Api\PlaylistSyncController;
 use App\Http\Controllers\Api\PreferenceSyncController;
 use App\Http\Controllers\Api\PushSubscriptionController;
@@ -35,6 +36,11 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:auth-email-verification');
+
+    // Public, read-only shared lists. The response never exposes owner identifiers.
+    Route::get('/shared-lists/{code}', [PlaylistSharingController::class, 'show'])
+        ->where('code', 'fq-[A-Z0-9]{10}')
+        ->middleware('throttle:30,1');
     Route::get('/users/check-username', [AuthController::class, 'usernameAvailable'])->middleware('throttle:auth-username-check');
 
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -72,6 +78,9 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber('id');
         Route::post('/sync/recently-watched', [RecentlyWatchedSyncController::class, 'sync']);
         Route::post('/sync/playlists', [PlaylistSyncController::class, 'sync']);
+        Route::put('/playlists/{playlist}/sharing', [PlaylistSharingController::class, 'update'])
+            ->whereUuid('playlist')
+            ->middleware('throttle:30,1');
         Route::post('/sync/preferences', [PreferenceSyncController::class, 'sync']);
         Route::post('/sync/wellness', [WellnessSyncController::class, 'sync']);
     });
