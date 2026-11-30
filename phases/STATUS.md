@@ -1,6 +1,6 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 29 نوفمبر 2026
+**آخر تحديث:** 30 نوفمبر 2026
 **الفرع الدائم الوحيد:** `main`
 **Latest fully CI-verified code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — Docker #716 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306), validation 31/31 + trusted-main signing 17/17)، Security #462 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274307), 12/12)، Authentication #338 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274364), 22 SQLite tests/187 assertions + 4 PostgreSQL/99)، Pint #460 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274355), SUCCESS). Docker: SQLite Feature 181/2,017؛ PostgreSQL Integration 34/605 مع تخطي اختباري S3 في هذا invocation؛ S3Mock منفصل 2/15؛ encrypted/full-schema restore، isolated rollback، provenance/SBOM signing passed.
 **Latest code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — owner-controlled public/private playlist sharing, stable share codes, public shared-list read route, migration `000021`, playlist revision/change-stream integration, API manifest and contract tests. Documentation synchronization is recorded separately; no provider or production integration was added.
@@ -23,8 +23,8 @@
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | PAUSED / DEFERRED_BY_OWNER عند الحد الخارجي وفق D-050/D-051؛ 11A و11B1 مكتملان تقنيًا، 11C neutral guardrails 30/30 مثبتة، أما 11C adapters و11B2 و11D–11F فتنتظر ما بعد خطة Backend وقرار الخدمات و10B اليدوي. | لا provider/region/cost/resources/backend/registry push/apply/deploy. لا تُعلن Phase11 COMPLETE؛ تستأنف الأعمال الخارجية بعد المراجعة الموحدة والموافقات. |
-| 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — Backend Private Media 12A synthetic slice IMPLEMENTED/CI-VERIFIED؛ وأضيفت شريحة مشاركة القوائم العامة/الخاصة مع مزامنة الرؤية على `00f809b`، واجتازت اختبارات SQLite/PostgreSQL وAPI contract والبوابات الأربع. المتبقي في 12A: device/guest merge، confirmed playlist/bookmark journals، cross-store owner re-key، Firebase exchange policy/implementation، وplaylist import contract (لا توجد TMDB/IMDb import APIs). | 12B real source/target DB+object rehearsal و12C delta/cutover/hypercare ما زالتا WAITING_EXTERNAL/OWNER_APPROVAL وفق D-050/D-051. لا live object inventory، ولا provider selection، ولا production DB/secrets، ولا cutover/deploy. Phase13B تنتظر Phase12 COMPLETE وموافقات منفصلة. |
-| 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS (13A design baseline reviewed; 13B WAITING_DEPENDENCY) | تم توثيق ومراجعة runbooks/SLI/SLO/DR design على الكود وCI الحالي وفق D-053، مع إبقاء كل القيم غير المعتمدة TBD. لا dashboards أو alerts أو backup schedules أو provider integrations أو production operations. 13B لا تبدأ قبل Phase12 COMPLETE والقرارات/الموافقات المطلوبة. |
+| 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — Backend-owned neutral slices accepted: private-media synthetic migration/integrity and public/private playlist sharing are implemented and CI-verified. Phase12A overall remains open: device/guest merge and cross-store owner re-key require app-local SQLite/SharedPreferences acceptance (blocked by owner instruction D-054 not to access RAVEN23 app repository); Firebase exchange is design-only pending identity decisions; playlist import contract remains unresolved. | 12B real source/target migration and 12C cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL under D-050/D-051. No real inventory, provider selection, production DB/secrets, cutover, or deployment. |
+| 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
 
 ## 2. Phase06 — التنفيذ والاختبارات
 
@@ -678,3 +678,15 @@
 - **CI on the exact implementation/contract SHA:** Docker #716 SUCCESS (31/31 validation steps and trusted-main signing 17/17); SQLite Feature 181 passed/2,017 assertions; PostgreSQL Integration 34 passed/605 assertions with two S3-specific skips in that PostgreSQL-only invocation; separate S3Mock 2 passed/15 assertions. Security #462, Authentication #338, and Pint #460 SUCCESS.
 - **Repair applied:** first feature attempt exposed a test-harness Authorization header persisting between requests, not an application authorization defect. The unauthenticated test now sends an explicitly invalid bearer token; the corrected SHA passed all four gates.
 - **Boundaries:** playlist import remains unimplemented; Firebase exchange remains design-only; no Flutter files, provider credentials, production DB, real buckets, or production rows were accessed. Phase12A remains IN_PROGRESS; 12B/12C and 13B stay gated.
+
+
+## 43. Phase12–13 Backend-only scope audit and repository boundary — 30 November 2026
+
+- Baseline reviewed: `main` at `e061c24ae62979e1962bd2023a5aa9b8531c7b88`; GitHub branch refs returned `main` only.
+- The latest head's parent comparison shows one documentation-only change to `phases/API_CONTRACT_INVENTORY.md`; no runtime/API/migration/test code changed in that commit.
+- Exact-head CI: Docker #718, Security #464, Authentication #340, and Pint #462 all SUCCESS.
+- Backend-owned provider-neutral Phase12 work accepted by existing evidence: private-media synthetic migration/integrity (including account-deletion journal regression) and public/private playlist sharing. Phase13A design baseline is reviewed; it is design-only and retains TBD operational values.
+- Phase12A is not COMPLETE: guest/device merge, bookmark journals, and cross-store owner re-key require app-local acceptance; Firebase exchange awaits explicit identity/project/revocation decisions; playlist import awaits an approved API contract.
+- Per owner decision D-054, do not open, inspect, search, read, fetch, modify, test, or otherwise interact with `m5ham3ds/RAVEN23` until the owner explicitly reopens it. This includes read-only review.
+- Phase12B/12C and Phase13B retain their external/provider/owner-approval gates. No provider, account, credential, production source/target, real backup/restore, cutover, monitoring integration, or deployment was used.
+- Full details and acceptance matrix: `phases/reports/PHASE-12-13-BACKEND-ONLY-SCOPE-AUDIT-2026-11-30.md`.
