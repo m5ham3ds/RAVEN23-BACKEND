@@ -36,8 +36,8 @@ GitHub هو مصدر الكود والمخططات والاختبارات وتع
 | 09 | الاشتراكات والصلاحيات — IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI؛ اعتماد الخطط والأسعار والشروط ومزود الدفع مؤجل إلى ما بعد تطوير Backend) | 03–05؛ لا مشتريات أو أسعار أو PaymentProvider قبل قرار المالك في مرحلة الاختيارات النهائية |
 | 10 | الجودة والاختبارات والإصدارات — IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER إلى ما بعد اكتمال خطة تطوير Backend) | 01–09 تدريجيًا؛ تستمر بوابات CI الآن، وتنفذ حماية main قبل 11B2 والنشر |
 | 11 | البنية التحتية المحمولة والنشر — PAUSED / DEFERRED_BY_OWNER عند حد الاعتماد الخارجي (D-050/D-051). 11A و11B1 مكتملان تقنيًا؛ 11C provider-neutral guardrails اجتازت 30/30 وCI السابق ناجح؛ 11C adapters و11B2 و11D–11F مؤجلة حتى قرار الخدمات بعد اكتمال خطة Backend وشرط 10B اليدوي. | لا اختيار provider/region/cost أو إنشاء موارد أو registry push أو apply/deploy. لا يُعلن اكتمال Phase11 ككل؛ يُستأنف مسارها الخارجي بعد مراجعة الخدمات الموحدة وموافقات منفصلة. |
-| 12 | ترحيل البيانات والتحويل الإنتاجي — IN_PROGRESS. Backend Private Media 12A synthetic slice منفذة ومختبرة؛ وأضيفت مشاركة القوائم العامة/الخاصة ومزامنة visibility ضمن follow-up موثق على `00f809b`. لا تزال Phase12A الكلية مفتوحة: device/guest merge وconfirmed playlist/bookmark journals وlocal owner re-key وFirebase exchange policy/implementation، إضافة إلى playlist import contract. | 12B real source/target DB+object backup/restore و12C delta/cutover/hypercare WAITING_EXTERNAL/OWNER_APPROVAL وفق D-050/D-051؛ لا مصدر/وجهة إنتاجية أو provider selection أو cutover. Phase13B تبقى gated حتى Phase12 COMPLETE والموافقات المستقلة. |
-| 13 | تشغيل الإنتاج والتعافي وإدارة التكلفة — IN_PROGRESS (13A design baseline موثق ومراجع على المصدر وCI؛ 13B live monitoring/alerts/backup/restore/operations تبقى WAITING_DEPENDENCY). | 13A وثائق تصميم محايدة فقط وفق D-053؛ 13B تتطلب Phase12 COMPLETE ثم قرار الخدمات الموحد واعتماد RPO/RTO وموافقة تشغيل منفصلة. |
+| 12 | نقل البيانات والتحويل الإنتاجي — IN_PROGRESS. Backend-owned neutral slices (private-media synthetic migration/integrity and public/private playlist sharing) are accepted on CI evidence. Phase12A overall remains open: local guest/device merge and cross-store re-key are app-owned and inaccessible under D-054; Firebase exchange awaits identity decisions; playlist import contract is unapproved. | 12B real source/target rehearsal and 12C production cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL. No production inventory, provider selection, DB/secrets, cutover, or deployment. |
+| 13 | تشغيل الإنتاج والتعافي وإدارة التكلفة — IN_PROGRESS. 13A provider-neutral design baseline reviewed; 13B WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget approval, real monitoring/alerts/backups/restore, and measured RPO/RTO. No live operational integrations are configured. |
 
 يمكن تطوير نطاقات Backend الوظيفية والاختبارات بالتوازي بعد تثبيت عقود البيانات المشتركة، ولا يوقفها تأجيل إعدادات Branch protection في 10B؛ ينفذ مالك المستودع هذه الإعدادات يدوياً بعد اكتمال خطة التطوير وقبل Phase11B2/النشر. لا يجوز تجاوز اعتماديات التكامل الخارجي أو اختيار مزود أو أسعار أو شروط اشتراك دون موافقة.
 
@@ -430,3 +430,15 @@ The original Phase06 sync scope remains COMPLETE. A subsequent contract follow-u
 - The API manifest and prose contract now contain 41 route/method/auth records. SQLite, PostgreSQL, and API contract tests cover the new behavior.
 
 Playlist import remains a separate missing contract: preview/start, status, cancel, and commit routes for external sources are not implemented. No TMDB/IMDb integration or source provider was selected. Phase12A therefore remains IN_PROGRESS; confirmed local playlist merge, bookmark journals, owner re-key and Firebase exchange acceptance remain open. This work does not authorize Phase12B/12C or Phase13B.
+
+
+## Phase12–13 — Backend-only scope boundary and owner instruction (30 November 2026)
+
+The Backend-only audit is recorded in `phases/reports/PHASE-12-13-BACKEND-ONLY-SCOPE-AUDIT-2026-11-30.md`. This repository remains the only permitted work target until the owner explicitly reopens another repository.
+
+- Backend branch policy remains `main` only; no secondary branch is permitted.
+- Decision D-054 prohibits any interaction with `m5ham3ds/RAVEN23`, including read-only inspection, until a new explicit owner instruction.
+- Do not mark Phase12A COMPLETE while client-local merge, bookmark-journal, snapshot/delta, or owner-rekey acceptance remains untested.
+- Firebase exchange and playlist import remain decision/contract gated; do not invent identity or import behavior.
+- Phase12B/12C and Phase13B remain externally gated under D-050/D-051. CI synthetic evidence does not substitute for real source/target rehearsal or production operations.
+- This boundary does not change provider selection timing. No provider is selected before the unified post-plan review.
