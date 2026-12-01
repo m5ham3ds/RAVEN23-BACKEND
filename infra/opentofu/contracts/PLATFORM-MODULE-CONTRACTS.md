@@ -2,13 +2,14 @@
 
 **Contract version:** 1  
 **Phase:** 11C — design and validation only  
-**Provider selection:** Not approved  
+**Provider selection:** AWS Free Plan temporary test/staging target approved under D-055; no production provider approved  
 **Status:** Normative interface design; not deployable modules
 
 This document defines the stable interface between future infrastructure
-modules and the RAVEN23 application runtime. It is deliberately independent of
-AWS, Render, Neon, or another provider. It does not create resources or approve
-a hosting decision.
+modules and the RAVEN23 application runtime. It remains provider-neutral and
+independent of AWS, Render, Neon, or another provider. D-055 names AWS Free Plan
+only as the first temporary test/staging adapter target; it does not approve a
+production hosting choice or create resources.
 
 ## Application facts this contract must preserve
 
@@ -261,3 +262,7 @@ Before any provider adapter is accepted, attach:
 This contract is design-only. It does not authorize provider selection,
 resources, credentials, remote state, registry publication, apply, or
 deployment.
+
+## D-055 — Implementation boundary
+
+The first adapter to be prepared after Stage3 is AWS-specific, but it must implement these same logical contracts and may not expose AWS resource names/SDKs in the Laravel Domain/API. Stage1 audit and Stage2 provider-neutral test harness passed; AWS account eligibility is still unverified. No provider resources, state backend, apply, production deployment or cost-bearing resource is authorized by this amendment.

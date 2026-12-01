@@ -55,12 +55,29 @@
 **التحقق 1 ديسمبر 2026:** Render autoDeploy=no وautoDeployTrigger=off؛ الخدمة ما زالت not_suspended وعلى Free plan؛ main عند c66e003 والفرع الوحيد main. **Stage 0 PASS.**
 
 ### Stage 1 — Core portability audit
-تدقيق Backend فقط: app/bootstrap/config/routes/Dockerfile/docker/composer/.env.example/migrations/tests وstartup path. تصنيف مراجع Render/Neon/AWS/Azure/GCP إلى Domain coupling أو Adapter أو compatibility أو history/docs أو deploy-only. تثبيت runtime contracts، وفحص provider SDK/resource IDs في Domain/API/default startup. عدم حذف backward compatibility قبل إثبات عدم استخدامه.  
-**الخروج:** coupling inventory موثق، حدود Adapter واضحة، ولا provider leakage في Domain/API.
+
+**الحالة: PASS — 1 ديسمبر 2026 — تدقيق commit `f836452`.**
+
+تم فحص 54 ملفاً في `app/` مع إعدادات التشغيل وDocker وCI وOpenTofu. لم يظهر ارتباط بمزود الاستضافة داخل Domain/API أو Services؛ التخزين مربوط بعقد `PrivateObjectStorage`، وDB يستخدم PostgreSQL/DB_URL قياسياً، والـruntime صورة OCI محمولة. تفاصيل الجرد والمراجع في `phases/reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md`.
+
+**المتابعات الملزمة قبل تفعيل مزود:** إعدادات SQS/DynamoDB/SES الاختيارية تقرأ أسماء AWS_*؛ لا تفعّل بمفاتيح طويلة العمر. إعداد S3 يفضل RAVEN23_OBJECT_STORAGE_* ويحتفظ بـAWS_* fallback للتوافق. `DB_MIGRATION_URL` يجب تمريره إلى `DB_URL` فقط داخل مهمة Artisan منفصلة؛ لا يوجد release migration workflow فعلي بعد. هذه قيود تشغيل/Adapters، وليست تسرباً إلى Domain/API.
+
+**الخروج:** coupling inventory موثق، حدود Adapter واضحة، ولا provider leakage في منطق Domain/API. Stage1 مكتملة.
 
 ### Stage 2 — Portable adapter test harness
-مجموعة contract tests للتخزين والبريد وPush وqueue/cache وقاعدة البيانات وsecret references وOCI artifact/telemetry. اختبار Local private disk وS3Mock؛ PostgreSQL 16 disposable مع app/migration roles؛ DB_URL/DB_MIGRATION_URL/TLS/readiness/retry؛ queue/outbox idempotency/replay؛ تشغيل نفس image بتكوينات runtime مختلفة دون تغيير Domain/API. MinIO أو adapter ثانٍ يضاف فقط إذا كان قابلاً للدعم داخل CI بلا أسرار أو رسوم.  
-**الخروج:** نجاح نفس العقود عبر baseline وبديل اختباري، دون تغيير API manifest أو response envelope.
+
+**الحالة: PASS — مجموعة الاختبارات الحالية تحقق baseline المحايد على CI.**
+
+الأدلة التي تم قبولها:
+- local private storage: binding وput/get/exists/delete/list ورفض object keys غير الصالحة.
+- S3-compatible adapter: S3Mock منفصل، private visibility، CRUD/list، واختبار migration verifier على بيانات اصطناعية مع SHA-256.
+- PostgreSQL: أدوار app/migration منفصلة؛ عملية migrate تستخدم دور المهاجر ثم اختبارات التطبيق تستخدم دور app. لا تُمرر بيانات دور migration إلى web/queue.
+- queue/cache baseline من نوع database؛ اختبارات outbox/worker/retry/idempotency. البريد محلي عبر array/log، وPush عبر fake مع تعطيل الإرسال الحقيقي.
+- OCI image build، non-root/readiness، rollback، SBOM/provenance/signing؛ وحواجز OpenTofu تمنع الموارد وapply.
+
+**حدود الإثبات:** S3Mock لا يثبت تشغيل AWS S3 الحقيقي؛ fakes لا تثبت SES أو FCM/OneSignal الحقيقية؛ لا يثبت وجود Secret Manager أو CloudWatch integration. هذه تبقى ضمن Stage4/5 أو قرارات Phase08/13 المستقلة.
+
+**الخروج:** contract harness موجود ومثبت على CI؛ Stage2 مكتملة دون AWS credentials أو موارد.
 
 ### Stage 3 — AWS account eligibility preflight (لا موارد)
 المالك ينشئ حسابه بنفسه. تحقق من أهلية العميل الجديد والرصيد وتاريخ الانتهاء والمنطقة المعينة والخدمات الفعلية والقيود وOIDC/IAM وleast privilege والتكلفة المحتملة (IPv4/NAT/LB/storage/backup/egress/logging).  
@@ -112,6 +129,6 @@ Phase04 تظل PARTIAL حتى OAuth/mail staging؛ Phase08 تظل IN_PROGRESS ح
 
 الاستقلال عن المزود شرط معماري. AWS Free Plan أول هدف مؤقت للاختبار وStaging فقط. يفتح D-055 تحضير واختبار AWS Adapter وفق المراحل أعلاه فقط؛ تبقى البريد وPush والدفع وDNS والـregion/SKU/resources النهائية وكل عملية apply/staging/production والموافقات المالية مستقلة. يضيق هذا القرار استثناء D-050/D-051 إلى مسار AWS التجريبي وحده، ولا يغير D-054 أو main-only أو Phase10B/12/13. Oracle مستبعد وRender legacy-only.
 
-## 9. التالي بعد المزامنة
+## 9. التالي بعد Stage1 وStage2
 
-بعد نجاح CI للتزامن: Stage1 coupling audit ثم Stage2 adapter test harness داخل Backend فقط، بلا AWS credentials أو موارد. بعدهما Stage3 preflight يقوده المالك. لا تبدأ Stage4/5 قبل إغلاق بواباتها وموافقاتها. هذه الوثيقة خطة تنفيذ وليست دليلاً على تشغيل AWS.
+Stage1 وStage2 مكتملتان على baseline الموثق. التالي Stage3 — AWS Free Plan eligibility preflight بقيادة المالك: حساب جديد مؤهل، الخطة Free، رصيد/انتهاء الخطة، المنطقة المعينة، قائمة الخدمات والقيود، وإمكانية IAM/OIDC وleast privilege. لا تُرسل أسراراً أو بيانات دفع أو OTP إلى المحادثة؛ لا تتابع إذا طلب مسار التسجيل ترقية/خطة مدفوعة أو شرط دفع لا يقبله المالك. Stage3 لا ينشئ موارد. Stage4 يبقى plan-only بعد نجاح preflight، وStage5 يتطلب Phase10B وموافقة منفصلة. هذه الوثيقة وخضراء CI لا تعني تشغيل AWS.

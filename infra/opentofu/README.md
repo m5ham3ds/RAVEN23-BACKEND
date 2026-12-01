@@ -6,10 +6,7 @@ This directory is the first Phase11C IaC slice. OpenTofu CLI is pinned in
 `.opentofu-version`; the checked-in configuration defines only the platform
 contract and logical deployment inputs.
 
-**No cloud provider has been selected.** Provider plugins, provider-specific
-resources, remote state backends, credentials, environments, and deployment
-workflows are intentionally absent. Do not add them until the owner approves
-the provider, account/project, region, and cost envelope.
+**No production provider or infrastructure footprint has been selected.** D-055 approves AWS Free Plan only as the first temporary test/staging adapter target. Provider plugins, provider-specific resources, remote state backends, credentials, environments, and deployment workflows remain absent until Stage3 preflight and separate owner approvals for the exact adapter, account, region, and cost envelope.
 
 The contract mirrors the application boundary already present in the repository:
 
@@ -119,3 +116,7 @@ invocations. The guard scans all native `.tf` and `.tofu` files plus JSON
 `.tf.json` and `.tofu.json` configurations, and every `.yml`/`.yaml` workflow.
 It uses temporary Git repositories and synthetic files only; it does
 not load credentials, contact a provider, or create resources.
+
+## D-055 — Temporary AWS test track (1 December 2026)
+
+AWS Free Plan is the first temporary test/staging target only. This does not select AWS for production, authorize AWS provider plugins/resources, create a remote-state backend, or permit apply. Stage1 portability audit and Stage2 CI adapter harness are accepted; Stage3 account/region/service/IAM-OIDC eligibility is owner-led and resource-free. After Stage3, AWS-specific configuration may be added behind these provider-neutral contracts for format/validate/plan only. Phase10B and separate resource approval remain mandatory before staging. See `phases/PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md`.
