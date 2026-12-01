@@ -1,6 +1,6 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 30 نوفمبر 2026
+**آخر تحديث:** 1 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
 **Latest fully CI-verified code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — Docker #716 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306), validation 31/31 + trusted-main signing 17/17)، Security #462 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274307), 12/12)، Authentication #338 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274364), 22 SQLite tests/187 assertions + 4 PostgreSQL/99)، Pint #460 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274355), SUCCESS). Docker: SQLite Feature 181/2,017؛ PostgreSQL Integration 34/605 مع تخطي اختباري S3 في هذا invocation؛ S3Mock منفصل 2/15؛ encrypted/full-schema restore، isolated rollback، provenance/SBOM signing passed.
 **Latest code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — owner-controlled public/private playlist sharing, stable share codes, public shared-list read route, migration `000021`, playlist revision/change-stream integration, API manifest and contract tests. Documentation synchronization is recorded separately; no provider or production integration was added.
@@ -22,7 +22,7 @@
 | 08 — التخزين والإشعارات والمهام | IN_PROGRESS | الأساس المحايد للمزود و08A–08K منفذ ومختبر؛ real S3/mail/Push وretention/cost مؤجلة إلى ما بعد التطوير؛ الإرسال معطل افتراضيًا. |
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
-| 11 — البنية التحتية المحمولة والنشر | PAUSED / DEFERRED_BY_OWNER عند الحد الخارجي وفق D-050/D-051؛ 11A و11B1 مكتملان تقنيًا، 11C neutral guardrails 30/30 مثبتة، أما 11C adapters و11B2 و11D–11F فتنتظر ما بعد خطة Backend وقرار الخدمات و10B اليدوي. | لا provider/region/cost/resources/backend/registry push/apply/deploy. لا تُعلن Phase11 COMPLETE؛ تستأنف الأعمال الخارجية بعد المراجعة الموحدة والموافقات. |
+| 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS — 11A/11B1 و11C neutral guardrails مثبتة؛ D-055 اعتمد AWS Free Plan كأول هدف اختبار/Staging مؤقت مع استقلال كامل. Stage0 PASS (Render Auto-Deploy متوقف والخدمة باقية)؛ Stage1 coupling audit وStage2 portable adapter harness هما التاليان، ثم Stage3 account eligibility بقيادة المالك. | لا AWS resources أو credentials أو apply حالياً؛ Stage4 plan-only بعد preflight، وStage5 يتطلب Phase10B وموافقة موارد منفصلة. 11B2 و11D–11F وproduction cutover تبقى gated؛ لا تُعلن Phase11 COMPLETE. |
 | 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — Backend-owned neutral slices accepted: private-media synthetic migration/integrity and public/private playlist sharing are implemented and CI-verified. Phase12A overall remains open: device/guest merge and cross-store owner re-key require app-local SQLite/SharedPreferences acceptance (blocked by owner instruction D-054 not to access RAVEN23 app repository); Firebase exchange is design-only pending identity decisions; playlist import contract remains unresolved. | 12B real source/target migration and 12C cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL under D-050/D-051. No real inventory, provider selection, production DB/secrets, cutover, or deployment. |
 | 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
 
@@ -690,3 +690,12 @@
 - Per owner decision D-054, do not open, inspect, search, read, fetch, modify, test, or otherwise interact with `m5ham3ds/RAVEN23` until the owner explicitly reopens it. This includes read-only review.
 - Phase12B/12C and Phase13B retain their external/provider/owner-approval gates. No provider, account, credential, production source/target, real backup/restore, cutover, monitoring integration, or deployment was used.
 - Full details and acceptance matrix: `phases/reports/PHASE-12-13-BACKEND-ONLY-SCOPE-AUDIT-2026-11-30.md`.
+
+
+## 44. D-055 — اعتماد AWS Free Plan كأول هدف اختبار مؤقت — 1 ديسمبر 2026
+
+- تم التحقق من خدمة Render القديمة عبر لوحة الخدمة: autoDeploy=no وautoDeployTrigger=off، والخدمة لا تزال not_suspended وعلى Free plan. لم يتم إيقافها أو حذفها أو تغيير إعداداتها الأخرى.
+- فُحص GitHub قبل المزامنة: main هو الفرع الوحيد عند c66e00390e0ce6ddaa2a3f3580b85303ee6d0795؛ لم يتغير baseline أثناء التحقق.
+- اعتماد الخطة لا يعني إنشاء AWS account أو أي مورد أو secret أو تشغيل apply/deploy. لا بيانات إنتاج في التجربة.
+- D-055 يسمح بالتحضير/الاختبار المحدود لـAWS؛ لا يلغي D-050/D-051 للخدمات الأخرى. Oracle مستبعد، Render ليس هدفاً مستقبلياً، وD-054 يحظر أي تعامل مع مستودع التطبيق الأساسي.
+- التالي: Stage1 coupling audit داخل Backend، ثم Stage2 portable adapter test harness. بعد ذلك فقط Stage3 eligibility preflight بقيادة المالك. Phase12 وPhase13 وحواجز 10B تبقى كما هي.

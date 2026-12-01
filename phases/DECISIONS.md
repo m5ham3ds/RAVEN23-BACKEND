@@ -464,3 +464,13 @@
 - **أثر قبول المراحل:** لا تُسجل معايير Phase12A التي تتطلب تنفيذًا أو اختبارًا داخل التطبيق الأساسي على أنها PASS أو COMPLETE. تبقى هذه المعايير WAITING_DEPENDENCY إلى أن يفتح المالك مستودع التطبيق لاحقًا.
 - **العلاقة بالقرارات السابقة:** لا يلغي D-054 أي عقد أو مواصفة سابقة، ولا يغير D-050/D-051 الخاصين بتأجيل اختيار المزودين. يحدد فقط حدود المستودعات المسموح التعامل معها في هذه الفترة.
 
+## D-055 — Provider-independent architecture with AWS Free Plan as first temporary test target
+
+- **التاريخ:** 1 ديسمبر 2026
+- **الحالة:** موافقة المالك؛ الخطة المرحلية معتمدة.
+- **القرار:** استقلال Backend عن مزود الاستضافة شرط معماري دائم. AWS Free Plan هو أول هدف مؤقت للاختبار وStaging فقط، وليس اختيار إنتاج نهائياً أو التزاماً تجاه AWS.
+- **الاستثناء المحدد من D-050/D-051:** يفتح التحضير والاختبار لمسار AWS وفق المراحل المحددة في PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md. لا يفتح تلقائياً مزودات mail/Push/payment/DNS/monitoring أو region/SKU/resources النهائية أو أي عملية apply/deploy/cutover. تظل بقية قرارات D-050/D-051 نافذة.
+- **التنفيذ:** Stage0 baseline passed بعد تأكيد Render autoDeploy=no وautoDeployTrigger=off على الخدمة القديمة دون إيقافها؛ يبدأ بعد مزامنة الخطة Stage1 coupling audit ثم Stage2 portable adapter test harness، ثم Stage3 AWS account eligibility preflight بقيادة المالك. Stage4 plan-only بعد Stage3؛ Stage5 يحتاج موافقة موارد مستقلة وإغلاق Phase10B.
+- **القيود:** لا Oracle؛ Render legacy-only وليس هدفاً مستقبلياً؛ لا Paid Plan أو paid-only features؛ لا إنشاء حساب نيابة عن المالك أو إدخال بيانات دفع/OTP/أسرار؛ لا بيانات إنتاج؛ لا موارد أو tofu apply أو DNS أو production cutover بلا موافقة منفصلة.
+- **القبول:** AWS adapter يحقق Platform Module Contracts وCI/Stage gates، ثم ينجح provider-exit drill باستخدام PostgreSQL وS3-compatible target مستقل ونفس OCI image دون تغيير Domain/API.
+- **العلاقة:** لا يغير D-054 أو main-only أو بوابات Phase10B/12/13؛ لا يجيز الوصول إلى مستودع RAVEN23 الأساسي.

@@ -33,9 +33,10 @@
 21. reports/PHASE-11-DEFERRAL-AND-PHASE-12-ENTRY-2026-11-28.md — تأجيل Phase11 وفتح Phase12A.
 22. reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md — أحدث تدقيق شامل ومزامنة.
 23. reports/PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md — تنفيذ مشاركة القوائم العامة/الخاصة ومزامنة العقد.
+24. PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md — خطة D-055 لاستقلال المزود وAWS Free Plan كأول هدف اختبار مؤقت.
 ## الحالة الحالية
 
-راجع `STATUS.md` بوصفه snapshot موحدًا. Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08 و09 IN_PROGRESS؛ Phase10 IN_PROGRESS مع 10B مؤجلة بقرار المالك؛ Phase11 PAUSED/DEFERRED_BY_OWNER عند حد الاعتماد الخارجي وفق D-050/D-051؛ 11A/11B1 مكتملتان تقنيًا و11C guardrails 30/30، أما adapters و11B2 و11D–11F فمؤجلة حتى بعد خطة Backend والقرار الموحد و10B. Phase12 هي مسار العمل الحالي على 12A provider-neutral preparation؛ 12B real migration و12C cutover ما زالتا تنتظران المزود/المصدر/الوجهة والموافقات. Phase13A provider-neutral design baseline has now been documented and reviewed in parallel under D-053; Phase13B remains gated by Phase12 COMPLETE. قرار 27 نوفمبر 2026 يؤجل جميع اختيارات المزود والمنطقة والتكلفة (hosting/database/storage/mail/push/payment/registry/secrets/monitoring/DNS) إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل، لا بعد نهاية مرحلة منفردة (D-051). لا يوقف ذلك أعمال الكود والاختبارات المحايدة. التفاصيل في `MASTER_PLAN.md` و`DECISIONS.md` وD-050.
+راجع `STATUS.md` بوصفه snapshot موحدًا. Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08 و09 IN_PROGRESS؛ Phase10 IN_PROGRESS مع 10B مؤجلة بقرار المالك؛ Phase11 PAUSED/DEFERRED_BY_OWNER عند حد الاعتماد الخارجي وفق D-050/D-051؛ 11A/11B1 مكتملتان تقنيًا و11C guardrails 30/30، أما adapters و11B2 و11D–11F فمؤجلة حتى بعد خطة Backend والقرار الموحد و10B. Phase12 هي مسار العمل الحالي على 12A provider-neutral preparation؛ 12B real migration و12C cutover ما زالتا تنتظران المزود/المصدر/الوجهة والموافقات. Phase13A provider-neutral design baseline has now been documented and reviewed in parallel under D-053; Phase13B remains gated by Phase12 COMPLETE. قرار D-051 يؤجل قرارات المزود الشاملة؛ ويحدد D-055 استثناءً ضيقاً لمسار AWS Free Plan كأول هدف اختبار/Staging مؤقت فقط. لا يعد AWS اختيار إنتاج نهائياً ولا يفتح mail/Push/payment/DNS أو الموارد أو النشر. التفاصيل والبوابات في PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md وDECISIONS.md. التفاصيل في `MASTER_PLAN.md` و`DECISIONS.md` وD-050.
 
 `main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
 
@@ -138,3 +139,8 @@ The new specification `PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md
 الملاحظة المؤرخة 28 نوفمبر التي سجلت غياب مسارات المشاركة كانت صحيحة في لقطة ذلك التاريخ. على SHA `00f809b` أصبحت مشاركة القوائم العامة/الخاصة منفذة ومختبرة في Backend؛ أما عمليات استيراد القوائم من TMDB/IMDb فما زالت غير منفذة. راجع تقرير `reports/PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md`.
 
 Phase12A ما زالت IN_PROGRESS بسبب دمج بيانات الضيف/الأجهزة، bookmark journals، إعادة ربط المالك عبر جميع المخازن، وسياسة/تنفيذ Firebase exchange. لا تغيير في سياسة D-050/D-051: لا اختيار مزود الآن، ولا 12B/12C أو 13B قبل الاعتمادات والموافقات.
+
+
+## D-055 — AWS-first trial مع استقلال كامل عن المزود — 1 ديسمبر 2026
+
+تم اعتماد خطة PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md. الاستقلال المعماري عن المزود ثابت؛ AWS Free Plan أول هدف اختبار/Staging مؤقت فقط. تأكد Stage0: Render Auto-Deploy متوقف (الخدمة لم تُوقف)، وGitHub main ما زال الفرع الوحيد عند baseline c66e003. الترتيب التالي Stage1 coupling audit ثم Stage2 portable adapter harness داخل Backend فقط، وبعدهما Stage3 AWS eligibility preflight بقيادة المالك. لا AWS account/resources/credentials/apply/deploy أو بيانات إنتاج حتى اجتياز البوابات والموافقات المستقلة. D-054 نافذ ولا تعامل مع مستودع التطبيق الأساسي.

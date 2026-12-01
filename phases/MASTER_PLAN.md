@@ -35,26 +35,25 @@ GitHub هو مصدر الكود والمخططات والاختبارات وتع
 | 08 | التخزين والإشعارات والمهام — IN_PROGRESS (الأساس المحايد للمزود و08A–08K منفذ ومختبر؛ S3/mail/Push الحقيقي وسياسات retention/cost مؤجلة إلى ما بعد تطوير Backend) | 02–05؛ موافقات المزود والتكلفة والتسليم الحقيقي لاحقًا؛ تظل Push معطلة افتراضيًا |
 | 09 | الاشتراكات والصلاحيات — IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI؛ اعتماد الخطط والأسعار والشروط ومزود الدفع مؤجل إلى ما بعد تطوير Backend) | 03–05؛ لا مشتريات أو أسعار أو PaymentProvider قبل قرار المالك في مرحلة الاختيارات النهائية |
 | 10 | الجودة والاختبارات والإصدارات — IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER إلى ما بعد اكتمال خطة تطوير Backend) | 01–09 تدريجيًا؛ تستمر بوابات CI الآن، وتنفذ حماية main قبل 11B2 والنشر |
-| 11 | البنية التحتية المحمولة والنشر — PAUSED / DEFERRED_BY_OWNER عند حد الاعتماد الخارجي (D-050/D-051). 11A و11B1 مكتملان تقنيًا؛ 11C provider-neutral guardrails اجتازت 30/30 وCI السابق ناجح؛ 11C adapters و11B2 و11D–11F مؤجلة حتى قرار الخدمات بعد اكتمال خطة Backend وشرط 10B اليدوي. | لا اختيار provider/region/cost أو إنشاء موارد أو registry push أو apply/deploy. لا يُعلن اكتمال Phase11 ككل؛ يُستأنف مسارها الخارجي بعد مراجعة الخدمات الموحدة وموافقات منفصلة. |
+| 11 | البنية التحتية المحمولة والنشر — IN_PROGRESS ضمن تحضير AWS-first وفق D-055؛ 11A/11B1 و11C neutral guardrails مثبتة. Stage0 PASS؛ Stage1 coupling audit وStage2 portable adapter harness قادمتان؛ Stage3 eligibility preflight بعدهما. | لا resources/credentials/apply حالياً؛ Stage4 plan-only بعد preflight، وStage5 يتطلب Phase10B وموافقة موارد منفصلة. 11B2 و11D–11F وproduction cutover تبقى gated؛ لا إعلان COMPLETE قبل acceptance وprovider-exit. |
 | 12 | نقل البيانات والتحويل الإنتاجي — IN_PROGRESS. Backend-owned neutral slices (private-media synthetic migration/integrity and public/private playlist sharing) are accepted on CI evidence. Phase12A overall remains open: local guest/device merge and cross-store re-key are app-owned and inaccessible under D-054; Firebase exchange awaits identity decisions; playlist import contract is unapproved. | 12B real source/target rehearsal and 12C production cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL. No production inventory, provider selection, DB/secrets, cutover, or deployment. |
 | 13 | تشغيل الإنتاج والتعافي وإدارة التكلفة — IN_PROGRESS. 13A provider-neutral design baseline reviewed; 13B WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget approval, real monitoring/alerts/backups/restore, and measured RPO/RTO. No live operational integrations are configured. |
 
 يمكن تطوير نطاقات Backend الوظيفية والاختبارات بالتوازي بعد تثبيت عقود البيانات المشتركة، ولا يوقفها تأجيل إعدادات Branch protection في 10B؛ ينفذ مالك المستودع هذه الإعدادات يدوياً بعد اكتمال خطة التطوير وقبل Phase11B2/النشر. لا يجوز تجاوز اعتماديات التكامل الخارجي أو اختيار مزود أو أسعار أو شروط اشتراك دون موافقة.
 
-## 3.1 قرار موحد — تأجيل جميع اختيارات مزودي الخدمات
+## 3.1 D-050/D-051 وD-055 — تأجيل الخدمات مع استثناء AWS التجريبي المحدود
 
-**توقيت القرار (D-051):** لا تُفتح اختيارات المزودين عند نهاية مرحلة منفردة أو فور اكتمال الأعمال المحايدة فيها. تُؤجل جميع اختيارات المزودين/المنصات/المناطق/التكاليف إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل. حتى ذلك الوقت نستمر في كل التطوير والاختبارات الممكنة دون مزود، وتبقى معايير القبول الخارجية في المراحل المعنية معلّقة ولا تُسجل مكتملة. بعد انتهاء الخطة فقط تُعرض مقارنة موحدة ويُطلب اختيار المالك؛ وتظل موافقات الموارد والدفع والنشر وcutover منفصلة.
+يظل D-050/D-051 هو القرار العام لجميع الخدمات الخارجية ومزودي الإنتاج. ويضيف D-055 استثناءً ضيقاً ومحدداً: AWS Free Plan هو أول هدف مؤقت لتحضير واختبار البنية وStaging، وليس اختيار إنتاج نهائياً. لا يمتد الاستثناء إلى mail أو Push أو payment أو DNS أو monitoring أو region/SKU/resources النهائية.
 
-بناءً على توجيه المالك في 27 نوفمبر 2026، تُجمع جميع قرارات اختيار مزود خارجي أو منصة أو منطقة أو خدمة مدفوعة في مسار قرار واحد بعد اكتمال أعمال تطوير Backend التي يمكن تنفيذها دون مزود. يشمل ذلك compute/hosting وPostgreSQL hosting/region وobject storage وmail delivery وPush (FCM/OneSignal) وPaymentProvider وcontainer registry وsecrets/identity وlogs/metrics وDNS/edge وأي خدمات تشغيلية مرتبطة.
+- يستمر التطوير المحايد للـLaravel/API/schema/contracts/CI.
+- يفتح D-055 Stage1 coupling audit وStage2 portable adapter harness، ثم Stage3 AWS eligibility preflight بقيادة المالك.
+- Stage4 يقتصر على AWS-specific modules وOpenTofu plan/validation دون apply وبعد نجاح Stage3.
+- Stage5 يتطلب Phase10B وموافقة مستقلة تحدد الموارد والمنطقة وحد الرصيد والمدة وخطة الإيقاف؛ بيانات اصطناعية فقط.
+- لا account creation نيابة عن المالك، ولا بيانات دفع/OTP/أسرار، ولا Paid Plan أو Advanced Features، ولا production data أو DNS/cutover.
+- Oracle مستبعد وRender legacy-only؛ الخدمة القديمة لا توقف قبل نجاح البديل وموافقة cutover.
+- D-054 وmain-only وPhase12/13 gates باقية دون تغيير.
 
-- لا يُطلب الآن من المالك اختيار أي مزود أو منطقة أو خطة أو ميزانية لهذه الخدمات.
-- تستمر أعمال Laravel/API/schema/migrations/contracts/tests والـprovider-neutral adapters والـCI والـsynthetic rehearsals التي لا تحتاج حسابًا أو credential خارجيًا.
-- لا تضف provider SDK/sender/payment adapter أو provider-specific IaC/resources أو secrets أو حسابات أو موارد مدفوعة أو نشرًا قبل إعادة فتح قرار المزود.
-- تبقى الميزات معطلة افتراضيًا كما هي: Push disabled، mail delivery disabled، purchases disabled، وprivate local storage default.
-- لا تسجل أي تكامل خارجي COMPLETE اعتمادًا على mock أو S3Mock أو نجاح CI فقط.
-- بعد الانتهاء النهائي من خطة تطوير Backend بالكامل (D-051)، تُراجع الاختيارات مجتمعةً بمقارنة وظيفية وأمنية وتكلفة وتشغيل، ثم تُنفذ موافقة كل مورد/تكلفة/نشر على حدة.
-
-هذا الترتيب لا يغير معايير قبول المراحل أو متطلبات backup/restore أو موافقة cutover؛ بل يؤجل العمل الخارجي فقط ويمنع تعطيل التطوير المحايد.
+الخطة التنفيذية ومعايير كل Stage: PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md.
 
 ## 4. خريطة الاعتماديات
 
@@ -72,7 +71,7 @@ GitHub هو مصدر الكود والمخططات والاختبارات وتع
 01–09 ──> 10 بوابة الجودة والإصدارات
 02 + 03 + 10G ──> 11A portability baseline + 11B1 trust design
 11A + 11B1 ──> 11C provider-neutral IaC design/validation (لا موارد ولا backend)
-اكتمال أعمال Backend المستقلة عن المزود ──> قرار موحد بمزودي الخدمات/المنطقة/التكلفة وموافقات منفصلة ──> 11B2 و11C provider adapters و11D–11F provisioning/staging/deployment
+D-055: Stage1/2 portability prep ──> Stage3 AWS Free Plan preflight ──> Stage4 AWS adapter plan-only ──> Phase10B + موافقة موارد ──> Stage5 synthetic staging؛ بقية الخدمات والـproduction تبقى gated
 Phase12A محايدة للمزود (inventory + data mapping + CI restore rehearsal) يمكن تنفيذها بالتوازي مع استكمال Backend
 انتهاء جميع أعمال Backend المستقلة ──> قرار مزود موحد + موافقة مصدر/وجهة ──> 11B2/11D–11F وPhase12B real backup/restore
 Phase12A provider-neutral preparation + D-053 ──> Phase13A runbooks/SLI/SLO/DR design (parallel, no services)
@@ -442,3 +441,8 @@ The Backend-only audit is recorded in `phases/reports/PHASE-12-13-BACKEND-ONLY-S
 - Firebase exchange and playlist import remain decision/contract gated; do not invent identity or import behavior.
 - Phase12B/12C and Phase13B remain externally gated under D-050/D-051. CI synthetic evidence does not substitute for real source/target rehearsal or production operations.
 - This boundary does not change provider selection timing. No provider is selected before the unified post-plan review.
+
+
+## D-055 — AWS Free Plan كأول هدف اختبار مؤقت — 1 ديسمبر 2026
+
+يُعتمد PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md مرجعاً تنفيذياً. يثبت Stage0 بعد التحقق من Render autoDeploy=no والخدمة القديمة غير موقوفة، ومن main-only عند c66e003. الأولوية الآن Stage1 coupling audit وStage2 portable adapter harness داخل Backend. Stage3 فحص أهلية حساب AWS يقوده المالك ولا ينشئ موارد. لا Stage4 قبل نجاح preflight، ولا Stage5 قبل Phase10B وموافقة منفصلة. لا يغير D-054 أو شروط Phase12/13.

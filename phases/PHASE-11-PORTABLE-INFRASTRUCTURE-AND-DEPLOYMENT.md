@@ -426,3 +426,11 @@ Repository SHA: c17fc84ac0f6acbe4a6d300913871441fb4e7ebe (workflow and documenta
 - Phase11 لم تُفتح مجددًا ولم تُعلن مكتملة؛ يبقى D-050/D-051 هو الحاكم لاختيارات الخدمات.
 - CI على current main \`72730281a6c96208979e4c8a1eaa46fbc723dcdd\` اجتاز Docker #671/Auth #293/Security #417/Pint #415 جميعها SUCCESS؛ IaC #31 بقي SUCCESS على baseline dbd281c لأن ملفات IaC لم تتغير.
 - Full-schema database rehearsal هو عمل Phase12A، وليس provisioning أو staging ضمن Phase11. نجاحه لا يعني قاعدة إنتاج أو مزودًا أو registry push.
+
+
+## D-055 — AWS-first temporary test track amendment — 1 December 2026
+
+D-055 narrowly reopens preparation for an AWS Free Plan test/staging adapter while retaining provider neutrality. The current sequence is Stage1 coupling audit, Stage2 portable adapter harness, then owner-led Stage3 account eligibility preflight. Stage4 may generate and validate AWS-specific OpenTofu plans only after preflight; it does not authorize apply. Stage5 requires Phase10B and a separate resource/region/credit-cap/time-limit approval and uses synthetic data only.
+
+The existing Render service is legacy-only. Auto-Deploy was verified disabled (autoDeploy=no, autoDeployTrigger=off) on 1 December 2026; the service remains active and must not be suspended/deleted before an independently approved cutover. Oracle is excluded. No Paid Plan, credentials, resources, production data, DNS changes, deploy, or cutover are authorized by D-055. D-050/D-051 remain in force for mail, Push, payment, DNS, monitoring and all other provider decisions. D-054 and main-only remain unchanged. See PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md.
+

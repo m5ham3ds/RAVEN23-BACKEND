@@ -18,7 +18,7 @@
 | Docker/Buildx | Dockerfile وبناء CI | صورة تشغيل موحدة |
 | SQLite | اختبارات Feature | اختبارات سريعة فقط |
 | PostgreSQL 16 CI service | اختبارات تكامل | استمرار اختبارات DB الحقيقية |
-| Render | مرجع تاريخي في workflows/config القديمة؛ أزيلت lifecycle workflows التي كانت تستهدف production | لا توجد حاليًا قناة deployment تثبت نشرًا إلى Render؛ لا يُعد قرار استضافة مستقبلي |
+| Render | خدمة قديمة مرتبطة بالمستودع، Free plan، الخدمة ما زالت نشطة؛ تم التحقق 1 ديسمبر 2026 من autoDeploy=no وautoDeployTrigger=off | انتقالية فقط وليست هدفاً مستقبلياً؛ لا توقف حتى قبول البديل وموافقة cutover |
 
 ## 2. أدوات التطوير والاختبار المطلوبة
 
@@ -201,3 +201,13 @@ Required inputs remain unspecified: region/user geography, requests/peak/concurr
 ## D-051 — توقيت إعادة فتح القرار بعد نهاية الخطة كاملة
 
 لا يُطلب اختيار أي مزود أو منطقة أو خطة أو تكلفة عند إنهاء هذه المرحلة منفردة. جميع اختيارات المزودين تُؤجل إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل. حتى ذلك الوقت يستمر العمل المحايد الذي لا يحتاج مزودًا، وتبقى معايير القبول التي تستلزم مزودًا حقيقيًا أو staging/production operation مؤجلة ولا تُسجل COMPLETE. راجع phases/DECISIONS.md (D-050 وD-051).
+
+
+## D-055 — AWS Free Plan first temporary test target — 1 December 2026
+
+- Provider independence remains mandatory. AWS Free Plan is the first temporary test/staging target only; no final production provider is selected.
+- Oracle is excluded. Render is legacy-only; its existing Free service remains active, with Auto-Deploy verified off on 1 December 2026.
+- AWS account eligibility, Region, service availability, IAM/OIDC/least privilege and credits must pass Stage3 before any AWS-specific implementation. Stage4 is plan-only; Stage5 needs Phase10B and a separate owner approval.
+- No Paid Plan, account creation on behalf of the owner, secrets/payment data in chat, production data, automatic apply, deployment, DNS change or cutover.
+- Detailed stages and exit tests: PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md. D-050/D-051 remain for other services; D-054 remains in force.
+
