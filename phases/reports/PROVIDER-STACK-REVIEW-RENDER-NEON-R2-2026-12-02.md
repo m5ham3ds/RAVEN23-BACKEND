@@ -1,10 +1,10 @@
 # تقرير فحص التصميم الاقتصادي متعدد المزودين — Render + Neon + Cloudflare R2
 
 - **تاريخ الفحص:** 2026-12-02
-- **المستودع:** \`m5ham3ds/RAVEN23-BACKEND\` فقط
-- **الفرع:** \`main\` فقط
-- **رأس المستودع وقت الفحص:** \`f6c96979d9e157e0e8d9bb9d18976762a4f1f991\`
-- **الخدمة الحالية:** Render service \`RAVEN23-BACKEND\`، منطقة Oregon، الخطة Free
+- **المستودع:** `m5ham3ds/RAVEN23-BACKEND` فقط
+- **الفرع:** `main` فقط
+- **رأس المستودع وقت الفحص:** `f6c96979d9e157e0e8d9bb9d18976762a4f1f991`
+- **الخدمة الحالية:** Render service `RAVEN23-BACKEND`، منطقة Oregon، الخطة Free
 - **حالة التقرير:** **CONDITIONAL PASS — اعتماد معماري مرشح، مع بوابات تقنية وتشغيلية قبل Staging أو Production**
 - **نطاق التقرير:** فحص وتوثيق فقط؛ لم يتم إنشاء موارد أو تغيير حسابات أو أسرار أو نشر أي إصدار.
 
@@ -26,13 +26,13 @@
 1. Render Free غير مناسب لتشغيل إنتاجي يعتمد عليه: ينام بعد 15 دقيقة من الخمول، وملفاته المحلية مؤقتة، وRender تنص على عدم استخدام الخطة المجانية لتطبيقات الإنتاج. كما قد تعلّق خدمة Free ذات حركة الخروج العالية إلى قاعدة بيانات أو API أو Object Storage خارجي.
 2. Neon Free يوفر 100 CU-hour لكل مشروع شهرياً و1GB تخزين وفق تحديث Neon المنشور في 2 أكتوبر 2026. هذا مناسب للتجربة/البداية منخفضة النشاط، لكنه لا يضمن بقاء قاعدة البيانات فعالة مع حركة دائمة.
 3. R2 يقدم 10GB-month و1 مليون Class A و10 ملايين Class B مجاناً على Standard، ولا يفرض رسوماً على Egress. لكن S3 compatibility ليست كاملة.
-4. تكامل R2 الحالي يواجه تعارضاً مع ACL: التطبيق يفرض \`visibility=private\` عبر Flysystem AWS S3 adapter، بينما R2 لا يدعم ACL في \`PutObject\`. لا يجوز اعتبار R2 متصلاً حتى يُعالج ذلك ويجتاز اختباراً حقيقياً.
+4. تكامل R2 الحالي يواجه تعارضاً مع ACL: التطبيق يفرض `visibility=private` عبر Flysystem AWS S3 adapter، بينما R2 لا يدعم ACL في `PutObject`. لا يجوز اعتبار R2 متصلاً حتى يُعالج ذلك ويجتاز اختباراً حقيقياً.
 5. تنزيل ملفات المستخدم حالياً يجلب الملف كاملاً إلى ذاكرة عملية Laravel ثم يرسله عبر API. حد المرفق 10MiB؛ 100 تنزيل متزامن بحجم الحد الأعلى قد يعني نحو 1GiB من بايتات الملفات المحملة في الذاكرة وحدها، قبل احتساب PHP/framework وبقية الطلبات. يجب تحسين مسار media قبل التوسع.
 6. بيانات Render الحالية لا تتضمن قياسات HTTP latency/request-count أو CPU usable للفترة المدققة؛ لذلك لا توجد أدلة تشغيلية تسمح بإعلان سعة 1,000 مستخدم.
 
 ## 2. حدود الفحص وحماية الإنتاج
 
-تم الاقتصار على مستودع Backend والفرع \`main\`. لم يتم فتح أو قراءة مستودع التطبيق الأساسي \`m5ham3ds/RAVEN23\`.
+تم الاقتصار على مستودع Backend والفرع `main`. لم يتم فتح أو قراءة مستودع التطبيق الأساسي `m5ham3ds/RAVEN23`.
 
 لم تتم قراءة قيم Environment Variables السرية أو DB URLs أو API tokens. لم يتم الاتصال بقاعدة بيانات الإنتاج، ولم تُقرأ بيانات مستخدمين أو ملفاتهم. لم يتم إنشاء bucket أو database أو service، ولم تُنشأ مفاتيح أو أسرار، ولم تُرقَّ خدمة Render إلى خطة مدفوعة، ولم يُفعّل Auto Deploy أو يُنفذ Deploy يدوي.
 
@@ -44,28 +44,28 @@
 
 - التطبيق مبني على Laravel 13 وPHP 8.4 ويعمل داخل OCI/Docker image باستخدام FrankenPHP/Caddy.
 - PostgreSQL هو عقد البيانات القياسي؛ لا يعتمد منطق المجال على Neon-specific SDK أو Render-specific runtime.
-- \`DB_URL\` مخصص لدور التطبيق محدود الصلاحيات، و\`DB_MIGRATION_URL\` منفصل لمهمة migration معزولة. لا يجوز حقن صلاحية migration في خدمة الويب أو العامل.
-- قيم الإنتاج البعيدة تتطلب TLS وفق حارس \`config/database.php\`.
-- \`CACHE_STORE\` و\`SESSION_DRIVER\` و\`QUEUE_CONNECTION\` افتراضياً تستخدم قاعدة البيانات؛ Redis/SQS وغيرها خيارات وليست متطلبات ثابتة.
+- `DB_URL` مخصص لدور التطبيق محدود الصلاحيات، و`DB_MIGRATION_URL` منفصل لمهمة migration معزولة. لا يجوز حقن صلاحية migration في خدمة الويب أو العامل.
+- قيم الإنتاج البعيدة تتطلب TLS وفق حارس `config/database.php`.
+- `CACHE_STORE` و`SESSION_DRIVER` و`QUEUE_CONNECTION` افتراضياً تستخدم قاعدة البيانات؛ Redis/SQS وغيرها خيارات وليست متطلبات ثابتة.
 - يجب استخدام Neon pooled connection URL لخدمة API بعد اختباره، مع إبقاء اتصال migration مباشراً ومنفصلاً. Neon يستخدم PgBouncer transaction mode؛ حد الاتصالات العميلة في pooler ليس مقياساً لمعدل المعاملات أو سعة API.
 
 ### 3.2 طبقة تخزين الملفات
 
-- واجهة \`PrivateObjectStorage\` تفصل عمليات \`put/get/exists/delete/listObjects\` عن مزود التخزين.
-- \`AppServiceProvider\` يحقن \`FilesystemPrivateObjectStorage\` عبر \`RAVEN23_PRIVATE_STORAGE_DISK\`.
-- إعدادات \`RAVEN23_OBJECT_STORAGE_*\` ذات أولوية على أسماء \`AWS_*\` القديمة.
-- القرص الافتراضي للملفات الخاصة في \`.env.example\` هو \`private_media\` المحلي. وجود إعداد S3 لا يثبت أن الخدمة الحالية تستخدم S3 أو R2؛ قيمة البيئة الفعلية لم تُقرأ.
+- واجهة `PrivateObjectStorage` تفصل عمليات `put/get/exists/delete/listObjects` عن مزود التخزين.
+- `AppServiceProvider` يحقن `FilesystemPrivateObjectStorage` عبر `RAVEN23_PRIVATE_STORAGE_DISK`.
+- إعدادات `RAVEN23_OBJECT_STORAGE_*` ذات أولوية على أسماء `AWS_*` القديمة.
+- القرص الافتراضي للملفات الخاصة في `.env.example` هو `private_media` المحلي. وجود إعداد S3 لا يثبت أن الخدمة الحالية تستخدم S3 أو R2؛ قيمة البيئة الفعلية لم تُقرأ.
 - اختبارات التخزين المحلية واختبارات S3-compatible موجودة، لكنها لا تثبت أن R2 الحقيقي قد اجتازها.
-- اختبارات التكامل تضبط \`getVisibility()\` وتتحقق من private visibility. هذا التفصيل مهم عند مقارنة S3 بـR2.
+- اختبارات التكامل تضبط `getVisibility()` وتتحقق من private visibility. هذا التفصيل مهم عند مقارنة S3 بـR2.
 
 ### 3.3 مسار ملفات المستخدم
 
-في \`UserMediaController\`:
+في `UserMediaController`:
 
 - رفع Avatar محدود بـ5MiB، والمرفق محدود بـ10MiB.
-- يتم جلب الملف كاملاً عبر \`$file->get()\` قبل التخزين.
-- مسار التنزيل يستخدم \`PrivateObjectStorage::get()\` الذي يرجع محتوى الملف كسلسلة، ثم يرسل البايتات من استجابة Laravel.
-- \`temporary_download_url\` الحالي هو Laravel temporary signed route، وليس R2 presigned URL.
+- يتم جلب الملف كاملاً عبر `$file->get()` قبل التخزين.
+- مسار التنزيل يستخدم `PrivateObjectStorage::get()` الذي يرجع محتوى الملف كسلسلة، ثم يرسل البايتات من استجابة Laravel.
+- `temporary_download_url` الحالي هو Laravel temporary signed route، وليس R2 presigned URL.
 - التحقق من مالك الملف قائم في Controller؛ يجب الحفاظ على ذلك عند تحسين التسليم المباشر.
 
 هذا التصميم صالح من ناحية حدود الملفات الحالية، لكنه يزيد ذاكرة API واستهلاك خروج Render مع تزامن عمليات الرفع والتنزيل. المطلوب لاحقاً هو streaming أو تحويل مؤقت آمن إلى رابط تنزيل قصير العمر صادر بعد التحقق من توقيع Laravel وملكية الملف. يجب اختبار توافق أي Redirect مع عقد Android الحالي قبل تغييره؛ ولم يُفحص تطبيق Android في هذا العمل بسبب حدود المستودع.
@@ -81,14 +81,14 @@
 | المنطقة | Oregon |
 | المصدر | GitHub repository: RAVEN23-BACKEND |
 | الفرع | main |
-| Runtime | Docker، Dockerfile \`./Dockerfile\` |
+| Runtime | Docker، Dockerfile `./Dockerfile` |
 | عدد النسخ | 1 |
 | Auto Deploy | Off |
 | Health Check Path | غير مضبوط في بيانات الخدمة المقروءة |
-| عنوان الخدمة | \`https://raven23-backend.onrender.com\` |
-| آخر إصدار Live ظاهر | commit \`c66e00390e0ce6ddaa2a3f3580b85303ee6d0795\` بتاريخ 30 نوفمبر 2026 |
+| عنوان الخدمة | `https://raven23-backend.onrender.com` |
+| آخر إصدار Live ظاهر | commit `c66e00390e0ce6ddaa2a3f3580b85303ee6d0795` بتاريخ 30 نوفمبر 2026 |
 
-رأس مستودع main وقت الفحص هو \`f6c96979d9e157e0e8d9bb9d18976762a4f1f991\`. مقارنة هذا الرأس بآخر إصدار Live أظهرت أن الالتزامين اللاحقين غيّرا وثائق/عقود بنية تحتية ووثائق المراحل والتقارير فقط، ولم يظهرا تغييرات على ملفات التطبيق أو Docker runtime. لم يحدث Deploy؛ Auto Deploy ما زال Off.
+رأس مستودع main وقت الفحص هو `f6c96979d9e157e0e8d9bb9d18976762a4f1f991`. مقارنة هذا الرأس بآخر إصدار Live أظهرت أن الالتزامين اللاحقين غيّرا وثائق/عقود بنية تحتية ووثائق المراحل والتقارير فقط، ولم يظهرا تغييرات على ملفات التطبيق أو Docker runtime. لم يحدث Deploy؛ Auto Deploy ما زال Off.
 
 ### 4.2 قيود Free المؤثرة
 
@@ -114,7 +114,7 @@
 
 هذه أسعار compute فقط، وليست ميزانية تشغيل كاملة. إذا كان API يحتاج خدمة Web مستقلة وعاملاً دائماً منفصلاً، فالعامل يضيف تكلفة compute أخرى. مثال حسابي توضيحي لخدمة API على 1c-2g مع عامل صغير 0.5c-512mb يقارب $32 شهرياً قبل أي خدمات أو حدود استخدام أخرى؛ ولا يعني هذا أن هذه الموارد ثبتت كفايتها للحمل.
 
-**توصية Render:** لا ترقية الآن. عند فتح بوابة التشغيل لاحقاً، ابدأ باختبار خدمة API مدفوعة على 1c-2g، واختبر العامل منفصلاً، ثم قِس CPU/RAM/P95/throughput قبل تحديد عدد النسخ أو زيادة الموارد. عيّن Health Check بعد مراجعة سلوك \`/ready\`، ولا تغيّر الخدمة الحالية أثناء الفحص.
+**توصية Render:** لا ترقية الآن. عند فتح بوابة التشغيل لاحقاً، ابدأ باختبار خدمة API مدفوعة على 1c-2g، واختبر العامل منفصلاً، ثم قِس CPU/RAM/P95/throughput قبل تحديد عدد النسخ أو زيادة الموارد. عيّن Health Check بعد مراجعة سلوك `/ready`، ولا تغيّر الخدمة الحالية أثناء الفحص.
 
 ## 5. فحص Neon
 
@@ -136,10 +136,10 @@
 ### 5.2 المنطقة والاتصالات
 
 - Render الحالي في Oregon.
-- Neon يدعم \`aws-us-west-2\` (Oregon)، وهو مرشح منطقي لتقليل تأخير الاتصال بين API وقاعدة البيانات.
+- Neon يدعم `aws-us-west-2` (Oregon)، وهو مرشح منطقي لتقليل تأخير الاتصال بين API وقاعدة البيانات.
 - منطقة Neon الحالية لم تُقرأ؛ لا أفترض أنها Oregon.
 - Neon يوضح أن منطقة المشروع ثابتة بعد إنشائه. الانتقال يتطلب مشروعاً جديداً ثم نقل قاعدة البيانات؛ لذلك يجب قراءة المنطقة الحالية قبل أي قرار نقل.
-- استخدم pooled hostname الذي يتضمن \`-pooler\` لاتصالات API الكثيرة؛ وأبقِ migration على direct connection مستقل وفق فصل \`DB_URL\` و\`DB_MIGRATION_URL\` الموجود بالمشروع.
+- استخدم pooled hostname الذي يتضمن `-pooler` لاتصالات API الكثيرة؛ وأبقِ migration على direct connection مستقل وفق فصل `DB_URL` و`DB_MIGRATION_URL` الموجود بالمشروع.
 
 **توصية Neon:** إبقاء PostgreSQL محايدة للمزود، وقياس CU-hours/storage/network transfer، وتفعيل اتصال API عبر pooler بعد مراجعة transaction-mode compatibility. لا تنقل قاعدة الإنتاج أو تبدل أسرارها في هذه المرحلة.
 
@@ -164,16 +164,16 @@ R2 Standard يعلن:
 
 ### 6.2 توافق S3
 
-R2 يقدم S3-compatible API، لكن وثائق Cloudflare تسجل عمليات/ميزات غير مدعومة؛ المنطقة في S3 API تكون \`auto\`. من الأمثلة غير المدعومة: ACL، وObject Lock، وObject tagging، وبعض خصائص AWS KMS.
+R2 يقدم S3-compatible API، لكن وثائق Cloudflare تسجل عمليات/ميزات غير مدعومة؛ المنطقة في S3 API تكون `auto`. من الأمثلة غير المدعومة: ACL، وObject Lock، وObject tagging، وبعض خصائص AWS KMS.
 
 **مانع التكامل المكتشف في الكود الحالي:**
 
-1. \`FilesystemPrivateObjectStorage::put()\` يمرر دائماً \`visibility => private\`.
-2. محوّل \`league/flysystem-aws-s3-v3\` يحول هذه القيمة إلى ACL في طلب الرفع، حسب تنفيذ Flysystem.
-3. Cloudflare R2 يعلن أن \`x-amz-acl\` غير مدعوم في \`PutObject\`.
-4. اختبار التكامل الحالي يستدعي \`getVisibility()\`، ومحوّل AWS S3 يقرأ ACL؛ وهذا لا يتوافق مع نهج R2 الذي لا يوفر API ACL المطابق.
+1. `FilesystemPrivateObjectStorage::put()` يمرر دائماً `visibility => private`.
+2. محوّل `league/flysystem-aws-s3-v3` يحول هذه القيمة إلى ACL في طلب الرفع، حسب تنفيذ Flysystem.
+3. Cloudflare R2 يعلن أن `x-amz-acl` غير مدعوم في `PutObject`.
+4. اختبار التكامل الحالي يستدعي `getVisibility()`، ومحوّل AWS S3 يقرأ ACL؛ وهذا لا يتوافق مع نهج R2 الذي لا يوفر API ACL المطابق.
 
-لذلك لا أعتبر الإعداد الحالي \`driver=s3\` دليلاً على جاهزية R2. **يلزم تنفيذ adapter أو strategy مخصصة لـR2 لا ترسل ACL ولا تعتمد على GetObjectAcl**، مع الإبقاء على حماية الملفات عبر private bucket وسياسات وصول حساب R2 وصلاحيات API token محدودة. يجب أن تفشل الاختبارات إذا أصبحت الملفات عامة أو أمكن الوصول إليها دون تفويض.
+لذلك لا أعتبر الإعداد الحالي `driver=s3` دليلاً على جاهزية R2. **يلزم تنفيذ adapter أو strategy مخصصة لـR2 لا ترسل ACL ولا تعتمد على GetObjectAcl**، مع الإبقاء على حماية الملفات عبر private bucket وسياسات وصول حساب R2 وصلاحيات API token محدودة. يجب أن تفشل الاختبارات إذا أصبحت الملفات عامة أو أمكن الوصول إليها دون تفويض.
 
 ### 6.3 تسليم الوسائط
 
@@ -205,7 +205,7 @@ R2 يدعم Presigned URLs لعمليات GET وHEAD وPUT وDELETE، بمدة �
 
 1. تطبيق Android يواصل الاتصال بعنوان API ثابت؛ لا يتصل بـNeon أو R2 مباشرة بمفاتيح.
 2. Render يشغّل OCI image للـLaravel API على خطة مدفوعة عند الانتقال إلى تشغيل إنتاجي، مع عامل queue مستقل عند الحاجة.
-3. Neon يوفر PostgreSQL؛ API يستخدم pooled \`DB_URL\` ودوراً محدوداً، ومهمة migration المنفصلة تستخدم direct \`DB_MIGRATION_URL\`.
+3. Neon يوفر PostgreSQL؛ API يستخدم pooled `DB_URL` ودوراً محدوداً، ومهمة migration المنفصلة تستخدم direct `DB_MIGRATION_URL`.
 4. R2 يخزن ملفات المستخدمين في bucket خاص، عبر R2-specific storage adapter لا يعتمد على ACL.
 5. يحافظ Laravel على التحقق من ملكية الملف وتوقيع الرابط قبل إصدار تنزيل قصير العمر من R2 أو stream آمن.
 6. تبقى mail وPush وPayment وDNS/monitoring providers قرارات مستقلة، ولا تُفعل افتراضياً بسبب هذا الاختيار.
@@ -231,7 +231,7 @@ R2 يدعم Presigned URLs لعمليات GET وHEAD وPUT وDELETE، بمدة �
 - مراجعة مستودع Backend وقراراته ووثائق التخزين والـruntime.
 - قراءة metadata لخدمة Render الحالية ومقاييسها وسجل Deploys دون تعديل.
 - مراجعة حدود Render وNeon وR2 المنشورة ومطابقة سلوك Flysystem الحالي مع R2 S3 API.
-- إعداد هذا التقرير على الفرع الوحيد \`main\`.
+- إعداد هذا التقرير على الفرع الوحيد `main`.
 
 **لم يتم:**
 - لم تُقرأ أسرار Render/Neon/R2 أو قيم DB URLs.
@@ -260,18 +260,18 @@ R2 يدعم Presigned URLs لعمليات GET وHEAD وPUT وDELETE، بمدة �
 
 ## 12. الملفات الداخلية التي تمت مراجعتها
 
-- \`phases/DECISIONS.md\` — D-050 إلى D-055.
-- \`phases/USER_RULES_AND_CONSTRAINTS.md\`.
-- \`phases/MASTER_PLAN.md\` و\`phases/README.md\`.
-- \`phases/reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md\`.
-- \`phases/PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md\`.
-- \`app/Contracts/Storage/PrivateObjectStorage.php\`.
-- \`app/Services/Storage/FilesystemPrivateObjectStorage.php\`.
-- \`app/Providers/AppServiceProvider.php\`.
-- \`app/Http/Controllers/Api/UserMediaController.php\`.
-- \`config/filesystems.php\` و\`config/database.php\` و\`.env.example\`.
-- \`tests/Feature/PrivateObjectStorageTest.php\` و\`tests/Integration/S3PrivateObjectStorageTest.php\`.
-- \`composer.json\` و\`infra/opentofu/contracts/PLATFORM-MODULE-CONTRACTS.md\`.
+- `phases/DECISIONS.md` — D-050 إلى D-055.
+- `phases/USER_RULES_AND_CONSTRAINTS.md`.
+- `phases/MASTER_PLAN.md` و`phases/README.md`.
+- `phases/reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md`.
+- `phases/PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md`.
+- `app/Contracts/Storage/PrivateObjectStorage.php`.
+- `app/Services/Storage/FilesystemPrivateObjectStorage.php`.
+- `app/Providers/AppServiceProvider.php`.
+- `app/Http/Controllers/Api/UserMediaController.php`.
+- `config/filesystems.php` و`config/database.php` و`.env.example`.
+- `tests/Feature/PrivateObjectStorageTest.php` و`tests/Integration/S3PrivateObjectStorageTest.php`.
+- `composer.json` و`infra/opentofu/contracts/PLATFORM-MODULE-CONTRACTS.md`.
 
 ---
 **الخلاصة:** Render + Neon + R2 هو الاختيار المعماري المرشح حالياً من ناحية تقسيم المسؤوليات والتكلفة وقابلية النقل. لكن التشغيل الإنتاجي المجاني على Render غير مقبول، وتكامل R2 يحتاج معالجة ACL، وتنزيل الملفات يحتاج تقليل مرور البيانات والذاكرة عبر API. لا يوجد دليل حتى الآن على 1,000 مستخدم متزامن؛ يجب إثبات السعة باختبار Staging معزول.
