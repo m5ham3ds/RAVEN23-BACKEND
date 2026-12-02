@@ -35,6 +35,7 @@
 23. reports/PHASE-06-PLAYLIST-SHARING-BACKEND-IMPLEMENTATION-2026-11-29.md — تنفيذ مشاركة القوائم العامة/الخاصة ومزامنة العقد.
 24. PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md — خطة D-055 لاستقلال المزود وAWS Free Plan كأول هدف اختبار مؤقت.
 37. reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md — جرد coupling وطبقات Adapter وأدلة Stage1/Stage2.
+38. reports/PROVIDER-STACK-REVIEW-RENDER-NEON-R2-2026-12-02.md — فحص التصميم الاقتصادي وحدود الخطط وموانع تكامل R2 والسعة.
 ## الحالة الحالية
 
 راجع `STATUS.md` بوصفه snapshot موحدًا. Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08 و09 IN_PROGRESS؛ Phase10 IN_PROGRESS مع 10B مؤجلة بقرار المالك؛ Phase11 PAUSED/DEFERRED_BY_OWNER عند حد الاعتماد الخارجي وفق D-050/D-051؛ 11A/11B1 مكتملتان تقنيًا و11C guardrails 30/30، أما adapters و11B2 و11D–11F فمؤجلة حتى بعد خطة Backend والقرار الموحد و10B. Phase12 هي مسار العمل الحالي على 12A provider-neutral preparation؛ 12B real migration و12C cutover ما زالتا تنتظران المزود/المصدر/الوجهة والموافقات. Phase13A provider-neutral design baseline has now been documented and reviewed in parallel under D-053; Phase13B remains gated by Phase12 COMPLETE. قرار D-051 يؤجل قرارات المزود الشاملة؛ ويحدد D-055 استثناءً ضيقاً لمسار AWS Free Plan كأول هدف اختبار/Staging مؤقت فقط. لا يعد AWS اختيار إنتاج نهائياً ولا يفتح mail/Push/payment/DNS أو الموارد أو النشر. التفاصيل والبوابات في PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md وDECISIONS.md. التفاصيل في `MASTER_PLAN.md` و`DECISIONS.md` وD-050.
@@ -145,3 +146,10 @@ Phase12A ما زالت IN_PROGRESS بسبب دمج بيانات الضيف/ال�
 ## D-055 — AWS-first trial مع استقلال كامل عن المزود — 1 ديسمبر 2026
 
 تم اعتماد خطة PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md. الاستقلال المعماري عن المزود ثابت؛ AWS Free Plan أول هدف اختبار/Staging مؤقت فقط. Stage0 وStage1 وStage2 مكتملة؛ تقرير Stage1 منشور في reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md. التالي Stage3 AWS eligibility/region/IAM-OIDC preflight بقيادة المالك دون موارد. Render Auto-Deploy متوقف والخدمة باقية. D-054 نافذ ولا تعامل مع مستودع التطبيق الأساسي.
+
+
+## تقييم التصميم الاقتصادي متعدد المزودين — 2 ديسمبر 2026
+
+- سجل D-056 اعتماد Render + Neon + Cloudflare R2 كهدف معماري مرشح للفحص والتصميم فقط، مع بقاء كل provisioning/paid upgrade/credential/deploy/cutover بحاجة إلى موافقة مستقلة.
+- تقرير التدقيق: \`reports/PROVIDER-STACK-REVIEW-RENDER-NEON-R2-2026-12-02.md\`.
+- النتيجة CONDITIONAL PASS: Render Free غير صالح للإنتاج؛ Neon Free محدود بحصة الاستخدام؛ تكامل R2 يحتاج adapter يتجنب ACL؛ ومسار media يحتاج تحسيناً قبل اختبار التزامن. لم تتغير حالات المراحل ولم تُنشأ موارد خارجية.
