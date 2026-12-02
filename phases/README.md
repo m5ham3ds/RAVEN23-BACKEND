@@ -151,5 +151,5 @@ Phase12A ما زالت IN_PROGRESS بسبب دمج بيانات الضيف/ال�
 ## تقييم التصميم الاقتصادي متعدد المزودين — 2 ديسمبر 2026
 
 - سجل D-056 اعتماد Render + Neon + Cloudflare R2 كهدف معماري مرشح للفحص والتصميم فقط، مع بقاء كل provisioning/paid upgrade/credential/deploy/cutover بحاجة إلى موافقة مستقلة.
-- تقرير التدقيق: \`reports/PROVIDER-STACK-REVIEW-RENDER-NEON-R2-2026-12-02.md\`.
+- تقرير التدقيق: `reports/PROVIDER-STACK-REVIEW-RENDER-NEON-R2-2026-12-02.md`.
 - النتيجة CONDITIONAL PASS: Render Free غير صالح للإنتاج؛ Neon Free محدود بحصة الاستخدام؛ تكامل R2 يحتاج adapter يتجنب ACL؛ ومسار media يحتاج تحسيناً قبل اختبار التزامن. لم تتغير حالات المراحل ولم تُنشأ موارد خارجية.
