@@ -120,11 +120,32 @@ The old ledger row is retained as history. Do not delete it, fabricate a matchin
 
 The Neon `users` and `personal_access_tokens` schemas were described read-only. The current catalog contains the profile/auth columns and Sanctum device metadata required by the migrations already recorded in the ledger. Later migrations create the missing user-data, sync, playlist, wellness, private-media, notification, subscription and wallet domains; migration `000007` also performs profile/preferences/device backfills from existing user and token rows. Those backfills must be rehearsed with synthetic legacy rows before any real database migration is considered.
 
-A PostgreSQL 18 CI rehearsal is being added to reproduce:
-- the same 10-table legacy catalog;
-- the same 9 migration-ledger entries, including the one historical orphan row;
-- one synthetic account, Sanctum token/device, session, cache entry and queued job;
-- all 17 currently pending repository migrations, including PostgreSQL-specific append-only triggers;
-- idempotent second `artisan migrate` execution and preservation of the original synthetic rows.
+The PostgreSQL 18 CI rehearsal was accepted on commit `c3c885dd6c1df526882aa6de735135df366070df` (Docker #737):
+- reproduced the same 10-table legacy catalog and 9 migration-ledger entries, including the one historical orphan row;
+- seeded one synthetic account, Sanctum token/device, session, cache entry and queued job;
+- applied all 17 pending repository migrations on PostgreSQL 18 with a non-superuser migration role;
+- preserved the historical ledger row and synthetic account/token/session/cache/job data;
+- ran `artisan migrate` a second time and confirmed idempotency.
 
-This rehearsal uses a separately created PostgreSQL 18 CI database and a non-superuser migration role. It does not connect to Neon, copy production records or alter the existing Neon branch. CI acceptance remains pending until the new Docker workflow run completes successfully.
+The log confirms: `PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 17 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained.` The rehearsal used a separately created disposable CI database. It did not connect to Neon, copy production records or alter the existing Neon branch.
+
+Exact-commit CI: Docker #737 SUCCESS; Security #483 SUCCESS; Authentication #359 SUCCESS; Pint #481 SUCCESS. The Docker release-evidence job also completed 17/17 steps, including signed SLSA provenance, SBOM attestations, and immutable release manifest verification.
+
+
+## 9. Render-to-Neon connection identity cross-check — 3 December 2026
+
+The owner supplied the Render database connection URI for identity validation. The credential itself is intentionally not retained in this report, repository, or any test input. The supplied hostname resolves structurally to Neon endpoint `ep-ancient-tooth-akl75f7y` through proxy `c-3.us-west-2.aws.neon.tech`.
+
+Read-only Neon metadata confirms:
+- project `raven23-database`, project ID `old-forest-30208548`;
+- PostgreSQL 18 in `aws-us-west-2`;
+- endpoint `ep-ancient-tooth-akl75f7y`, attached to branch `br-lively-sound-ak7ixm0b` (the previously identified default `production` branch);
+- database name `neondb`.
+
+Therefore the owner-supplied Render connection URI identifies the same Neon project/endpoint/database already inspected. This is an identity match, not a successful live authentication test: no connection was opened with the supplied password and no SQL was executed.
+
+**Configuration follow-ups:** the endpoint metadata currently reports `pooler_enabled=false` while the supplied hostname uses Neon's `-pooler` form; verify the selected connection mode in Neon Console before treating pooler behavior as accepted. The supplied role name is `neondb_owner`; do not treat an owner role as the long-lived least-privileged application role. Keep `DB_URL` on a dedicated application role and `DB_MIGRATION_URL` on a separately controlled migration role, outside the web runtime.
+
+The credential was exposed in conversation and must be rotated in Neon, with the corresponding Render secret updated through a secure channel. No password, connection URI, or other credential is recorded here. Auto-deploy remains disabled on the Render service, and no deploy or environment change was performed.
+
+The next production gate remains unchanged: verified encrypted backup, isolated restore and data/schema comparison, explicit migration plan, and owner approval before any real migration. The CI rehearsal does not authorize production migration.

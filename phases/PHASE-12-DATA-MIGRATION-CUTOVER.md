@@ -298,3 +298,17 @@ This is not a source inventory or production transfer. No deployed disk/bucket w
 **بوابات CI على `7676cf651891a40258bdcb83ce380b66ef6ddd91`:** Docker #711، Security #457، Authentication #333، Pint #455 — SUCCESS؛ Docker سجل SQLite 178/1,957، PostgreSQL 33/587 (S3 tests skipped in this invocation)، وS3Mock منفصل 2/15.
 
 هذا لا يمثل inventory أو backup أو copy حقيقيًا لملفات production. لم يُعرف active source disk/provider؛ تبقى source/target approval و12B/12C وFirebase identity exchange وdevice-local merge gaps مفتوحة.
+
+## 13. Neon PostgreSQL 18 legacy rehearsal accepted — 3 December 2026
+
+The Neon-shaped rehearsal now passes on Backend `main` commit `c3c885dd6c1df526882aa6de735135df366070df`.
+
+- Docker #737, Security #483, Authentication #359 and Pint #481 all completed successfully on the exact SHA.
+- The CI rehearsal reproduced the 10-table/9-entry Neon legacy shape using synthetic rows and a disposable PostgreSQL 18 service.
+- All 17 repository migrations absent from the existing Neon ledger were applied once; the historical orphan ledger entry was retained.
+- Synthetic account, Sanctum token/device, session, cache and queued-job records were preserved; a second migrate pass was idempotent.
+- Full-schema and encrypted backup/restore CI rehearsals also passed in disposable databases; signed release evidence and rollback inputs were verified.
+
+**Production boundary remains closed:** this does not migrate Neon or prove production row-level safety. No backup from the real Neon branch has been created or restored. Before any live migration, establish and verify an encrypted backup, restore it into an isolated target, compare schema/data/constraints/sequences, review the 17 pending migrations and backfills, and obtain explicit owner approval. Keep migration credentials separate from the web runtime.
+
+The owner-supplied Render URI was matched by hostname/endpoint to the existing Neon project and database. Its credential is not stored in Git. The role name supplied is `neondb_owner`, which must not be used as the ordinary least-privileged API role; the project needs separate application and migration roles. Neon endpoint metadata reports `pooler_enabled=false` while the supplied host uses the `-pooler` alias, so verify the intended connection mode before acceptance. Render auto-deploy remains disabled; no deploy, environment mutation, or production migration occurred.

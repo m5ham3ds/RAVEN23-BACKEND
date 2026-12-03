@@ -735,3 +735,15 @@
 - أضيف `scripts/postgres-neon-legacy-migration-rehearsal.sh` وPostgreSQL 18 service معزول في Docker CI لإنشاء قاعدة مؤقتة تحاكي schema/ledger Neon باستخدام صفوف اصطناعية فقط، وتشغيل الـ17 migration والتحقق من backfills والحفاظ على token/session/cache/job والسجل التاريخي، ثم التأكد من أن تشغيل migrate ثانٍ لا يغير السجل.
 - هذا تمرين CI محايد وليس اتصالاً بقاعدة Neon ولا نسخة من بيانات مستخدمين. قبول الاختبار معلق حتى انتهاء Docker CI على رأس التغيير الجديد. لا production migration أو snapshot أو role أو connection string أو secret أو deploy.
 - لم نتمكن بعد من فحص Render connection metadata لأن MCP لا يملك workspace محدداً. قائمة مساحات العمل أعادت `My Workspace` فقط؛ يلزم تحديد المالك للمساحة قبل استدعاء أدوات Render المقيدة بها.
+
+
+## 49. Neon PostgreSQL 18 rehearsal accepted; Render connection identity matched — 3 ديسمبر 2026
+
+- أصلح الالتزام `c3c885dd6c1df526882aa6de735135df366070df` تمرير STDIN إلى `psql` في `postgres-neon-legacy-migration-rehearsal.sh` عبر `docker run -i`. كان فشل التشغيل السابق بسبب عدم تمرير here-document إلى عميل PostgreSQL، وليس بسبب migration.
+- Docker #737 وSecurity #483 وAuthentication #359 وPint #481 على SHA نفسه: جميعها SUCCESS. Docker validation أكمل 32/32 خطوة، وtrusted release evidence أكمل 17/17، بما فيها SLSA provenance وSBOM والتوقيع والتحقق من manifest.
+- تمرين Neon-shaped PostgreSQL 18 نجح: 17 migration حالية تطبقت على قاعدة CI مؤقتة، والسجل التاريخي الزائد بقي محفوظاً، ونجا الحساب/التوكن/الجلسة/cache/queue الاصطناعي، ثم نجح تشغيل migrate الثاني دون تغييرات إضافية.
+- قدم المالك URI الخاص باتصال Render لأغراض مطابقة الهوية. مطابقة المضيف والـendpoint تؤكد مشروع `raven23-database` (`old-forest-30208548`) وendpoint `ep-ancient-tooth-akl75f7y` والفرع `br-lively-sound-ak7ixm0b` وقاعدة `neondb` في `aws-us-west-2`. لم يتم استخدام كلمة المرور أو إجراء live SQL/authentication.
+- توجد نقطة تحقق pooler: metadata الخاصة بالـendpoint تعيد `pooler_enabled=false` مع أن hostname المقدم يستخدم `-pooler`؛ يلزم التأكد من وضع الاتصال في Neon Console قبل اعتماد هذا الجزء.
+- اسم الدور الوارد هو `neondb_owner`; يجب ألا يكون دور تشغيل API طويل العمر. يلزم فصل `DB_URL` لدور تطبيق محدود الصلاحيات عن `DB_MIGRATION_URL` لدور migration مخصص. تم التنبيه إلى تدوير كلمة المرور المكشوفة وتحديث Render secret دون نشر القيمة في Git.
+- خدمة Render `RAVEN23-BACKEND` موجودة في `My Workspace`، مرتبطة بالمستودع والفرع `main`. Auto-Deploy متوقف؛ لم يحدث deploy أو تغيير إعدادات أو متغيرات.
+- لا إغلاق لـPhase12A ولا فتح migration حقيقي: ما تزال اختبارات client-local device/guest merge وbookmark journals وowner re-key/Firebase exchange خارج backend scope. 17 migrations غير مسجلة في Neon ما زالت تتطلب نسخة احتياطية مشفرة ومجربة واستعادة معزولة ومقارنة بيانات وموافقة صريحة قبل التنفيذ.

@@ -451,3 +451,14 @@ The Backend-only audit is recorded in `phases/reports/PHASE-12-13-BACKEND-ONLY-S
 ## D-056/D-057 — التوجيه الحالي
 
 Render + Neon + R2 مرشح اقتصادي للتقييم لا ارتباط دائم. يجب أن يكون كل مزود قابلاً للاستبدال منفرداً أو مع بقية المزودين دون تعديل Domain/API. راجع `DECISIONS.md` و`PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.
+
+
+## 50. Phase12 PostgreSQL 18 legacy rehearsal accepted and Render–Neon identity matched — 3 December 2026
+
+- Fixed the CI rehearsal's stdin forwarding on `main` in `c3c885dd6c1df526882aa6de735135df366070df`.
+- Exact-SHA CI gates: Docker #737, Security #483, Authentication #359 and Pint #481 all SUCCESS. The PostgreSQL 18 rehearsal applied 17 pending migrations on synthetic legacy data, preserved the orphan historical ledger row and account/token/session/cache/queue fixtures, and passed the second idempotent migration run.
+- Trusted main release evidence completed 17/17 steps, including signed provenance, SBOM and immutable manifest verification.
+- The owner-supplied Render connection hostname matches the existing Neon project/endpoint/database in `aws-us-west-2`; this is endpoint identity evidence, not a live login or production data validation.
+- The provided role is named `neondb_owner`; keep the ordinary API role least-privileged and separate from the one-off migration role. The supplied credential must be rotated because it was exposed in conversation. Confirm the `-pooler` connection mode because endpoint metadata currently reports pooler disabled.
+- Render auto-deploy remains off, no deploy/config/secret changes were made, and no live database migration was run.
+- Phase12A remains IN_PROGRESS; Phase12B/12C remain externally/owner gated, and Phase13B remains gated. A verified real backup/restore, row-level integrity comparison and explicit migration approval are still required before production migration. Client-local device/guest merge and Firebase owner re-key remain outside the permitted Backend-only repository scope.
