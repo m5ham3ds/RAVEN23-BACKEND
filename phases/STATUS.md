@@ -2,7 +2,7 @@
 
 **آخر تحديث:** 3 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest main HEAD (documentation synchronization):** `bd0592a53ac134e8ce9d490976377de1a5c36a04` — Docker #732 ([run](https://github.com/github/actions/runs/46933314342)), Security #478 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314366)), Authentication #354 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314355)), and Pint #476 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314335)) all SUCCESS. These runs passed before this documentation-only synchronization; the source code and runtime are unchanged by the present work.
+**آخر مجموعة CI مكتملة قبل مزامنة وثائق D-056/D-057 وNeon:** على baseline `bd0592a53ac134e8ce9d490976377de1a5c36a04` — Docker #732 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314342)), Security #478 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314366)), Authentication #354 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314355)), and Pint #476 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314335)) all SUCCESS. The subsequent provider-portability and Neon audit commits are documentation-only; their own CI runs are tracked separately below.
 **Latest code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — owner-controlled public/private playlist sharing, stable share codes, public shared-list read route, migration `000021`, playlist revision/change-stream integration, API manifest and contract tests.
 **نطاق CI:** `main` فقط؛ branch listing يعيد main وحده. Phase10B protection/required checks مؤجلة بقرار المالك إلى ما بعد خطة Backend.
 
