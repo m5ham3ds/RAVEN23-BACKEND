@@ -43,7 +43,7 @@ psql_as() {
   local password="$2"
   local database="$3"
   shift 3
-  docker run --rm --network host \
+  docker run --rm -i --network host \
     -e PGPASSWORD="$password" \
     --entrypoint psql "$PG_IMAGE" \
     -h "$PGHOST" -p "$PGPORT" -U "$user" -d "$database" \
