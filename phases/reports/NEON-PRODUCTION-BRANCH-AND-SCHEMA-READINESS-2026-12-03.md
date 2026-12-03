@@ -69,16 +69,16 @@ Read-only query of `public.migrations` returned exactly 9 rows. The latest appli
 
 `2026_11_21_000005_reconcile_guest_account_flag` (batch 5).
 
-The current GitHub `main` migration directory contains 25 migration files in total, including the three Laravel base migrations. The database contains the first 9 records only; 16 current repository migration files are absent from the ledger. The unapplied repository migrations cover email-verification tokens, user profile/preferences/device data, bookmarks and their change journals, recently-watched media, playlists and sharing, wellness, private media, notification outbox, Push subscriptions, entitlements, subscription events and wallet ledgers.
+The current GitHub `main` migration directory contains 25 migration files in total, including the three Laravel base migrations. The 9 database ledger rows comprise 8 migration names that still exist in the current repository plus one historical row, `2026_11_18_153036_create_personal_access_tokens_table`, whose migration file is no longer present in `main`. Of the 25 current repository migration files, 17 are not recorded in the database ledger (the migrations dated `2026_11_22` through `2026_11_29`). The historical row must be preserved; it is not a current migration file and is not a duplicate of the current `2026_11_18_000002_ensure_personal_access_tokens_table` migration.
 
-The inspected `users` table includes legacy account fields such as `profile_id`, `photo_url`, `provider`, `google_id` and `is_guest`; its catalog shape does not establish compatibility with all current API contracts.
+The inspected `users` table includes `username`, `profile_id`, `photo_url`, `provider`, `google_id`, `is_verified`, `is_account_verified` and `is_guest`; the `personal_access_tokens` table also has the current `device_id`, `device_name` and `platform` columns and the expected primary, token-unique, expires-at and device lookup indexes. These observations narrow the mismatch: the current auth/token base is substantially present, but all 17 later data-domain migrations are still absent. This is catalog-only evidence; it does not prove row-level data integrity or ownership.
 
 No migration was executed. No `INSERT`, `UPDATE`, `DELETE`, DDL, seed, restore or write query was run. No row contents from `users` or other user-data tables were retrieved.
 
 ## 5. Risks and required reconciliation
 
 1. **Environment identity is unverified.** Do not assume this is the database currently used by Render until the Render environment's database host/project identity is checked without copying or exposing its password.
-2. **Migration drift is confirmed.** Do not run `php artisan migrate` against this database as an exploratory fix. First confirm that it is the intended target, take and verify a backup, inspect existing rows/constraints, and review a migration plan on a disposable Neon branch or isolated PostgreSQL clone.
+2. **Migration drift is confirmed and now counted precisely.** There are 17 current repository migrations absent from the Neon ledger, plus one historical ledger row with no current file. Do not run `php artisan migrate` against this database as an exploratory fix. First confirm that it is the intended target, take and verify a backup, inspect existing rows/constraints, and review a migration plan on an isolated PostgreSQL 18 clone with synthetic data. A disposable CI rehearsal is being added to model the Neon catalog/ledger shape without copying production data.
 3. **No data-loss assumption.** The absence of recent migration entries does not prove that the database contains no meaningful user data. Never reset, recreate or overwrite it to make the schema match.
 4. **Pooler state is unconfirmed.** The endpoint metadata returned `pooler_enabled=false`, although a pooled hostname was exposed. The actual Render connection mode was not inspected. Verify direct migration connection and pooled application connection separately before integration.
 5. **Free-plan availability is conditional.** Branch auto-archiving, quotas and compute behavior must be included in availability expectations. “Ready now” is not a guarantee of always-on compute or unlimited usage.
@@ -101,3 +101,30 @@ No migration was executed. No `INSERT`, `UPDATE`, `DELETE`, DDL, seed, restore o
 - No AWS resource or deployment was created.
 - No interaction with `m5ham3ds/RAVEN23` occurred; D-054 remains active.
 - Repository changes associated with this report are documentation-only and target `main` only.
+
+
+## 8. Corrected migration ledger reconciliation
+
+The precise set arithmetic is:
+
+| Item | Count |
+|---|---:|
+| Current `main` migration files | 25 |
+| Existing Neon ledger rows | 9 |
+| Current migration names already recorded in Neon | 8 |
+| Current `main` migrations not recorded in Neon | 17 |
+| Historical Neon migration row whose file is absent from `main` | 1 |
+| Expected ledger rows after applying all current pending migrations once | 26 |
+
+The old ledger row is retained as history. Do not delete it, fabricate a matching migration file, rename the current `000002` migration to imitate it, or edit the database ledger manually. The current `000002_ensure_personal_access_tokens_table` migration already validates and preserves an existing Sanctum token table.
+
+The Neon `users` and `personal_access_tokens` schemas were described read-only. The current catalog contains the profile/auth columns and Sanctum device metadata required by the migrations already recorded in the ledger. Later migrations create the missing user-data, sync, playlist, wellness, private-media, notification, subscription and wallet domains; migration `000007` also performs profile/preferences/device backfills from existing user and token rows. Those backfills must be rehearsed with synthetic legacy rows before any real database migration is considered.
+
+A PostgreSQL 18 CI rehearsal is being added to reproduce:
+- the same 10-table legacy catalog;
+- the same 9 migration-ledger entries, including the one historical orphan row;
+- one synthetic account, Sanctum token/device, session, cache entry and queued job;
+- all 17 currently pending repository migrations, including PostgreSQL-specific append-only triggers;
+- idempotent second `artisan migrate` execution and preservation of the original synthetic rows.
+
+This rehearsal uses a separately created PostgreSQL 18 CI database and a non-superuser migration role. It does not connect to Neon, copy production records or alter the existing Neon branch. CI acceptance remains pending until the new Docker workflow run completes successfully.

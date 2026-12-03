@@ -723,6 +723,15 @@
 - بعد فحص catalog للقراءة فقط، أعاد فحص الفرع حالته `ready` وأظهر Compute للقراءة/الكتابة بحالة `active`. لم ينشأ فرع بديل.
 - خطة المؤسسة Free؛ لا يمكن تعطيل الأرشفة التلقائية بالكامل على Free. حماية الفروع لمنع الأرشفة متاحة في الخطط المدفوعة وفق وثائق Neon. لم تتم ترقية الخطة أو تغيير حماية الفرع.
 - مشروع `raven23-database` يستخدم PostgreSQL 18 في `aws-us-west-2`. ظهر 10 public tables و9 migration ledger rows؛ أحدثها `2026_11_21_000005_reconcile_guest_account_flag`.
-- مستودع `main` يحتوي 25 ملف migration، حتى `2026_11_29_000021_add_public_sharing_to_user_playlists.php`؛ 16 ملفاً غير مسجل في قاعدة Neon. هذا schema drift blocker ويمنع تشغيل migrations أو ربط الخدمة باعتبارها قاعدة Render المؤكدة.
+- مستودع `main` يحتوي 25 ملف migration. من سجلات Neon التسعة، ثمانية فقط تطابق أسماء ملفات موجودة حالياً، وسجل قديم واحد (`2026_11_18_153036_create_personal_access_tokens_table`) لا يقابله ملف في `main`. توجد 17 migration حالية غير مسجلة. هذا schema drift blocker؛ لا تشغيل migrations أو ربط إنتاج قبل reconciliation.
 - لم نقرأ بيانات المستخدمين أو قيم connection strings/secrets، ولم ننفذ DDL/DML أو migrations. لم يتم التحقق من أن Render يشير إلى هذا المشروع لأن قيمة السر لم تُقرأ.
 - التفاصيل وحدود الفحص وخطوات reconciliation في `reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md`.
+
+
+## 48. تصحيح عدّ migrations وإضافة تمرين Neon legacy على PostgreSQL 18 — 3 ديسمبر 2026
+
+- صحح التدقيق الحسابي لتعارض migrations: 25 ملفاً في `main`، منها 8 مسجلة في Neon، و17 غير مسجلة، مع سجل تاريخي واحد زائد في Neon باسم `2026_11_18_153036_create_personal_access_tokens_table` لا يقابله ملف حالي. المتوقع بعد تطبيق الـ17 مرة واحدة: 26 ledger rows مع الاحتفاظ بالسجل التاريخي.
+- أكد الفحص الوصفي أن Neon يحتوي بالفعل على أعمدة users الحالية الأساسية، وعلى أعمدة Sanctum device metadata والفهارس؛ لا يزيل ذلك الحاجة إلى فحص row-level/backfill والقيود.
+- أضيف `scripts/postgres-neon-legacy-migration-rehearsal.sh` وPostgreSQL 18 service معزول في Docker CI لإنشاء قاعدة مؤقتة تحاكي schema/ledger Neon باستخدام صفوف اصطناعية فقط، وتشغيل الـ17 migration والتحقق من backfills والحفاظ على token/session/cache/job والسجل التاريخي، ثم التأكد من أن تشغيل migrate ثانٍ لا يغير السجل.
+- هذا تمرين CI محايد وليس اتصالاً بقاعدة Neon ولا نسخة من بيانات مستخدمين. قبول الاختبار معلق حتى انتهاء Docker CI على رأس التغيير الجديد. لا production migration أو snapshot أو role أو connection string أو secret أو deploy.
+- لم نتمكن بعد من فحص Render connection metadata لأن MCP لا يملك workspace محدداً. قائمة مساحات العمل أعادت `My Workspace` فقط؛ يلزم تحديد المالك للمساحة قبل استدعاء أدوات Render المقيدة بها.
