@@ -169,3 +169,12 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 | Pint Format Report | [#482](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47021651576) | SUCCESS؛ لا PHP files متغيرة في commit الوثائق، وstrict Pint داخل Docker نجح. |
 
 **قرار الانتقال:** لا توجد حالياً شريحة Backend runtime مستقلة غير محكومة بقرار أو مستودع آخر. لا تُعد Phase12A مكتملة؛ لا يبدأ 12B/12C أو 13B. يظل العمل محصوراً في Backend `main` حتى يفتح المالك D-054 أو يعتمد سياسات Firebase/playlist import ومصدر/وجهة الترحيل. لا production migration أو deployment أو secret change حدث في هذه المراجعة.
+
+
+## Phase12A — نتائج شريحة guest/playlist/bookmark/Firebase owner re-key — 3 ديسمبر 2026
+
+- أعاد المالك فتح نطاق محدود في m5ham3ds/RAVEN23 لملفات نقل القوائم ودمج الضيف وbookmark journals وإعادة ربط الملكية المحلية لـFirebase واختباراتها.
+- App main SHA a5520b2a562c28ea76134a54ddc570cd518322f8: CI #340 — SUCCESS. Flutter: 516 passed؛ Android ABI/offline-download: 25 passed (3 Mihon ABI + 22 Media3/download)، دون فشل أو تخطٍ.
+- APK Release ARM64 بُني ودُقق: 45.64 MiB، ABI arm64-v8a فقط، package com.m5ham3d.raven23، version 4.4.0+12. الملف ضمن artifact 15776194713 في تشغيل CI #340؛ توقيع CI development key، وليس إصدار توزيع نهائي.
+- Backend HEAD 6e9a1082114d29cf92c22d30c762870e3485eab1: Docker #739 وSecurity #485 وAuthentication #361 وPint #483 — SUCCESS.
+- النتيجة قبول جزئي لشريحة التطبيق فقط؛ لا تغلق Phase12A: snapshot/write barrier/delta، conflict resolution، stale-cursor invalidation وFirebase backend exchange policy لا تزال غير مكتملة. 12B/12C و13B تبقى gated. راجع PHASE-12-DATA-MIGRATION-CUTOVER.md وسجل التدقيق المحدث.

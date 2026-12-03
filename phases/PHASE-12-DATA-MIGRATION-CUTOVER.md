@@ -319,3 +319,36 @@ The owner-supplied Render URI was matched by hostname/endpoint to the existing N
 On repository SHA `ac4d262e6652894e96cc6edb13085aabc8131e28`, Docker #738, Security #484, Authentication #360 and Pint #482 all completed successfully. Docker validation passed 32/32 steps; trusted-main release evidence passed 16/16. The Neon-shaped PostgreSQL 18 rehearsal applied 17 pending migrations to synthetic legacy data, preserved the old ledger row and synthetic token/session/cache/queue records, and passed a second idempotent migration run. Synthetic encrypted/full-schema restore and isolated rollback also passed.
 
 This completes the current Backend-owned synthetic schema-rehearsal slice, not Phase12A or a real migration. Phase12A remains IN_PROGRESS due client-local merge/re-key gates (D-054), Firebase identity decisions and the unresolved playlist-import contract. Phase12B remains WAITING_EXTERNAL until an approved source/target and verified encrypted production backup/restore/data comparison exist. Phase12C remains WAITING_OWNER_APPROVAL; no live cutover is authorized. Phase13B remains WAITING_DEPENDENCY. No next executable phase was opened on this pass because every remaining gate requires either the owner's explicit scope/contract decision or a separately authorized production operation.
+
+
+## 15. Client guest/device transfer acceptance slice — 3 December 2026
+
+The owner explicitly reopened a narrow scope in m5ham3ds/RAVEN23 for playlist transfer, guest merge, bookmark journals, legacy Firebase local owner re-key, and their tests. This is a limited exception to the earlier D-054 repository-closure instruction; it does not authorize unrelated application work.
+
+**Application evidence**
+- App main commit: https://github.com/m5ham3ds/RAVEN23/commit/a5520b2a562c28ea76134a54ddc570cd518322f8
+- CI #340: https://github.com/m5ham3ds/RAVEN23/actions/runs/47210162445 — SUCCESS on the exact SHA, zero failed/skipped/cancelled steps.
+- Flutter focused pre-build suite: 516 passed.
+- Android contract suite: 25 passed from JUnit XML (3 Mihon ABI + 22 offline-download/Media3); zero failures, errors, or skipped cases.
+- Release-mode ARM64 APK built and audited: 45.64 MiB (47,859,558 bytes), native ABI arm64-v8a only, 6 native libraries. Package metadata: com.m5ham3d.raven23, versionName 4.4.0, versionCode 12.
+- APK artifact 15776194713 is attached to CI #340. The APK uses the CI development signing key and local build defines; it is a build/test artifact, not a production-signed distribution release or proof of in-place upgrade compatibility.
+
+**Accepted client-owned slice**
+- PlaylistStore.moveInto now copies confirmed playlist rows, items, source/share metadata, and pending operations into the destination store transactionally; operation IDs are deduplicated. It rejects orphan item rows rather than silently dropping them.
+- Guest merge now unions bookmarks.known and bookmarks.deleted journals into the destination namespace; guest journals are cleared only after the complete sync succeeds. Playlist sync success now participates in the guest cleanup decision.
+- Firebase local re-key now covers the four LocalLibrary stores, bookmark journals, playlists/operations, and Wellness owner rows. The coordinator uses a durable owner-rekey marker and retains the source LocalLibrary/bookmark journals until sync succeeds.
+- FirebaseSessionBridge persists the pending owner move before calling the transfer callback; a temporary failure or missing callback leaves the legacy Firebase session and marker available for retry without repeating the Laravel exchange.
+- The workflow focused test inventory now includes bookmark repository and playlist sync coverage.
+
+**Remaining Phase12A acceptance gaps — not accepted by this run**
+- PL-002/PL-003/PL-006/PL-007: prove pending queue/source snapshot retention through durable remote ACK and unchanged-source verification, partial ACK/process-death recovery at each transfer boundary, and writes that occur after the snapshot but before cleanup.
+- PL-005: same stable playlist ID with differing content must stop without deleting either copy and produce a deterministic conflict record. Current source-version/equal-version merge logic has not passed that conflict matrix or an owner-approved resolution policy.
+- BM-003: prove duplicate destination operation/deletion reconciliation cannot erase a newer tombstone or resurrect a stale bookmark across every interleaving.
+- OWN-003/OWN-004: explicitly invalidate legacy owner cursors/checkpoints before a full pull and verify sequential account switches, logout, revocation, retry, and no cross-owner leakage across all stores.
+- SNAP-001/SNAP-002 and DELTA-001/DELTA-002: no global six-store write barrier, aggregate-only versioned manifest validator, durable cross-store change log/high-water delta replay, or stale-source cursor rejection has been accepted yet.
+- The Flutter bridge HTTP exchange tests use synthetic responses. Backend still has no live POST /api/v1/auth/firebase/exchange route or approved Firebase project/UID/revocation policy; therefore this is local owner-rekey acceptance after a simulated successful exchange, not end-to-end Firebase authentication acceptance.
+
+**Boundary**
+- No Backend routes, migrations, Domain/API contracts, provider configuration, production database, Render deployment, or Neon data were changed by this client slice.
+- Phase12A remains IN_PROGRESS. Phase12B remains WAITING_EXTERNAL; Phase12C remains WAITING_OWNER_APPROVAL; Phase13B remains WAITING_DEPENDENCY.
+- This slice does not change the production backup/restore, source/target, owner go/no-go, or cutover requirements.

@@ -1,7 +1,7 @@
 # فهرس ملفات RAVEN23-BACKEND — جرد كامل للشجرة الحالية
 
 **Code/source SHA basis:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; validation tooling and phases have subsequent additions.
-**Exact tree SHA basis:** `ac4d262e6652894e96cc6edb13085aabc8131e28`; recursive Git Trees API returned `truncated=false`.
+**Exact tree SHA basis:** `6e9a1082114d29cf92c22d30c762870e3485eab1`; recursive Git Trees API returned `truncated=false` (290 tracked paths; documentation contents updated without adding/removing paths).
 **تاريخ المزامنة:** 3 ديسمبر 2026
 **الفرع:** `main` فقط
 **الدليل:** Git Trees API recursive؛ `truncated=false`.

@@ -86,3 +86,18 @@ D-050/D-051 يؤجلان اختيار المزودين حتى انتهاء كل 
 ## 8. الخطوة التالية المسموح بها
 
 لا يوجد حالياً تغيير Backend runtime آمن يمكن تنفيذه لإغلاق العوائق أعلاه دون واحد من التالي: قرار مالك لسياسة Firebase/import، إعادة فتح مستودع التطبيق صراحةً لمعالجة اختبارات العميل، أو فتح قرارات الخدمات والمصدر/الوجهة والموافقات الخاصة بـ12B/12C/13B. استمر في Backend `main` فقط؛ لا تلمس مستودع التطبيق ولا تنشئ أي فرع.
+
+
+## 9. Owner-reopened application slice and CI acceptance — 3 December 2026
+
+The owner subsequently gave explicit, narrow authorization to inspect and modify only the application code responsible for guest merge, playlist transfer, bookmark journals, Firebase local owner re-key, and the directly associated tests. This reopens D-054 only for that defined scope; all unrelated application work remains outside scope.
+
+- App main at a5520b2a562c28ea76134a54ddc570cd518322f8; exact-SHA Android CI #340 completed SUCCESS with zero failed, skipped, or cancelled steps.
+- Flutter focused suite: 516 passed. Android contract tests: 25 passed (3 Mihon ABI + 22 offline download/Media3); zero failures/errors/skips.
+- Release-mode ARM64 APK built and audited: 45.64 MiB, native ABI arm64-v8a only, package com.m5ham3d.raven23, version 4.4.0+12. CI development signing key was used; this is not a production distribution signature or an in-place upgrade test.
+- Accepted synthetic client slice: confirmed guest playlist rows/items/source/share metadata and pending operations copy into the destination; bookmark known/deletion journals merge; local Firebase owner re-key covers the LocalLibrary stores, playlists, journals, and Wellness records; a durable marker enables callback retry after temporary failure.
+- Backend main remains unchanged at 6e9a1082114d29cf92c22d30c762870e3485eab1; Docker #739, Security #485, Authentication #361, Pint #483 all SUCCESS.
+
+**Still open:** the source/remote-ACK/unchanged-snapshot and post-snapshot-write matrix; same-ID/different-content conflict records; partial-ACK/process-kill recovery; stale cursor/checkpoint invalidation; account-switch/revocation owner isolation; global write barrier and aggregate-only snapshot manifest; durable high-water delta replay. The Firebase exchange itself is not end-to-end: Backend still lacks the approved exchange route and the owner has not selected the Firebase project/UID/revocation policy. These are not claimed PASS.
+
+**Phase disposition:** Phase12A remains IN_PROGRESS; 12B WAITING_EXTERNAL; 12C WAITING_OWNER_APPROVAL; 13B WAITING_DEPENDENCY. No live source/target migration, production backup/restore, deployment, provider mutation, or cutover occurred. The full criteria remain in PHASE-12A-DEVICE-MERGE-AND-SNAPSHOT-ACCEPTANCE.md.
