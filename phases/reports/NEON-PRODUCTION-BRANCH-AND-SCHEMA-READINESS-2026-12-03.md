@@ -149,3 +149,15 @@ Therefore the owner-supplied Render connection URI identifies the same Neon proj
 The credential was exposed in conversation and must be rotated in Neon, with the corresponding Render secret updated through a secure channel. No password, connection URI, or other credential is recorded here. Auto-deploy remains disabled on the Render service, and no deploy or environment change was performed.
 
 The next production gate remains unchanged: verified encrypted backup, isolated restore and data/schema comparison, explicit migration plan, and owner approval before any real migration. The CI rehearsal does not authorize production migration.
+
+
+## 10. Exact-main documentation review and execution boundary — 3 December 2026
+
+The follow-up documentation state was validated on exact repository SHA `ac4d262e6652894e96cc6edb13085aabc8131e28`:
+
+- Docker #738 SUCCESS: validation job 32/32 and trusted-main release-evidence job 16/16.
+- Security #484 SUCCESS (12/12); Authentication #360 SUCCESS (12/12); Pint #482 SUCCESS. Pint's changed-PHP steps were skipped because this documentation-only commit had no PHP changes; strict Pint also passed inside Docker #738.
+- GitHub branch inventory returned `main` only; no open pull requests were found. Branch protection remains intentionally deferred by owner decision.
+- The recursive tracked tree contained 290 blobs, 55 directories, 101 paths under `phases/` including 60 reports, 25 migrations, 6 workflows and 47 PHP test files; the API returned `truncated=false`.
+
+**No phase transition was made:** the accepted PostgreSQL 18 rehearsal closes that Backend-owned synthetic sub-slice only. Phase12A still needs app-local device/guest merge and owner re-key acceptance (currently prohibited by D-054), owner decisions for Firebase identity behavior and playlist import, while Phase12B/12C need a verified real encrypted backup/restore, source/target comparison and explicit operational approvals. Phase13A is already a reviewed design baseline; Phase13B remains dependent on Phase12 and post-plan service decisions. No further Backend runtime slice is currently independently actionable without crossing those gates.

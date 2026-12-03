@@ -1,8 +1,8 @@
 # جرد GitHub Actions وعمليات النشر
 
-**Latest fully CI-verified code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; Docker #716, Security #462, Authentication #338, Pint #460 — all SUCCESS on the exact same SHA.
-**Latest tested source tree:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; includes owner-controlled public playlist sharing, public shared-list read, migration 000021, 41-route API manifest and related SQLite/PostgreSQL tests.
-**تاريخ المزامنة:** 29 نوفمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها  
+**Latest fully CI-verified repository SHA:** `ac4d262e6652894e96cc6edb13085aabc8131e28`; Docker #738, Security #484, Authentication #360, Pint #482 — all SUCCESS on the exact same SHA.
+**Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; includes public playlist sharing, public shared-list read, migration 000021, 41-route API manifest and related SQLite/PostgreSQL tests. The latest Neon-shaped PostgreSQL 18 rehearsal script is validation tooling, not application behavior.
+**تاريخ المزامنة:** 3 ديسمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها  
 **الحالة:** ست workflows CI/manual read-only؛ أضيف OpenTofu provider-neutral validation في Phase11C ولا توجد قناة cloud deploy أو provider deployment.
 
 ## 1. ملفات workflows الحالية (بعد مراجعة شجرة main)
@@ -456,3 +456,15 @@ No registry push, provider deployment, production DB, production secret, real st
 - Trusted-main signing verified the tested and rollback image inputs, provenance, SBOMs, and signed immutable release manifest.
 - Artifacts: release bundle [15319713925](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306/artifacts/15319713925); synthetic restore [15320292399](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306/artifacts/15320292399); release inputs [15320198596](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306/artifacts/15320198596); Security reports [15320755272](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274307/artifacts/15320755272).
 - CI data is disposable and synthetic only; no production DB, real object store, provider deployment, registry push, or cutover was exercised. IaC #31 remains the latest applicable provider-neutral validation because no IaC files changed.
+
+
+## Latest exact-main CI verification — 3 December 2026 — `ac4d262e6652894e96cc6edb13085aabc8131e28`
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Docker Validation | [#738](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47021651781) | SUCCESS — validation job 32/32; trusted signing job 16/16. |
+| Security Scans | [#484](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47021651534) | SUCCESS — 12/12. |
+| Authentication Regression | [#360](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47021651802) | SUCCESS — 12/12. |
+| Pint Format Report | [#482](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47021651576) | SUCCESS — PHP formatter steps skipped because no PHP files changed; Docker strict Pint step passed. |
+
+Docker #738 accepted the disposable PostgreSQL 18 Neon-shaped legacy migration rehearsal, encrypted PostgreSQL backup/restore, full-schema restore, one-off migration-role rehearsal, non-root runtime smoke, isolated rollback, and signed main release evidence. No production database, live provider deployment, registry push, or cutover was used.

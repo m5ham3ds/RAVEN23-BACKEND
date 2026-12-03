@@ -1,16 +1,17 @@
 # فهرس ملفات RAVEN23-BACKEND — جرد كامل للشجرة الحالية
 
-**Code/source SHA basis:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; تم إضافة تقرير هذه المزامنة إلى قائمة الملفات في التزام الوثائق الحالي.
-**تاريخ المزامنة:** 29 نوفمبر 2026
+**Code/source SHA basis:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; validation tooling and phases have subsequent additions.
+**Exact tree SHA basis:** `ac4d262e6652894e96cc6edb13085aabc8131e28`; recursive Git Trees API returned `truncated=false`.
+**تاريخ المزامنة:** 3 ديسمبر 2026
 **الفرع:** `main` فقط
 **الدليل:** Git Trees API recursive؛ `truncated=false`.
 
 ## ملخص الجرد
 
-- الملفات المتتبعة (blobs): **283** (282 في source/contract SHA `00f809b` + تقرير مزامنة جديد).
+- الملفات المتتبعة (blobs): **290**.
 - مسارات المجلدات المميزة (كل مستويات الشجرة): **55**.
 - مجموعات المسارات على مستوى الجذر: **15** (بما فيها مجموعة ملفات الجذر).
-- مجلد phases: **95 ملفًا**، منها **56 تقريرًا**.
+- مجلد phases: **101 ملفًا**، منها **60 تقريرًا**.
 - GitHub Actions: **6 workflows**.
 - Database migrations: **25**.
 - PHP test files: **47** (26 Feature، 15 Integration، و5 Fixtures وTestCase).
@@ -173,7 +174,7 @@
 - `infra/opentofu/tests/test-guardrail-provider-neutral.sh`
 - `infra/opentofu/variables.tf`
 
-### phases (95)
+### phases (101)
 
 - `phases/API_CONTRACT_INVENTORY.md`
 - `phases/BACKEND_FILE_CATALOG.md`
@@ -206,6 +207,8 @@
 - `phases/PHASE-12A-PRIVATE-MEDIA-OBJECT-MIGRATION-AND-INTEGRITY.md`
 - `phases/PHASE-13-OPS-RUNBOOKS.md`
 - `phases/PHASE-13-PRODUCTION-OPERATIONS-RESILIENCE.md`
+- `phases/PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md`
+- `phases/PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`
 - `phases/PUSH-PROVIDER-SELECTION-DEFERRED.md`
 - `phases/README.md`
 - `phases/SECURITY-OPERATIONS-POLICY.md`
@@ -269,6 +272,10 @@
 - `phases/reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md`
 - `phases/reports/PHASES-SOURCE-RECONCILIATION-AND-GLOBAL-PROVIDER-DEFERRAL-2026-11-27.md`
 - `phases/reports/PHASE_REPORT_TEMPLATE.md`
+- `phases/reports/PHASE-12-13-BACKEND-ONLY-SCOPE-AUDIT-2026-11-30.md`
+- `phases/reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md`
+- `phases/reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md`
+- `phases/reports/PROVIDER-STACK-REVIEW-RENDER-NEON-R2-2026-12-02.md`
 - `phases/reports/POST-PLAN-MANUAL-BRANCH-PROTECTION-SETUP.md`
 
 ### public (1)
@@ -281,8 +288,9 @@
 - `routes/console.php`
 - `routes/web.php`
 
-### scripts (4)
+### scripts (5)
 
+- `scripts/postgres-neon-legacy-migration-rehearsal.sh`
 - `scripts/postgres-backup-restore-rehearsal.sh`
 - `scripts/postgres-full-schema-restore-rehearsal.sh`
 - `scripts/rollback-rehearsal.sh`

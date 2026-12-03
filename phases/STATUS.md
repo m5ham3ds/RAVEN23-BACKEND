@@ -2,9 +2,10 @@
 
 **آخر تحديث:** 3 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**آخر مجموعة CI مكتملة قبل مزامنة وثائق D-056/D-057 وNeon:** على baseline `bd0592a53ac134e8ce9d490976377de1a5c36a04` — Docker #732 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314342)), Security #478 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314366)), Authentication #354 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314355)), and Pint #476 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314335)) all SUCCESS. The subsequent provider-portability and Neon audit commits are documentation-only; their own CI runs are tracked separately below.
-**Latest code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — owner-controlled public/private playlist sharing, stable share codes, public shared-list read route, migration `000021`, playlist revision/change-stream integration, API manifest and contract tests.
-**نطاق CI:** `main` فقط؛ branch listing يعيد main وحده. Phase10B protection/required checks مؤجلة بقرار المالك إلى ما بعد خطة Backend.
+**Latest fully CI-verified repository SHA:** `ac4d262e6652894e96cc6edb13085aabc8131e28` — Docker #738, Security #484, Authentication #360, Pint #482 all SUCCESS on the exact same SHA.
+**Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later changes through `ac4d262` add migration-rehearsal tooling and phase documentation, not app/API behavior.
+**Verified release evidence:** Docker #738 completed validation 32/32 and trusted-main signing 16/16, including tested image/rollback inputs, signed SLSA provenance, SBOM attestations, signed immutable release manifest and upload.
+**نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 
 ## 1. ملخص المراحل
@@ -23,7 +24,7 @@
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
-| 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — Backend-owned neutral slices accepted: private-media synthetic migration/integrity and public/private playlist sharing are implemented and CI-verified. Phase12A overall remains open: device/guest merge and cross-store owner re-key require app-local SQLite/SharedPreferences acceptance (blocked by owner instruction D-054 not to access RAVEN23 app repository); Firebase exchange is design-only pending identity decisions; playlist import contract remains unresolved. | 12B real source/target migration and 12C cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL under D-050/D-051. No real inventory, provider selection, production DB/secrets, cutover, or deployment. |
+| 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — شرائح Backend المحايدة المقبولة تشمل private-media integrity، ومشاركة القوائم، وتمرين PostgreSQL 18 لشكل Neon القديم: تطبيق 17 migration على بيانات اصطناعية مع الاحتفاظ بالسجل التاريخي وإثبات idempotency؛ CI #737/#738 ناجح. تم تأكيد هوية Render endpoint مع مشروع Neon على مستوى metadata فقط. Phase12A الكلية مفتوحة بسبب device/guest merge وcross-store owner re-key المحظورين حالياً بموجب D-054، وسياسات Firebase غير المحسومة، وعقد playlist import غير المعتمد. | 12B real source/target migration و12C cutover/hypercare تبقيان WAITING_EXTERNAL/OWNER_APPROVAL. تتطلبان backup إنتاجياً مشفراً ومجرب الاستعادة ومقارنة بيانات وموافقة مباشرة؛ لا live migration أو deploy أو cutover. |
 | 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
 
 ## 2. Phase06 — التنفيذ والاختبارات
@@ -747,3 +748,13 @@
 - اسم الدور الوارد هو `neondb_owner`; يجب ألا يكون دور تشغيل API طويل العمر. يلزم فصل `DB_URL` لدور تطبيق محدود الصلاحيات عن `DB_MIGRATION_URL` لدور migration مخصص. تم التنبيه إلى تدوير كلمة المرور المكشوفة وتحديث Render secret دون نشر القيمة في Git.
 - خدمة Render `RAVEN23-BACKEND` موجودة في `My Workspace`، مرتبطة بالمستودع والفرع `main`. Auto-Deploy متوقف؛ لم يحدث deploy أو تغيير إعدادات أو متغيرات.
 - لا إغلاق لـPhase12A ولا فتح migration حقيقي: ما تزال اختبارات client-local device/guest merge وbookmark journals وowner re-key/Firebase exchange خارج backend scope. 17 migrations غير مسجلة في Neon ما زالت تتطلب نسخة احتياطية مشفرة ومجربة واستعادة معزولة ومقارنة بيانات وموافقة صريحة قبل التنفيذ.
+
+
+## 50. مراجعة CI النهائية وتحديد بوابة الانتقال التالية — 3 ديسمبر 2026
+
+- تم التحقق من رأس `main` على `ac4d262e6652894e96cc6edb13085aabc8131e28`؛ branch listing يعيد `main` فقط، وGitHub PR listing لا يعيد PRs مفتوحة.
+- Docker #738: job التحقق الأساسي SUCCESS، 32/32 خطوة؛ trusted-main release evidence SUCCESS، 16/16 خطوة. تمرين PostgreSQL 18 Neon-shaped، encrypted backup/restore، full-schema restore، restricted-role checks، isolated rollback، build provenance/SBOM والـmanifest الموقّع كلها PASS.
+- Security #484: 12/12 SUCCESS؛ Authentication #360: 12/12 SUCCESS؛ Pint #482: SUCCESS (تخطي formatter steps الخاصة بالـPHP عند عدم وجود PHP files متغيرة؛ Docker strict Pint يبقى ضمن #738).
+- الشجرة على SHA المراجع: 290 tracked blobs، 55 مجلداً، و101 ملفاً تحت phases منها 60 تقريراً، و25 migration، و6 workflows، و47 PHP test files؛ recursive tree أعاد `truncated=false`.
+- لا توجد مرحلة Backend runtime جديدة يمكن فتحها بأمان اعتماداً على CI وحده: 12A تنتظر اعتماد client-local device/guest merge وowner re-key المحظور بموجب D-054، وقرارات Firebase وplaylist import. 12B/12C تنتظر source/target backup/restore والموافقة؛ 13A تصميم مكتمل و13B تنتظر Phase12 وقرارات الخدمات.
+- الإجراء التالي المسموح هو استئناف العمل فور فتح المالك للعائق المعني أو اعتماد سياسات الهوية/الاستيراد/المصدر والوجهة. لا ينشأ فرع جديد، ولا يتم الوصول إلى مستودع التطبيق، ولا يتم تشغيل migration حقيقي أو تغيير secrets/deploy خلال هذا التحقق.
