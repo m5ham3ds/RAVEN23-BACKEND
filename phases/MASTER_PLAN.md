@@ -2,7 +2,7 @@
 
 ## 1. الهدف العام
 
-تحويل المستودع الحالي إلى Backend متكامل وآمن وقابل للاختبار والنقل بين AWS وأي مزود متوافق، مع الحفاظ على وظائف الحسابات والمصادقة التي ثبت وجودها، وإضافة خدمات بيانات المستخدم التي يحتاجها تطبيق RAVEN23.
+تحويل المستودع الحالي إلى Backend متكامل وآمن وقابل للاختبار والنقل بين مزودي الخدمات، بحيث يمكن استبدال الاستضافة أو قاعدة البيانات أو التخزين أو أي تكامل خارجي منفرداً أو استبدالها جميعاً دون إعادة كتابة منطق المجال أو تغيير عقود API بسبب المزود. يحافظ المشروع على وظائف الحسابات والمصادقة ويضيف خدمات بيانات المستخدم التي يحتاجها تطبيق RAVEN23.
 
 GitHub هو مصدر الكود والمخططات والاختبارات وتعريفات النشر. أما خادم الاستضافة وقاعدة البيانات والتخزين فهي خدمات تشغيل قابلة للاستبدال، ولا يجوز أن يصبح منطق التطبيق مرتبطًا بمزود واحد.
 
@@ -35,25 +35,26 @@ GitHub هو مصدر الكود والمخططات والاختبارات وتع
 | 08 | التخزين والإشعارات والمهام — IN_PROGRESS (الأساس المحايد للمزود و08A–08K منفذ ومختبر؛ S3/mail/Push الحقيقي وسياسات retention/cost مؤجلة إلى ما بعد تطوير Backend) | 02–05؛ موافقات المزود والتكلفة والتسليم الحقيقي لاحقًا؛ تظل Push معطلة افتراضيًا |
 | 09 | الاشتراكات والصلاحيات — IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI؛ اعتماد الخطط والأسعار والشروط ومزود الدفع مؤجل إلى ما بعد تطوير Backend) | 03–05؛ لا مشتريات أو أسعار أو PaymentProvider قبل قرار المالك في مرحلة الاختيارات النهائية |
 | 10 | الجودة والاختبارات والإصدارات — IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER إلى ما بعد اكتمال خطة تطوير Backend) | 01–09 تدريجيًا؛ تستمر بوابات CI الآن، وتنفذ حماية main قبل 11B2 والنشر |
-| 11 | البنية التحتية المحمولة والنشر — IN_PROGRESS ضمن AWS-first وفق D-055؛ 11A/11B1 و11C neutral guardrails مثبتة؛ Stage0 PASS، Stage1 portability audit PASS، Stage2 portable adapter harness PASS على CI. التالي Stage3 eligibility/region/IAM-OIDC preflight بقيادة المالك. | لا AWS resources/credentials/apply حالياً؛ Stage4 plan-only بعد preflight، وStage5 يتطلب Phase10B وموافقة موارد منفصلة. 11B2 و11D–11F وproduction cutover تبقى gated؛ لا إعلان COMPLETE قبل acceptance وprovider-exit. |
+| 11 | البنية التحتية المحمولة والنشر — IN_PROGRESS / PAUSED عند التكامل الخارجي. D-056 يحدد Render + Neon + Cloudflare R2 مرشحاً اقتصادياً للتقييم، لا حزمة إلزامية؛ D-057 يفرض استقلال كل طبقة وقابلية تغيير أي مزود منفرداً أو الجميع. Stage1/2 portable evidence تبقى أساساً محايداً؛ AWS-first Stage3 وما بعدها متوقفة كمسار نشط. | لا موارد أو أسرار أو ترقية أو Deploy حالياً. أي adapter حقيقي أو Staging أو cutover يحتاج اختباراً وموافقة منفصلة، مع بقاء Phase10B و11B2 وبوابات 11D–11F. لا إعلان COMPLETE قبل إثبات الخروج إلى بديل. |
 | 12 | نقل البيانات والتحويل الإنتاجي — IN_PROGRESS. Backend-owned neutral slices (private-media synthetic migration/integrity and public/private playlist sharing) are accepted on CI evidence. Phase12A overall remains open: local guest/device merge and cross-store re-key are app-owned and inaccessible under D-054; Firebase exchange awaits identity decisions; playlist import contract is unapproved. | 12B real source/target rehearsal and 12C production cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL. No production inventory, provider selection, DB/secrets, cutover, or deployment. |
 | 13 | تشغيل الإنتاج والتعافي وإدارة التكلفة — IN_PROGRESS. 13A provider-neutral design baseline reviewed; 13B WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget approval, real monitoring/alerts/backups/restore, and measured RPO/RTO. No live operational integrations are configured. |
 
 يمكن تطوير نطاقات Backend الوظيفية والاختبارات بالتوازي بعد تثبيت عقود البيانات المشتركة، ولا يوقفها تأجيل إعدادات Branch protection في 10B؛ ينفذ مالك المستودع هذه الإعدادات يدوياً بعد اكتمال خطة التطوير وقبل Phase11B2/النشر. لا يجوز تجاوز اعتماديات التكامل الخارجي أو اختيار مزود أو أسعار أو شروط اشتراك دون موافقة.
 
-## 3.1 D-050/D-051 وD-055 — تأجيل الخدمات مع استثناء AWS التجريبي المحدود
+## 3.1 D-050/D-051 وD-055/D-056/D-057 — فصل التقييم عن الارتباط بالمزود
 
-يظل D-050/D-051 هو القرار العام لجميع الخدمات الخارجية ومزودي الإنتاج. ويضيف D-055 استثناءً ضيقاً ومحدداً: AWS Free Plan هو أول هدف مؤقت لتحضير واختبار البنية وStaging، وليس اختيار إنتاج نهائياً. لا يمتد الاستثناء إلى mail أو Push أو payment أو DNS أو monitoring أو region/SKU/resources النهائية.
+تظل قاعدة D-050/D-051 نافذة للخدمات الخارجية غير المعتمدة، بينما يتيح D-056 تقييم Render + Neon + Cloudflare R2 كمرشح اقتصادي حالي للباك إند. هذا التقييم لا يحول الخدمات الثلاث إلى منصة مغلقة أو إلزامية.
 
-- يستمر التطوير المحايد للـLaravel/API/schema/contracts/CI.
-- يفتح D-055 Stage1 coupling audit وStage2 portable adapter harness، ثم Stage3 AWS eligibility preflight بقيادة المالك.
-- Stage4 يقتصر على AWS-specific modules وOpenTofu plan/validation دون apply وبعد نجاح Stage3.
-- Stage5 يتطلب Phase10B وموافقة مستقلة تحدد الموارد والمنطقة وحد الرصيد والمدة وخطة الإيقاف؛ بيانات اصطناعية فقط.
-- لا account creation نيابة عن المالك، ولا بيانات دفع/OTP/أسرار، ولا Paid Plan أو Advanced Features، ولا production data أو DNS/cutover.
-- Oracle مستبعد وRender legacy-only؛ الخدمة القديمة لا توقف قبل نجاح البديل وموافقة cutover.
-- D-054 وmain-only وPhase12/13 gates باقية دون تغيير.
+**D-057 هو القيد المعماري الأعلى:** يجب أن يكون كل مكوّن خارجي قابلاً للاستبدال منفرداً أو استبدال جميع المكونات معاً. يظل OCI/Docker هو عقد التشغيل، وPostgreSQL هو عقد قاعدة البيانات، و`PrivateObjectStorage` هو عقد تخزين الملفات، وLaravel contracts هي حدود queue/cache/session/mail/Push. تبقى تفاصيل كل مزود في adapter أو configuration أو IaC منفصل.
 
-الخطة التنفيذية ومعايير كل Stage: PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md.
+- يمكن تغيير Render وحده مع الإبقاء على قاعدة البيانات والتخزين.
+- يمكن تغيير Neon وحده مع الإبقاء على API host وobject storage، باستخدام backup/restore PostgreSQL واختبارات ledger/schema/sequence.
+- يمكن تغيير R2 وحده مع الإبقاء على API host وPostgreSQL، باستخدام object inventory/checksum/private-access acceptance.
+- يمكن تغيير كل الخدمات معاً عبر workstreams مستقلة، snapshots/deltas، قبول مستقل لكل طبقة، وخطة rollback.
+- لا يُسمح بتسريب vendor SDK أو resource ID أو vendor-specific data type إلى Domain أو public API.
+- لا يجيز D-056/D-057 إنشاء موارد أو buckets أو credentials/secrets أو upgrade أو تغيير بيئة الإنتاج أو Deploy أو نقل بيانات حقيقية أو cutover؛ كل عملية تتطلب موافقة منفصلة.
+
+الخطة المرجعية لمعايير قابلية النقل والاستبدال: `PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`. أما خطة AWS تحت D-055 فمحفوظة تاريخياً، وStage3–Stage9 متوقفة حالياً إلى أن يعاد فتح نطاقها صراحة. D-054 وmain-only مستمران دون تغيير.
 
 ## 4. خريطة الاعتماديات
 
@@ -443,6 +444,10 @@ The Backend-only audit is recorded in `phases/reports/PHASE-12-13-BACKEND-ONLY-S
 - This boundary does not change provider selection timing. No provider is selected before the unified post-plan review.
 
 
-## D-055 — AWS Free Plan كأول هدف اختبار مؤقت — 1 ديسمبر 2026
+## D-055 — سجل خطة AWS Free Plan السابقة — 1 ديسمبر 2026
 
-يُعتمد PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md مرجعاً تنفيذياً. Stage0 وStage1 وStage2 مكتملة ومثبتة على CI؛ تقرير Stage1 في phases/reports/PROVIDER-INDEPENDENCE-STAGE1-AUDIT-2026-12-01.md. التالي Stage3 فحص أهلية حساب AWS والمنطقة والخدمات وIAM/OIDC بقيادة المالك، دون إنشاء موارد. لا Stage4 قبل نجاح preflight، ولا Stage5 قبل Phase10B وموافقة منفصلة. لا يغير D-054 أو شروط Phase12/13.
+تم تنفيذ Stage0 وStage1 وStage2 من خطة `PROVIDER-INDEPENDENT-AWS-FREE-TRIAL-EXECUTION-PLAN.md`، وتبقى أدلتها محفوظة وقابلة لإعادة الاستخدام ضمن اختبارات portability المحايدة. لكن D-056 حدّد Render + Neon + Cloudflare R2 كمرشح معماري حالي، وأوقف AWS-first Stage3–Stage9 كمسار نشط. لا تبدأ AWS preflight أو modules أو resources أو staging إلا بعد إعادة تحديد النطاق وموافقة منفصلة. لا يغير ذلك D-054 أو شروط Phase12/13.
+
+## D-056/D-057 — التوجيه الحالي
+
+Render + Neon + R2 مرشح اقتصادي للتقييم لا ارتباط دائم. يجب أن يكون كل مزود قابلاً للاستبدال منفرداً أو مع بقية المزودين دون تعديل Domain/API. راجع `DECISIONS.md` و`PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.

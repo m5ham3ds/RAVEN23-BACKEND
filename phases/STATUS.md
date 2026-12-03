@@ -1,9 +1,9 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 1 ديسمبر 2026
+**آخر تحديث:** 3 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — Docker #716 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274306), validation 31/31 + trusted-main signing 17/17)، Security #462 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274307), 12/12)، Authentication #338 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274364), 22 SQLite tests/187 assertions + 4 PostgreSQL/99)، Pint #460 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46286274355), SUCCESS). Docker: SQLite Feature 181/2,017؛ PostgreSQL Integration 34/605 مع تخطي اختباري S3 في هذا invocation؛ S3Mock منفصل 2/15؛ encrypted/full-schema restore، isolated rollback، provenance/SBOM signing passed.
-**Latest code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — owner-controlled public/private playlist sharing, stable share codes, public shared-list read route, migration `000021`, playlist revision/change-stream integration, API manifest and contract tests. Documentation synchronization is recorded separately; no provider or production integration was added.
+**Latest main HEAD (documentation synchronization):** `bd0592a53ac134e8ce9d490976377de1a5c36a04` — Docker #732 ([run](https://github.com/github/actions/runs/46933314342)), Security #478 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314366)), Authentication #354 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314355)), and Pint #476 ([run](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/46933314335)) all SUCCESS. These runs passed before this documentation-only synchronization; the source code and runtime are unchanged by the present work.
+**Latest code/contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — owner-controlled public/private playlist sharing, stable share codes, public shared-list read route, migration `000021`, playlist revision/change-stream integration, API manifest and contract tests.
 **نطاق CI:** `main` فقط؛ branch listing يعيد main وحده. Phase10B protection/required checks مؤجلة بقرار المالك إلى ما بعد خطة Backend.
 
 
@@ -22,7 +22,7 @@
 | 08 — التخزين والإشعارات والمهام | IN_PROGRESS | الأساس المحايد للمزود و08A–08K منفذ ومختبر؛ real S3/mail/Push وretention/cost مؤجلة إلى ما بعد التطوير؛ الإرسال معطل افتراضيًا. |
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
-| 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS — 11A/11B1 و11C neutral guardrails مثبتة؛ D-055 اعتمد AWS Free Plan كأول هدف اختبار/Staging مؤقت مع استقلال كامل. Stage0 PASS؛ Stage1 portability coupling audit PASS؛ Stage2 portable adapter test harness PASS على CI. التالي Stage3 AWS eligibility/region/IAM-OIDC preflight بقيادة المالك. | لا AWS resources/credentials/apply حالياً؛ Stage4 plan-only بعد preflight، وStage5 يتطلب Phase10B وموافقة موارد منفصلة. 11B2 و11D–11F وproduction cutover تبقى gated؛ لا تُعلن Phase11 COMPLETE. |
+| 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
 | 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — Backend-owned neutral slices accepted: private-media synthetic migration/integrity and public/private playlist sharing are implemented and CI-verified. Phase12A overall remains open: device/guest merge and cross-store owner re-key require app-local SQLite/SharedPreferences acceptance (blocked by owner instruction D-054 not to access RAVEN23 app repository); Firebase exchange is design-only pending identity decisions; playlist import contract remains unresolved. | 12B real source/target migration and 12C cutover/hypercare remain WAITING_EXTERNAL/OWNER_APPROVAL under D-050/D-051. No real inventory, provider selection, production DB/secrets, cutover, or deployment. |
 | 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
 
@@ -707,3 +707,22 @@
 - جميع بوابات SHA `f836452` ناجحة: Docker #723 (31/31 + 17/17 evidence/signing)، Authentication #345، Security #469، Pint #467.
 - التالي Stage3: المالك يتحقق بنفسه من أهلية حساب AWS Free Plan والمنطقة والخدمات وIAM/OIDC. لا موارد في هذه المرحلة ولا معلومات دفع/OTP/أسرار في المحادثة.
 - لم يتم إنشاء AWS account أو موارد، ولم يتم تشغيل `tofu apply` أو نشر/تغيير DNS. Render القديم ما زال عاملاً مع Auto-Deploy متوقف. D-054 نافذ، وmain هو الفرع الوحيد.
+
+
+## 46. D-056/D-057 — توحيد المرشح الاقتصادي وقاعدة الاستبدال المستقل — 3 ديسمبر 2026
+
+- D-056 هو اتجاه التقييم الحالي: Render لتشغيل API، Neon لـPostgreSQL، وCloudflare R2 لتخزين الكائنات الخاصة. لا يعني اعتمادها كوحدة مترابطة.
+- أضاف D-057 شرطاً معمارياً دائماً: يمكن استبدال أي خدمة خارجية منفردة أو استبدال جميع المزودين دون إعادة كتابة منطق Domain أو تغيير عقود API بسبب هوية المزود.
+- تم إنشاء `PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md` لتوثيق حدود الخدمات وعقودها ومعايير portability/exit والاختبارات المطلوبة.
+- Stage1/Stage2 السابقة تحفظ كأدلة portability محايدة؛ AWS-first Stage3–Stage9 ليست المسار النشط بعد D-056 ولا تنشئ أي حق في AWS provisioning.
+- لا provisioning أو secrets أو paid upgrade أو deployment أو real data migration أو cutover. D-054 وmain-only باقيان نافذين.
+
+## 47. Neon — إتاحة فرع production ومراجعة مخطط القراءة فقط — 3 ديسمبر 2026
+
+- كان فرع Neon الافتراضي `production` بحالة `archived`. وثائق Neon تذكر أن الأرشفة تلقائية بعد عمر الفرع وعدم الوصول إليه، وأن أول وصول/استعلام يعيد إلغاء الأرشفة تلقائياً.
+- بعد فحص catalog للقراءة فقط، أعاد فحص الفرع حالته `ready` وأظهر Compute للقراءة/الكتابة بحالة `active`. لم ينشأ فرع بديل.
+- خطة المؤسسة Free؛ لا يمكن تعطيل الأرشفة التلقائية بالكامل على Free. حماية الفروع لمنع الأرشفة متاحة في الخطط المدفوعة وفق وثائق Neon. لم تتم ترقية الخطة أو تغيير حماية الفرع.
+- مشروع `raven23-database` يستخدم PostgreSQL 18 في `aws-us-west-2`. ظهر 10 public tables و9 migration ledger rows؛ أحدثها `2026_11_21_000005_reconcile_guest_account_flag`.
+- مستودع `main` يحتوي 25 ملف migration، حتى `2026_11_29_000021_add_public_sharing_to_user_playlists.php`؛ 16 ملفاً غير مسجل في قاعدة Neon. هذا schema drift blocker ويمنع تشغيل migrations أو ربط الخدمة باعتبارها قاعدة Render المؤكدة.
+- لم نقرأ بيانات المستخدمين أو قيم connection strings/secrets، ولم ننفذ DDL/DML أو migrations. لم يتم التحقق من أن Render يشير إلى هذا المشروع لأن قيمة السر لم تُقرأ.
+- التفاصيل وحدود الفحص وخطوات reconciliation في `reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md`.

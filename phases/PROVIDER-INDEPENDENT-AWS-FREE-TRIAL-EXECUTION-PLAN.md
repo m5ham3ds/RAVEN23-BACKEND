@@ -2,8 +2,8 @@
 
 **التاريخ:** 1 ديسمبر 2026  
 **المستودع:** m5ham3ds/RAVEN23-BACKEND فقط — **الفرع:** main فقط  
-**الحالة:** معتمدة من المالك؛ التنفيذ مرحلي ومقيد بالبوابات.  
-**القرار:** D-055. المرجع: Phase11 وعقود infra/opentofu/contracts وPhase12 وPhase13.
+**الحالة الحالية (3 ديسمبر 2026):** سجل تاريخي لخطة D-055. D-056/D-057 حددا Render + Neon + Cloudflare R2 مرشحاً اقتصادياً حالياً مع إلزام الاستبدال المستقل؛ لذلك AWS-first Stage3–Stage9 متوقفة وليست الخطوة التالية النشطة. أدلة Stage0–Stage2 المحايدة تبقى قابلة لإعادة الاستخدام. لا تبدأ أي خطوة AWS لاحقة دون إعادة تحديد النطاق وموافقة منفصلة.  
+**القرار الأصلي:** D-055. المرجع: Phase11 وعقود infra/opentofu/contracts وPhase12 وPhase13.
 
 ## 1. القرار والنتيجة المطلوبة
 
@@ -79,9 +79,8 @@
 
 **الخروج:** contract harness موجود ومثبت على CI؛ Stage2 مكتملة دون AWS credentials أو موارد.
 
-### Stage 3 — AWS account eligibility preflight (لا موارد)
-المالك ينشئ حسابه بنفسه. تحقق من أهلية العميل الجديد والرصيد وتاريخ الانتهاء والمنطقة المعينة والخدمات الفعلية والقيود وOIDC/IAM وleast privilege والتكلفة المحتملة (IPv4/NAT/LB/storage/backup/egress/logging).  
-**الخروج:** تقرير eligibility/region/services/OIDC/credits/expiry/zero-paid guardrails. تعذر شرط أساسي = BLOCKED ولا provisioning.
+### Stage 3 — AWS account eligibility preflight (موقوفة بعد D-056)
+هذه المرحلة كانت الخطوة التالية في خطة D-055 الأصلية. D-056 أعاد تحديد المرشح الاقتصادي الحالي إلى Render + Neon + Cloudflare R2، لذلك لا تنفذ AWS eligibility preflight حالياً. يمكن إعادة فتحها فقط بتوجيه مالك جديد ومحدد؛ ولا تنشئ المرحلة موارد بذاتها.
 
 ### Stage 4 — AWS adapter and OpenTofu modules (plan only)
 بعد نجاح Stage 3، أنشئ AWS-specific modules معزولة عن العقود المحايدة (network/compute/database/object storage/secrets/identity/monitoring/registry). ثبت provider versions بعد المراجعة؛ fmt/init/validate/security/guardrails وplan فقط. لا apply، ولا state/secrets/tfvars/plans في Git. افحص تكاليف NAT/LB/IPv4/snapshots/logs قبل أي مورد. ثبّت image digest.  
@@ -119,7 +118,7 @@
 
 ## 6. ارتباط المراحل القائمة
 
-Phase04 تظل PARTIAL حتى OAuth/mail staging؛ Phase08 تظل IN_PROGRESS حتى storage/mail/Push/retention acceptance؛ Phase09 تظل IN_PROGRESS وpurchases_enabled=false وplans=[]؛ Phase10B شرط قبل نشر staging؛ Phase11 تفتح فقط أعمال AWS التحضيرية حسب D-055 ولا تُغلق قبل adapters/CI/staging/exit؛ Phase12A تبقى IN_PROGRESS بسبب app-owned/Firebase/import blockers وفق D-054؛ Phase12B/12C وPhase13B تنتظر المصدر/الوجهة والموافقة. لا تغير الخطة حالة أي مرحلة تلقائياً.
+Phase04 تظل PARTIAL حتى OAuth/mail staging؛ Phase08 تظل IN_PROGRESS حتى storage/mail/Push/retention acceptance؛ Phase09 تظل IN_PROGRESS وpurchases_enabled=false وplans=[]؛ Phase10B شرط قبل نشر staging؛ Phase11 تبقى IN_PROGRESS/PAUSED عند بوابات الموارد والتكامل، ولا يُستأنف AWS-first Stage3–Stage9 بعد D-056 دون توجيه جديد. Phase12A تبقى IN_PROGRESS بسبب app-owned/Firebase/import blockers وفق D-054؛ Phase12B/12C وPhase13B تنتظر المصدر/الوجهة والموافقة. لا تغير الخطة حالة أي مرحلة تلقائياً.
 
 ## 7. CI والقبول
 
@@ -129,6 +128,6 @@ Phase04 تظل PARTIAL حتى OAuth/mail staging؛ Phase08 تظل IN_PROGRESS ح
 
 الاستقلال عن المزود شرط معماري. AWS Free Plan أول هدف مؤقت للاختبار وStaging فقط. يفتح D-055 تحضير واختبار AWS Adapter وفق المراحل أعلاه فقط؛ تبقى البريد وPush والدفع وDNS والـregion/SKU/resources النهائية وكل عملية apply/staging/production والموافقات المالية مستقلة. يضيق هذا القرار استثناء D-050/D-051 إلى مسار AWS التجريبي وحده، ولا يغير D-054 أو main-only أو Phase10B/12/13. Oracle مستبعد وRender legacy-only.
 
-## 9. التالي بعد Stage1 وStage2
+## 9. الحالة بعد D-056/D-057
 
-Stage1 وStage2 مكتملتان على baseline الموثق. التالي Stage3 — AWS Free Plan eligibility preflight بقيادة المالك: حساب جديد مؤهل، الخطة Free، رصيد/انتهاء الخطة، المنطقة المعينة، قائمة الخدمات والقيود، وإمكانية IAM/OIDC وleast privilege. لا تُرسل أسراراً أو بيانات دفع أو OTP إلى المحادثة؛ لا تتابع إذا طلب مسار التسجيل ترقية/خطة مدفوعة أو شرط دفع لا يقبله المالك. Stage3 لا ينشئ موارد. Stage4 يبقى plan-only بعد نجاح preflight، وStage5 يتطلب Phase10B وموافقة منفصلة. هذه الوثيقة وخضراء CI لا تعني تشغيل AWS.
+Stage1 وStage2 مكتملتان على baseline الموثق، وتبقيان أدلة عامة على portability. لم تعد Stage3 هي المهمة التالية: D-056 يحدد Render + Neon + Cloudflare R2 كمرشح اقتصادي حالي للتقييم، وD-057 يفرض أن كل مزود قابل للاستبدال منفرداً أو مع الجميع. AWS-specific Stage3–Stage9 متوقفة حتى إعادة فتحها بتوجيه صريح. راجع `PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`. لا تعني أي من هذه الوثائق إنشاء AWS أو غيره من الموارد أو تشغيل Deploy.

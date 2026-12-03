@@ -488,3 +488,17 @@
 - **المرحلة:** لا تتغير حالة Phase11/12/13 أو أي Phase أخرى؛ هذا تقييم معماري لا تكامل أو نشر أو استعادة إنتاجية. لا يعلن أي اختبار mock أو S3Mock نجاح R2 الحقيقي.
 - **الارتباط بـD-055:** يجعل هذا القرار Render + Neon + R2 المرشح الاقتصادي الحالي بدلاً من AWS-first target عند تحديد الاتجاه المعماري المرشح. ولا ينشئ موارد AWS أو يلغي أدلة/مراجعة AWS السابقة؛ أي AWS trial أو provisioning لاحق يتطلب إعادة تحديد النطاق صراحة.
 - **الارتباط بـD-054:** يبقى الحظر على أي تعامل مع مستودع RAVEN23 الأساسي قائماً؛ العمل محصور في Backend `main` فقط.
+
+
+## D-057 — الاستبدال المستقل لجميع مزودي الخدمات — 3 ديسمبر 2026
+
+- **التاريخ:** 3 ديسمبر 2026
+- **الحالة:** توجيه مالك صريح وملزم معمارياً.
+- **القرار:** يجب تصميم RAVEN23 Backend بحيث يمكن استبدال أي مزود أو خدمة خارجية على حدة في أي وقت، أو استبدال جميع المزودين معاً، دون إعادة كتابة منطق Domain أو تغيير عقود API لمجرد تغيير المزود.
+- **النطاق:** يشمل على الأقل API hosting/compute، PostgreSQL، object storage، cache/session/queue، mail، Push، payment، identity/authentication integrations، secrets/key management، monitoring/logs، container registry، DNS/edge، وIaC/state.
+- **التنفيذ:** كل تكامل خارجي يمر عبر عقد ثابت وadapter/configuration منفصل. يجب حفظ PostgreSQL وOCI وLaravel contracts وPrivateObjectStorage كحدود محايدة. لا يسمح بتسريب SDK أو resource IDs أو vendor data types إلى Domain أو public API.
+- **علاقة D-056:** Render + Neon + Cloudflare R2 هي المجموعة الاقتصادية المرشحة الحالية للتقييم فقط. لا تعني أن الخدمات الثلاث مترابطة أو يجب تغييرها معاً؛ يمكن استبدال Render وحده أو Neon وحده أو R2 وحده أو جميعها.
+- **معايير القبول:** contract tests لكل adapter، runtime image portability، DB backup/restore and schema/sequence verification، object copy/checksum/private-access validation، provider-exit rehearsal، rollback evidence، وثبات API manifest. لا تعد mocks وحدها دليلاً على تكامل حقيقي.
+- **حدود الوعد:** الاستبدال المعماري يجب أن يظل ممكناً دائماً، لكن أي cutover فعلي قد يحتاج نافذة صيانة أو فترة تزامن أو تكلفة نقل، ولا يعد صفراً من التوقف تلقائياً. يتطلب backup/validation/rollback وموافقة منفصلة قبل تغيير الإنتاج.
+- **الحماية:** لا يعني هذا القرار فتح قواعد البيانات للعامة أو إزالة TLS/المصادقة/IP controls أو وضع أسرار المزود في التطبيق أو المحادثة. يبقى D-054 وmain-only نافذين.
+- **المرجع التنفيذي:** `phases/PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.
