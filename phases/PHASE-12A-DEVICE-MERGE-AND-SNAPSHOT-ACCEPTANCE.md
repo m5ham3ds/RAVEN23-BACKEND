@@ -155,3 +155,34 @@ Passing this workstream still does not complete Phase12A overall, Phase12B, Phas
 - Playlist import endpoints ما زالت غير موجودة.
 - تبقى مسؤولية Flutter كما هي: التأكد من أن `PlaylistStore.moveInto` ينقل confirmed lists/items وsource/share metadata، وأن Bookmark journals وtombstones وpending operations وFirebase owner re-key تُختبر عبر كل المخازن.
 - لا يثبت تنفيذ Backend وحده guest/device merge أو local owner re-key؛ Phase12A تبقى IN_PROGRESS. لا تغيير على معايير 12B/12C أو Phase13B.
+
+
+## 10. تحديث مصدر التطبيق والتحقق المتقاطع — 6 ديسمبر 2026
+
+**Flutter source reviewed:** `m5ham3ds/RAVEN23@acf8a05bfe3f9132b6fbc16226ceab6bb75e410e`.  
+**Backend routes reviewed:** `m5ham3ds/RAVEN23-BACKEND@f7454b8152036260705f75bf700d8aafcad58935`.
+
+هذه المراجعة تحدّث الملاحظات التاريخية في القسم 7 فقط؛ لا تُعلن قبول Phase12A:
+
+- `LocalLibrary.tables` يحتوي حالياً أربع قواعد/مخازن منفصلة: movie bookmarks وTV bookmarks وrecently-watched movies وrecently-watched episodes. `copyInto` ينسخ سجلاتها إلى مالك Laravel الجديد، و`clearCopied` يحذف فقط الصفوف التي ما زالت مطابقة للّقطة المنسوخة؛ التعديلات/الصفوف الجديدة تبقي المصدر وتعيد نتيجة عدم الاكتمال.
+- `PlaylistStore.moveInto` لم يعد يقتصر على العمليات المعلقة: ينقل القوائم المؤكدة والعناصر وعمليات الطابور، ويحافظ على `source_provider`, `source_id`, `share_code`, `share_url`. يعالج تطابقات المحتوى، ويكتب conflict record ثم يوقف النقل عند اختلاف المحتوى أو إعادة استخدام operation ID. `clearCopied` يتحقق من fingerprint المصدر، وACK لكل transfer operation، وحالة destination قبل حذف المصدر.
+- `LaravelSyncCoordinator._mergeBookmarkJournals` يدمج known/deleted journals للمالك المصدر والوجهة، ويحتفظ بمصدرها إلى أن يؤكد `_clearBookmarkJournals` أن snapshot لم تتغير.
+- `rekeyLocalOwner` يطلب جلسة Laravel فعالة ومالكاً مطابقاً، ثم ينسخ المكتبة والقوائم ويجهز journal snapshot، وينقل Wellness owner ويعيد بناء daily summaries، وبعدها ينفذ `syncAll` ويتحقق من استمرار المالك قبل تنظيف المصدر.
+- `FirebaseSessionBridge` يخزن `ownerMovePendingKey` قبل callback. يعيد المحاولة عند الإقلاع/الاستئناف، ولا ينهي الجلسة القديمة إلا بعد نجاح callback وإزالة pending marker.
+
+### ما تثبته اختبارات التطبيق الحالية
+
+- `test/data/laravel_sync_coordinator_test.dart` يحتوي اختباراً اصطناعياً لـFirebase owner re-key يثبت أن destination يتلقى نسخاً من bookmark/recent rows والقوائم والعناصر وshare metadata وpending operation، وأن bookmark journals تبقى موجودة.
+- هذا الاختبار يهيئ `playlistRepository: null` عمداً؛ لذلك يتوقع `rekeyLocalOwner` أن يرجع `false`، ويتحقق أن المصدر لا يُمسح عند غياب إمكانية ACK لعمليات القوائم. **إنه اختبار رفض التنظيف عند غياب ACK، وليس إثباتاً لمسار re-key كامل ناجح.**
+- `test/presentation/firebase_session_bridge_test.dart` يغطي pending marker/retry بعد فشل owner-move، لكنه يستخدم استجابة exchange اصطناعية عبر fake adapter، لا Backend حقيقياً.
+- `test/presentation/local_account_data_test.dart` يختبر نطاق حذف محلي اصطناعي وعزل Wellness بين مالك محذوف ومالك آخر وguest/legacy owner؛ وجود الاختبار لا يجيز تنظيف أي بيانات حقيقية.
+
+### الفجوات التي لا تزال تمنع القبول
+
+1. لا يوجد coordinated write barrier يغطي قواعد SQLite الأربع وPlaylistStore وWellness وSharedPreferences journals في snapshot epoch واحد.
+2. لا يوجد aggregate-only device snapshot manifest validator أو high-water durable delta/replay يثبت كل التغييرات بعد اللقطة.
+3. لم تُغلق حالات successful end-to-end ACK ثم cleanup، ولا process death عند كل حد كتابة، ولا write-after-snapshot across all stores، ولا stale-cursor invalidation.
+4. مصفوفة conflict/retry/account-switch يجب أن تُنفذ على كل مخزن؛ الاختبار الحالي يثبت جزءاً من copy-and-refuse-cleanup فقط.
+5. Backend لا يزال بلا `POST /api/v1/auth/firebase/exchange`; لذلك لا يوجد تحقق حقيقي لـFirebase Secure Token ولا mapping ثابت لFirebase project/UID إلى Laravel user، ولا اختبار cross-account على PostgreSQL.
+
+**Disposition:** تم تحسين النقل المحلي في التطبيق ويجب قراءة الملاحظات القديمة كحالة تاريخية. Phase12A و65C تبقيان IN_PROGRESS. لا حذف أو مسح أو إعادة تعيين owner namespace ولا Firebase sign-out/cutover على أجهزة حقيقية بناءً على هذا التدقيق. 12B/12C تظلان محجوبتين.

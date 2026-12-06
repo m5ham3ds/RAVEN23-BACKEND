@@ -150,3 +150,26 @@ Until those items are resolved:
 This contract draft completes a Backend design/reconciliation task only. It does not implement Firebase exchange, authenticate a Firebase user, establish source-of-truth, repair device-local stores, or close Phase12A.
 
 Phase12A remains IN_PROGRESS until the owner-rekey state machine and store coverage are implemented/tested in the client, the Backend exchange decisions above are approved and implemented where required, and the synthetic tests pass on both SQLite and PostgreSQL. Phase12B/12C and Phase13B remain gated by their existing dependencies and approvals.
+
+
+## 10. تحديث تحقق تطبيق العميل والقرار التنفيذي — 6 ديسمبر 2026
+
+**Flutter source reviewed:** `m5ham3ds/RAVEN23@acf8a05bfe3f9132b6fbc16226ceab6bb75e410e`.  
+**Current Backend main reviewed:** `f7454b8152036260705f75bf700d8aafcad58935` (Docker #744, Security #490, Authentication #366 and Pint #488 passed).
+
+The core design boundary in this specification remains unchanged: `POST /api/v1/auth/firebase/exchange` is **not implemented** in `routes/api.php`, and the identity-link model/verifier/unknown-user policy remain undecided. No route, verifier or migration was added by the current documentation update.
+
+Client-side observations that update the historical review:
+- `FirebaseSessionBridge` still obtains a refreshed Firebase ID token and calls `AuthRepository.exchangeFirebaseSession()` using `auth/firebase/exchange`; the bridge is only built when `AppRuntime.firebaseEnabled` is explicitly enabled, and Firebase is disabled by default.
+- The current owner-move callback now calls `LaravelSyncCoordinator.rekeyLocalOwner(from,to)`, not only Wellness. Its local implementation covers the four LocalLibrary tables, PlaylistStore rows/items/operations, bookmark known/deleted journals and Wellness owner IDs/summaries. See the updated source evidence in `PHASE-12A-DEVICE-MERGE-AND-SNAPSHOT-ACCEPTANCE.md`.
+- The pending bridge marker is persisted before local re-key and is retried while the matching Laravel user session exists. Existing bridge tests use a synthetic fake exchange; they do not validate a real Backend token verifier or actual Firebase identity mapping.
+- The current Android `applicationId` is `com.m5ham3d.raven23`; the app's release-history record notes a change from `com.m5ham3ds.raven23` on 18 November 2026. Thus the old-install cohort and ability to update in place must be verified before assuming that the 4.2.x Firebase bridge is reachable for all historic installs.
+
+### Current decision boundary
+
+- Keep the existing legacy SDK/bridge dormant unless a separately approved migration build explicitly enables it.
+- Do not remove `firebase_auth`, `firebase_core` or `LegacyFirebaseOptions` while a supported old-install cohort is unresolved.
+- Do not introduce email-based auto-linking, Firebase project/UID persistence, credential access, or any new exchange route without the owner-approved decisions in §8.
+- Do not sign out the legacy user, clear source owner files/journals, reset cursors, or mark migration complete when the server exchange is missing/ambiguous or local ACK has not completed.
+
+The document remains **DESIGN SPECIFICATION ONLY**; Phase12A and Flutter PHASE65C stay IN_PROGRESS/BLOCKED on identity decision, server exchange and full local snapshot/ACK acceptance.
