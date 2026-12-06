@@ -60,7 +60,7 @@
 
 | الميزة | الحالة | الدليل / الفجوة |
 |---|---|---|
-| Config bootstrap + ETag | client-only / backend missing | ConfigRepository وsmoke test يتوقعانه |
+| Config bootstrap + ETag | client-only / backend missing — Phase14 proposed, entry blocked | ConfigRepository وsmoke test يتوقعانه؛ لا route/controller/store في Backend الحالي؛ contract/operator workflow يحتاج اعتمادًا |
 | Dynamic ads catalog | client-only / backend missing | AdsRepository يطلب GET ads |
 | Ad impressions/clicks | client-only / backend missing | POST ads/{id}/impression/click |
 | Announcements/in-app messages | client-only / backend missing | GET messages/active |

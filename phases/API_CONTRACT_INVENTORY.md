@@ -1,6 +1,6 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
-**آخر مزامنة المصدر:** 29 نوفمبر 2026
+**آخر مزامنة المصدر:** 6 ديسمبر 2026
 **Backend source snapshot:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; `contracts/api-v1.json` contains 41 route/method/auth records; `ApiV1ContractTest`, Docker #716, Security #462, Authentication #338 and Pint #460 all passed on the same source/contract SHA.
 **Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE — جرد source-level لمسارات Backend ومستهلكي Laravel الأساسية؛ التكامل الحي يؤجل إلى staging.
@@ -366,3 +366,14 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 - التغييرات تزيد `user_sync_revisions` وتدخل `user_playlist_changes`؛ تظهر للعميل في sync delta/full snapshot.
 - `contracts/api-v1.json` يطابق 41 route/method/auth record، و`contracts/API-V1.md` و`ApiV1ContractTest.php` متزامنان.
 - Playlist import start/status/cancel/commit لا تزال غير موجودة؛ لا TMDB/IMDb source integration أو secrets أضيفت.
+
+
+## 7. إعادة تحقق عقد Bootstrap — 6 ديسمبر 2026
+
+تمت إعادة قراءة `routes/api.php` و`contracts/api-v1.json` وشجرة Backend على `main` SHA `8c7e32bc2cfd727c3f0b03565271300538d10f56` أثناء تهيئة RAVEN23 PHASE65A:
+
+- لا توجد route باسم `GET /api/v1/config/bootstrap` ولا controller مقابلة.
+- لا يوجد runtime-configuration model/migration/store في شجرة المصدر الحالية.
+- `composer.json` لا يتضمن Filament أو dependency لإدارة إعدادات التطبيق.
+- لذلك تبقى حالة Bootstrap **غير موجود**؛ لا يغير وجود `ConfigRepository` في تطبيق Flutter هذه الحقيقة.
+- أنشئت مواصفة مقترحة `PHASE-14-RAVEN23-RUNTIME-CONFIGURATION-BOOTSTRAP-API.md` لتحديد العقد والمخزن وطريقة النشر المطلوبة. وهي تصميم فقط، ولا تُعد إثباتًا لتنفيذ endpoint.

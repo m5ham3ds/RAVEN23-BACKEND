@@ -1,6 +1,6 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 3 ديسمبر 2026
+**آخر تحديث:** 6 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
 **Latest fully CI-verified repository SHA:** `6e9a1082114d29cf92c22d30c762870e3485eab1` — Docker #739, Security #485, Authentication #361, Pint #483 all SUCCESS on the exact same SHA.
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later changes through `ac4d262` add migration-rehearsal tooling and phase documentation, not app/API behavior.
@@ -26,6 +26,7 @@
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
 | 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — شرائح Backend المحايدة المقبولة تشمل private-media integrity، ومشاركة القوائم، وتمرين PostgreSQL 18 لشكل Neon القديم: تطبيق 17 migration على بيانات اصطناعية مع الاحتفاظ بالسجل التاريخي وإثبات idempotency؛ CI #737–#739 ناجح. أُعيد فتح نطاق تطبيق محدود بتوجيه المالك في 3 ديسمبر: نقل القوائم المؤكدة/العناصر والـsource/share metadata والعمليات، دمج bookmark known/deletion journals، وإعادة ربط الملكية المحلية لـFirebase مع retry marker. شريحة العميل اجتازت CI #340 على RAVEN23@a5520b2: 516 Flutter tests، و25 Android contract cases، وAPK Release ARM64 مدقق. Phase12A الكلية لا تزال مفتوحة بسبب source-ACK/unchanged-snapshot، conflict resolution، global write barrier/manifest/delta، stale-cursor invalidation، وFirebase exchange end-to-end decisions. | 12B real source/target migration و12C cutover/hypercare تبقيان WAITING_EXTERNAL/OWNER_APPROVAL. تتطلبان backup إنتاجياً مشفراً ومجرب الاستعادة ومقارنة بيانات وموافقة مباشرة؛ لا live migration أو deploy أو cutover. |
 | 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
+| 14 — إعدادات تشغيل التطبيق وBootstrap | PROPOSED / ENTRY BLOCKED — 14A contract and operator-publication decision only. The Flutter client expects `config/bootstrap`, but Backend has no route, controller, runtime-config storage or admin/publication surface. | Select the operator publication mechanism and approve the public settings allowlist/schema, safe defaults and ETag policy. Flutter PHASE65A remains blocked until 14B–14D and Backend CI accept the contract. |
 
 ## 2. Phase06 — التنفيذ والاختبارات
 
