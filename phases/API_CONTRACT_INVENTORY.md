@@ -1,7 +1,7 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
 **آخر مزامنة المصدر:** 6 ديسمبر 2026
-**Backend source snapshot:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; `contracts/api-v1.json` contains 41 route/method/auth records; `ApiV1ContractTest`, Docker #716, Security #462, Authentication #338 and Pint #460 all passed on the same source/contract SHA.
+**Latest Backend source snapshot:** `f17ddd41b02bb0c7303ae41a0531bcec2277eb87`; the API manifest remains at 41 route/method/auth records. Docker #743, Security #489, Authentication #365 and Pint #487 all passed; no notification read route was added.
 **Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
 **الحالة:** COMPLETE — جرد source-level لمسارات Backend ومستهلكي Laravel الأساسية؛ التكامل الحي يؤجل إلى staging.
 
@@ -96,7 +96,7 @@
 | مشاركة القوائم | PUT playlists/{id}/sharing، GET shared-lists/{code} | موجود ومختبر على `00f809b`؛ owner scoped، public-only read، code ثابت، sync revision/change stream |
 | تسجيل جهاز/FCM | POST devices/register | موجود؛ token مشفر وHMAC lookup وidempotent؛ لا يوجد sender أو delivery |
 | OneSignal | POST push/subscriptions، DELETE push/subscriptions/{id} | موجود؛ UUID مشفر وowner-scoped؛ لا يوجد sender أو delivery |
-| رسائل/إشعارات داخلية | GET messages/active، GET push/messages/{id} | غير موجود |
+| رسائل/إشعارات داخلية | `GET messages/active` و`GET push/messages/{id}` | غير موجود — Phase15 مقترحة / 15A محجوبة لحين اعتماد مصدر الإعلانات وطريقة نشرها وعقد ملكية الرسائل الخاصة |
 | الاشتراكات والصلاحيات | GET billing/plans، GET user/entitlements | غير موجود |
 | المحفظة | GET wallet، GET wallet/transactions، POST wallet/topups، GET wallet/topups/{id}، POST wallet/topups/{id}/payment، POST wallet/topups/{id}/reconcile، POST wallet/topup-link | غير موجود |
 | إدارة الاشتراك | GET billing/coins، PUT/PATCH billing/subscription/wallet، POST billing/coupons/redeem | غير موجود |
@@ -377,3 +377,16 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 - `composer.json` لا يتضمن Filament أو dependency لإدارة إعدادات التطبيق.
 - لذلك تبقى حالة Bootstrap **غير موجود**؛ لا يغير وجود `ConfigRepository` في تطبيق Flutter هذه الحقيقة.
 - أنشئت مواصفة مقترحة `PHASE-14-RAVEN23-RUNTIME-CONFIGURATION-BOOTSTRAP-API.md` لتحديد العقد والمخزن وطريقة النشر المطلوبة. وهي تصميم فقط، ولا تُعد إثباتًا لتنفيذ endpoint.
+
+
+## 7. إعادة تدقيق عقد الرسائل والإشعارات — 6 ديسمبر 2026
+
+تمت إعادة قراءة `routes/api.php` و`contracts/api-v1.json` وشجرة Backend على `main` SHA `f17ddd4` أثناء Flutter PHASE65B:
+
+- `POST /devices/register` موجود لتسجيل FCM token فقط؛ لا sender ولا delivery.
+- `POST /push/subscriptions` و`DELETE /push/subscriptions/{subscriptionId}` موجودان لتسجيل/إلغاء OneSignal subscription UUID فقط؛ لا sender ولا delivery، ولا يوجد اختيار OneSignal.
+- `GET /api/v1/messages/active` غير موجود.
+- `GET /api/v1/push/messages/{id}` غير موجود.
+- `NotificationOutboxService` حد outbound queue محايد؛ ليس catalog للرسائل ولا read API لمحتوى الإعلان.
+- D-050/D-051 يحظران اختيار FCM/OneSignal أو تفعيل إرسال حقيقي قبل انتهاء خطة Backend بالكامل وموافقة المالك؛ تظل القيم `RAVEN23_PUSH_ENABLED=false` و`RAVEN23_PUSH_PROVIDER=none`.
+- Flutter PHASE65B يعطل استطلاع الإعلانات افتراضياً إلى أن تُنفذ هذه العقود وتُقبل. مواصفة Phase15 تحدد العقد والقرارات المسبقة دون إضافة route أو migration أو sender.

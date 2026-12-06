@@ -1,8 +1,8 @@
 # مصفوفة ميزات RAVEN23 Backend — الموجود والجزئي والمفقود
 
-**Backend source/CI verified SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — Docker #716, Security #462, Auth #338 and Pint #460 all SUCCESS; SQLite 181/2,017; PostgreSQL 34/605 (two S3 tests skipped in that invocation); S3Mock 2/15.
+**Latest fully CI-verified Backend main SHA:** `f17ddd41b02bb0c7303ae41a0531bcec2277eb87` — Docker #743, Security #489, Authentication #365 and Pint #487 all SUCCESS. Earlier API-contract implementation baseline: `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; the newer main updates the Laravel security lock/rollback baseline and phase records, not notification routes.
 **Flutter SHA:** 6d12023e446db3d444716c3b407572a89cf545be  
-**الحالة:** COMPLETE كجرد source-level؛ آخر مزامنة 29 نوفمبر 2026 على `main`. لا تدعي هذه المصفوفة تشغيل أي مزود خارجي أو staging/production.
+**الحالة:** COMPLETE كجرد source-level؛ آخر مزامنة 6 ديسمبر 2026 على `main` @ `f17ddd4`. لا تدعي المصفوفة تشغيل مزود خارجي أو staging/production. لا تدعي هذه المصفوفة تشغيل أي مزود خارجي أو staging/production.
 
 الحالات:
 - **موجود ومختبر آليًا:** تنفيذ في Backend وله اختبار يمر.
@@ -63,8 +63,8 @@
 | Config bootstrap + ETag | client-only / backend missing — Phase14 proposed, entry blocked | ConfigRepository وsmoke test يتوقعانه؛ لا route/controller/store في Backend الحالي؛ contract/operator workflow يحتاج اعتمادًا |
 | Dynamic ads catalog | client-only / backend missing | AdsRepository يطلب GET ads |
 | Ad impressions/clicks | client-only / backend missing | POST ads/{id}/impression/click |
-| Announcements/in-app messages | client-only / backend missing | GET messages/active |
-| Push message deep link fetch | client-only / backend missing | GET push/messages/{id} |
+| Announcements/in-app messages | Backend missing — Phase15 proposed / entry blocked | No `GET messages/active` route, catalog, store or approved operator publication workflow. Flutter polling stays disabled by default under PHASE65B. |
+| Push message deep link fetch | Backend missing — Phase15 proposed / entry blocked | No `GET push/messages/{id}` route or private-message read model; no cross-account/private authorization contract is implemented. |
 | Flix AI API | client repository exists; runtime wiring/server absent | route implementation not found |
 | Scraper API v2 | separate service contract | root openapi.json has /api/v2/*; not this account backend |
 | TMDB metadata | client/public service path | not a user-data backend responsibility |
