@@ -1,7 +1,7 @@
 # جرد قاعدة البيانات والبيانات — RAVEN23
 
-**آخر مزامنة مصدر:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — 29 نوفمبر 2026؛ الجرد مبني على migrations/models/API contract وGit tree، لا على اتصال بقاعدة الإنتاج.
-**Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
+**آخر مزامنة مصدر:** `3511b279a1f39a3adc4901e018fae5c819f8172d` — 8 ديسمبر 2026؛ الجرد مبني على migrations/models/API contract وGit tree، لا على اتصال بقاعدة الإنتاج. آخر schema migration هي `2026_11_29_000021_add_public_sharing_to_user_playlists.php` ولا توجد migrations أحدث في الرأس الحالي.
+**Android reference baseline (historical only):** 6d12023e446db3d444716c3b407572a89cf545be — not re-validated in this sync under D-054.
 **الحالة:** COMPLETE على مستوى source inventory — مبني على جميع migrations/models/client data stores؛ لم يتم الاتصال بقاعدة الإنتاج وفق قواعد السلامة.
 
 ## 1. ما يمكن إثباته من Backend source
@@ -248,3 +248,11 @@ Sanctum bearer sessions:
 - لا تزال بيانات المصدر الخارجي `source_provider/source_id` وعملية استيراد القوائم غير موجودة في Backend.
 - اختبارات SQLite/PostgreSQL أجرت migrations على قواعد اختبار مؤقتة فقط؛ لم يتم تنفيذ migration على Neon أو قاعدة إنتاج أو أي قاعدة حقيقية.
 - إجمالي migrations الملتزمة في Git tree عند SHA `00f809b`: 25.
+
+
+## 14. مزامنة جرد المخطط — 8 ديسمبر 2026
+
+- Git `main` عند `3511b279a1f39a3adc4901e018fae5c819f8172d`؛ عدد migrations الحالي **25**، وآخر تغيير مخطط ملتزم هو migration `2026_11_29_000021_add_public_sharing_to_user_playlists`. لا توجد migration جديدة في هذه المزامنة التوثيقية.
+- manifest API الحالي 41 route record. جرد الجداول والمفاتيح والـowner-scoping مبني على source migrations/models/controllers؛ لا يعبر عن عدد سجلات قاعدة حية.
+- آخر فحص معروف لقاعدة Neon بتاريخ 3 ديسمبر كان read-only، وأظهر 9 ledger rows مقابل 25 migration حالية في المستودع: 17 migration غير مسجلة وسجل تاريخي زائد واحد. بقيت هذه النتيجة مانعاً قبل أي migration حقيقي، ولا يثبت rehearsal الاصطناعي مطابقة بيانات الإنتاج.
+- لم يتم في مزامنة 8 ديسمبر إجراء اتصال SQL بقاعدة إنتاج أو قراءة صفوف مستخدمين أو تشغيل DDL/DML أو backup/restore حقيقي.

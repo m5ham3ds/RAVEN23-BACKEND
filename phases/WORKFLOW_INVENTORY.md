@@ -1,8 +1,8 @@
 # جرد GitHub Actions وعمليات النشر
 
-**Latest fully CI-verified repository SHA:** `ac4d262e6652894e96cc6edb13085aabc8131e28`; Docker #738, Security #484, Authentication #360, Pint #482 — all SUCCESS on the exact same SHA.
+**Latest fully CI-verified repository SHA:** `3511b279a1f39a3adc4901e018fae5c819f8172d`; Docker #745, Security #491, Authentication #367, Pint #489 — all SUCCESS on the exact same SHA (6 December 2026).
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; includes public playlist sharing, public shared-list read, migration 000021, 41-route API manifest and related SQLite/PostgreSQL tests. The latest Neon-shaped PostgreSQL 18 rehearsal script is validation tooling, not application behavior.
-**تاريخ المزامنة:** 3 ديسمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها  
+**تاريخ المزامنة:** 8 ديسمبر 2026 — السجلات السابقة أدلة تاريخية مرتبطة بعملياتها
 **الحالة:** ست workflows CI/manual read-only؛ أضيف OpenTofu provider-neutral validation في Phase11C ولا توجد قناة cloud deploy أو provider deployment.
 
 ## 1. ملفات workflows الحالية (بعد مراجعة شجرة main)
@@ -468,3 +468,15 @@ No registry push, provider deployment, production DB, production secret, real st
 | Pint Format Report | [#482](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47021651576) | SUCCESS — PHP formatter steps skipped because no PHP files changed; Docker strict Pint step passed. |
 
 Docker #738 accepted the disposable PostgreSQL 18 Neon-shaped legacy migration rehearsal, encrypted PostgreSQL backup/restore, full-schema restore, one-off migration-role rehearsal, non-root runtime smoke, isolated rollback, and signed main release evidence. No production database, live provider deployment, registry push, or cutover was used.
+
+
+## Latest exact-main CI verification — 6 December 2026 — `3511b279a1f39a3adc4901e018fae5c819f8172d`
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Docker Validation | [#745](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039681) | SUCCESS — SQLite Feature 181/2,017; PostgreSQL Integration 34/605 (two S3-only skips in this invocation); separate S3Mock 2/15; PostgreSQL 18 legacy rehearsal; encrypted/full-schema restore; restricted DB roles; non-root runtime; isolated rollback; trusted-main signing. |
+| Security Scans | [#491](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039690) | SUCCESS |
+| Authentication Regression | [#367](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039639) | SUCCESS |
+| Pint Format Report | [#489](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039636) | SUCCESS |
+
+All four runs target the exact same source SHA `3511b279a1f39a3adc4901e018fae5c819f8172d`. The Docker trusted-main signing job also succeeded. These are CI/temporary-resource results only: no production DB migration, registry push, provider provisioning, deployment or cutover is established by these runs. OpenTofu/IaC files did not change in this documentation sync; the previously accepted provider-neutral IaC validation remains applicable to the unchanged scaffold, not an authorization to apply infrastructure.

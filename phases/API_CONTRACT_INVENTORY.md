@@ -1,8 +1,8 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
-**آخر مزامنة المصدر:** 6 ديسمبر 2026
-**Latest Backend source snapshot:** `f17ddd41b02bb0c7303ae41a0531bcec2277eb87`; the API manifest remains at 41 route/method/auth records. Docker #743, Security #489, Authentication #365 and Pint #487 all passed; no notification read route was added.
-**Android baseline:** 6d12023e446db3d444716c3b407572a89cf545be  
+**آخر مزامنة المصدر:** 8 ديسمبر 2026
+**Latest Backend source snapshot:** `3511b279a1f39a3adc4901e018fae5c819f8172d`; the API manifest remains at 41 route/method/auth records. Docker #745, Security #491, Authentication #367 and Pint #489 all passed on this SHA; no notification read route was added.
+**Android reference baseline (historical only):** 6d12023e446db3d444716c3b407572a89cf545be — not re-validated in this sync under D-054.
 **الحالة:** COMPLETE — جرد source-level لمسارات Backend ومستهلكي Laravel الأساسية؛ التكامل الحي يؤجل إلى staging.
 
 ## 1. قاعدة العنوان والعقد العام
@@ -15,7 +15,7 @@
 
 ## 2. المسارات الموجودة في Backend الحالي
 
-المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; manifest يحتوي 41 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest.
+المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `3511b279a1f39a3adc4901e018fae5c819f8172d`; manifest يحتوي 41 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest. آخر إضافة وظيفية إلى عقد API المعروف هي مشاركة القوائم على `00f809bbad92c6a0709e159802cd8db0bd0c05b5`؛ لا تغييرات routes بعده في شريحة CI/tooling والوثائق اللاحقة.
 
 | الطريقة | المسار | المصادقة | وضع التنفيذ |
 |---|---|---|---|
@@ -390,3 +390,8 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 - `NotificationOutboxService` حد outbound queue محايد؛ ليس catalog للرسائل ولا read API لمحتوى الإعلان.
 - D-050/D-051 يحظران اختيار FCM/OneSignal أو تفعيل إرسال حقيقي قبل انتهاء خطة Backend بالكامل وموافقة المالك؛ تظل القيم `RAVEN23_PUSH_ENABLED=false` و`RAVEN23_PUSH_PROVIDER=none`.
 - Flutter PHASE65B يعطل استطلاع الإعلانات افتراضياً إلى أن تُنفذ هذه العقود وتُقبل. مواصفة Phase15 تحدد العقد والقرارات المسبقة دون إضافة route أو migration أو sender.
+
+
+## 8. مزامنة Backend الحالية — 8 ديسمبر 2026
+
+تمت مطابقة المسارات الـ41 في `routes/api.php` مع manifest والاختبار التعاقدي على `3511b279a1f39a3adc4901e018fae5c819f8172d`. لم يضف هذا التحديث route جديداً. تظل endpoints التالية غير موجودة: `POST /auth/firebase/exchange`، playlist-import preview/start/status/cancel/commit، `GET /config/bootstrap)، ads catalog/impression/click، `GET /messages/active)، و`GET /push/messages/{id}`. مرجع التطبيق في أعلى المستند تاريخي ولا يمثل فحصاً حديثاً للتطبيق؛ D-054 يحصر هذا التدقيق في Backend.

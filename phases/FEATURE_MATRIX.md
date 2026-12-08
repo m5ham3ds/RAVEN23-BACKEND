@@ -1,7 +1,7 @@
 # مصفوفة ميزات RAVEN23 Backend — الموجود والجزئي والمفقود
 
-**Latest fully CI-verified Backend main SHA:** `f17ddd41b02bb0c7303ae41a0531bcec2277eb87` — Docker #743, Security #489, Authentication #365 and Pint #487 all SUCCESS. Earlier API-contract implementation baseline: `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; the newer main updates the Laravel security lock/rollback baseline and phase records, not notification routes.
-**Flutter SHA:** 6d12023e446db3d444716c3b407572a89cf545be  
+**Latest fully CI-verified Backend main SHA:** `3511b279a1f39a3adc4901e018fae5c819f8172d` — Docker #745, Security #491, Authentication #367 and Pint #489 all SUCCESS on the exact same SHA. Latest API/schema implementation baseline: `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; later commits through current main add CI rehearsal/validation and phase records, not API routes or migrations.
+**Flutter reference SHA (historical only):** 6d12023e446db3d444716c3b407572a89cf545be — not re-validated in this sync; D-054 prohibits current app-repository access.
 **الحالة:** COMPLETE كجرد source-level؛ آخر مزامنة 6 ديسمبر 2026 على `main` @ `f17ddd4`. لا تدعي المصفوفة تشغيل مزود خارجي أو staging/production. لا تدعي هذه المصفوفة تشغيل أي مزود خارجي أو staging/production.
 
 الحالات:
@@ -51,7 +51,7 @@
 | Playlist import | client-only / backend missing | start/preview/status/cancel/commit غير موجودة في Backend؛ TMDB/IMDb source resolution لم يُعتمد أو يُنفذ |
 | Recently watched movies | موجود ومختبر آليًا | migration 000009 وrecent sync؛ LWW/tombstones/revisions/clock skew؛ Feature + PostgreSQL tests |
 | Recently watched episodes | موجود ومختبر آليًا | movie/episode progress؛ media metadata وserver revisions؛ اختبارات Feature/PostgreSQL |
-| Playback progress cross-device | endpoint موجود؛ CI غير معتمد | elapsed/remaining/UTC milliseconds مع server revision وupload ack؛ full multi-device/offline orchestration يبقى Phase07 |
+| Playback progress cross-device | موجود ومختبر آلياً؛ Phase07 COMPLETE | elapsed/remaining/UTC milliseconds مع server revisions وupload acknowledgements؛ توجد اختبارات PostgreSQL متعددة الأجهزة/التزامن وحالات offline/replay في أدلة إغلاق Phase07 |
 | Wellness/viewing sessions | موجود ومختبر آليًا | POST sync/wellness؛ owner-scoped revisions/cursor/tombstones؛ Feature + PostgreSQL tests |
 | Cross-device sync reliability | COMPLETE وفق Phase07 | 496 Flutter tests و25 Android ABI/offline tests؛ Backend PostgreSQL concurrency و8 workers/daily aggregate evidence في تقرير الإغلاق |
 | Guest local data merge | client orchestration exists | يحتاج backend sync paths حتى يثبت نقل البيانات السحابية |
@@ -143,3 +143,8 @@ Bookmarks وRecently watched وPlaylist sync أصبحت لها migrations/contro
 ## 12. تحديث متابعة القوائم — 29 نوفمبر 2026
 
 مشاركة القوائم لم تعد فجوة Backend: أضيفت owner-scoped visibility control وpublic read route مع stable share-code وrevision journal، وأصبح عقد API المعلن 41 مسارًا. الاختبارات على `00f809b` اجتازت: SQLite 181/2,017، PostgreSQL 34/605 (مع تخطي حالتي S3 في invocation PostgreSQL فقط)، وS3Mock 2/15. Import remains missing: لا توجد start/status/cancel/commit endpoints، ولا TMDB/IMDb provider integration. لم يتغير مستودع Flutter.
+
+
+## 13. مزامنة حالة Backend — 8 ديسمبر 2026
+
+المصدر الحالي `3511b279a1f39a3adc4901e018fae5c819f8172d` اجتاز Docker #745 وSecurity #491 وAuthentication #367 وPint #489. أُعيد تدقيق الملفات التنفيذية والمسارات والاختبارات مع تقارير المراحل؛ لا توجد تغييرات API/migration بعد عقد `00f809bbad92c6a0709e159802cd8db0bd0c05b5`. Phase07 مكتملة وفق تقرير إغلاقها، لذلك لا تصنّف مزامنة progress بأنها غير معتمدة. تبقى Phase14/15 غير منفذة، وFirebase exchange وplaylist import غير موجودين، وPush/email الخارجيان غير عاملين. هذه المصفوفة تصف Backend فقط؛ مراجع التطبيق الواردة فيها تاريخية ولا تمثل فحصاً حديثاً للتطبيق وفق D-054.

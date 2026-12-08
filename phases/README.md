@@ -2,9 +2,9 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified repository SHA: `ac4d262e6652894e96cc6edb13085aabc8131e28` — Docker #738, Security #484, Authentication #360, Pint #482 all SUCCESS — 3 December 2026
-> latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits add PostgreSQL migration-rehearsal tooling and documentation only.
-> accepted Neon-shaped PostgreSQL 18 rehearsal: Docker #737 on `c3c885dd6c1df526882aa6de735135df366070df`; 17 pending migrations applied to synthetic legacy data, historical ledger row preserved, second migrate pass idempotent.
+> latest fully CI-verified repository SHA: `3511b279a1f39a3adc4901e018fae5c819f8172d` — Docker #745, Security #491, Authentication #367, Pint #489 all SUCCESS on the exact same SHA — 6 December 2026
+> latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not API routes or migrations.
+> latest exact-main Docker evidence: [#745](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039681) completed SQLite 181/2,017; PostgreSQL 34/605; S3Mock 2/15; PostgreSQL 18 legacy rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -41,7 +41,7 @@
 40. reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md — حالة فرع production واختلاف migrations في Neon.
 ## الحالة الحالية
 
-راجع `STATUS.md` بوصفه snapshot موحدًا. Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08 و09 IN_PROGRESS؛ Phase10 IN_PROGRESS مع 10B مؤجلة؛ Phase11 PAUSED عند بوابات الموارد. Phase12A تظل IN_PROGRESS: شريحة Neon-shaped PostgreSQL 18 قبلت في CI (17 migrations على بيانات اصطناعية، الحفاظ على السجل التاريخي، واختبار idempotency)، كما تم تطابق هوية Render endpoint مع مشروع Neon من metadata دون تسجيل دخول أو SQL. هذا لا يعني تنفيذ ترحيل Neon الحقيقي؛ ما زالت 17 migration غير مسجلة في ledger الإنتاج وتتطلب backup/restore حقيقياً ومقارنة بيانات وموافقة. device/guest merge وowner re-key تنتظر فتح مستودع التطبيق وفق D-054، وFirebase exchange وplaylist import ينتظران قراراتهما. Phase13A تصميم محايد مراجع؛ Phase13B تنتظر إغلاق Phase12 وقرار الخدمات. D-056 يحدد Render + Neon + Cloudflare R2 كمرشح اقتصادي للتقييم، وD-057 يفرض الاستبدال المستقل دون coupling في Domain/API. لا توجد خطوة Phase12B/12C أو Phase13B مسموح ببدئها قبل اكتمال شروطها. راجع `PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md` و`DECISIONS.md` و`MASTER_PLAN.md`.
+راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. آخر SHA اجتاز بوابات Backend الأربع على الالتزام نفسه هو `3511b279a1f39a3adc4901e018fae5c819f8172d` (Docker #745 / Security #491 / Authentication #367 / Pint #489). Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08/09/10/12/13 IN_PROGRESS؛ Phase11 PAUSED / DEFERRED؛ Phase14/15 PROPOSED / ENTRY BLOCKED. Phase12A ما زالت مفتوحة رغم قبول شرائح private-media الاصطناعية وNeon-shaped PostgreSQL 18 ومشاركة القوائم؛ 12B/12C و13B تنتظر backup/restore والمصدر/الوجهة والموافقات. فحص Neon للقراءة فقط بتاريخ 3 ديسمبر وجد 17 migration غير مسجلة وسجلاً تاريخياً زائداً، ولا يجوز تشغيل migration حقيقي قبل reconciliation وbackup/restore معزول وموافقة. لا تعامل أي مرجع Android قديم كتأكيد حالي؛ D-054 يمنع فحص مستودع التطبيق في هذا المسار. D-056 يجعل Render + Neon + Cloudflare R2 مرشحاً للتقييم فقط، وD-057 يفرض الاستبدال المستقل لكل مزود. راجع `STATUS.md` و`DECISIONS.md` و`PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.
 
 `main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
 
@@ -178,3 +178,5 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - APK Release ARM64 بُني ودُقق: 45.64 MiB، ABI arm64-v8a فقط، package com.m5ham3d.raven23، version 4.4.0+12. الملف ضمن artifact 15776194713 في تشغيل CI #340؛ توقيع CI development key، وليس إصدار توزيع نهائي.
 - Backend HEAD 6e9a1082114d29cf92c22d30c762870e3485eab1: Docker #739 وSecurity #485 وAuthentication #361 وPint #483 — SUCCESS.
 - النتيجة قبول جزئي لشريحة التطبيق فقط؛ لا تغلق Phase12A: snapshot/write barrier/delta، conflict resolution، stale-cursor invalidation وFirebase backend exchange policy لا تزال غير مكتملة. 12B/12C و13B تبقى gated. راجع PHASE-12-DATA-MIGRATION-CUTOVER.md وسجل التدقيق المحدث.
+
+41. reports/PHASES-FULL-PROJECT-AND-READINESS-SYNC-2026-12-08.md — المزامنة الشاملة لرأس main وCI وتقارير المراحل ومصفوفة الميزات وتقييم الاستخدام الشخصي/الإنتاجي.

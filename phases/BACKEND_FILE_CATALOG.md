@@ -1,20 +1,20 @@
 # فهرس ملفات RAVEN23-BACKEND — جرد كامل للشجرة الحالية
 
-**Code/source SHA basis:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5`; validation tooling and phases have subsequent additions.
-**Exact tree SHA basis:** `6e9a1082114d29cf92c22d30c762870e3485eab1`; recursive Git Trees API returned `truncated=false` (290 tracked paths; documentation contents updated without adding/removing paths).
-**تاريخ المزامنة:** 3 ديسمبر 2026
+**Latest audited Backend main commit:** `3511b279a1f39a3adc4901e018fae5c819f8172d`; API/schema implementation baseline remains `00f809bbad92c6a0709e159802cd8db0bd0c05b5`. This catalog records the source tree immediately before the 8 December sync report was added.
+**Exact tree SHA basis:** `4597762f411c37fac29ea0a0cd94c8576c070c3a`; recursive Git Trees API returned `truncated=false` (292 tracked blobs at the audited source snapshot).
+**تاريخ المزامنة:** 8 ديسمبر 2026
 **الفرع:** `main` فقط
 **الدليل:** Git Trees API recursive؛ `truncated=false`.
 
 ## ملخص الجرد
 
-- الملفات المتتبعة (blobs): **290**.
+- الملفات المتتبعة (blobs) في شجرة المصدر المدققة: **292** (يضاف تقرير المزامنة الحالي كملف واحد بعد هذا الأساس).
 - مسارات المجلدات المميزة (كل مستويات الشجرة): **55**.
 - مجموعات المسارات على مستوى الجذر: **15** (بما فيها مجموعة ملفات الجذر).
-- مجلد phases: **101 ملفًا**، منها **60 تقريرًا**.
+- مجلد phases في شجرة الأساس: **103 ملفات**، منها **60 تقريراً** (يضاف هذا التقرير بعد الأساس).
 - GitHub Actions: **6 workflows**.
 - Database migrations: **25**.
-- PHP test files: **47** (26 Feature، 15 Integration، و5 Fixtures وTestCase).
+- PHP test files: **47** (26 Feature، 15 Integration، 5 Fixtures وTestCase؛ مع tests README يصبح إجمالي مسارات tests 48).
 - App PHP files: **54**؛ config PHP files: **13**.
 
 هذا فهرس ملفات Git المتتبعة عند SHA أعلاه؛ لا يشمل الملفات غير المتتبعة أو runtime state أو secrets أو بيانات أي قاعدة تشغيل.
@@ -270,6 +270,7 @@
 - `phases/reports/PHASE11C-APPROVAL-GUARDRAIL-TESTS.md`
 - `phases/reports/PHASE11C-PROVIDER-NEUTRAL-IAC-BASELINE.md`
 - `phases/reports/PHASES-FULL-AUDIT-AND-REPORT-SYNC-2026-11-29.md`
+- `phases/reports/PHASES-FULL-PROJECT-AND-READINESS-SYNC-2026-12-08.md` (added after the catalog's audited tree basis)
 - `phases/reports/PHASES-SOURCE-RECONCILIATION-AND-GLOBAL-PROVIDER-DEFERRAL-2026-11-27.md`
 - `phases/reports/PHASE_REPORT_TEMPLATE.md`
 - `phases/reports/PHASE-12-13-BACKEND-ONLY-SCOPE-AUDIT-2026-11-30.md`

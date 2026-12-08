@@ -1,10 +1,10 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 6 ديسمبر 2026
+**آخر تحديث:** 8 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository SHA:** `f17ddd41b02bb0c7303ae41a0531bcec2277eb87` — Docker #743, Security #489, Authentication #365 and Pint #487 all SUCCESS on the exact same SHA, including the patched Laravel lock and safe rollback rehearsal.
-**Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later changes through `ac4d262` add migration-rehearsal tooling and phase documentation, not app/API behavior.
-**Verified release evidence:** latest fully verified Backend main SHA 6e9a108 has all four CI gates successful. The immediately preceding release-evidence baseline on ac4d262 completed Docker validation 32/32 and trusted-main signing 16/16, including tested image/rollback inputs, signed SLSA provenance, SBOM attestations, signed immutable release manifest and upload.
+**Latest fully CI-verified repository SHA:** `3511b279a1f39a3adc4901e018fae5c819f8172d` — Docker #745, Security #491, Authentication #367 and Pint #489 all SUCCESS on the exact same SHA (6 December 2026); Docker #745 also completed the trusted-main release-signing job.
+**Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not routes or migrations.
+**Verified release evidence:** Docker #745 on `3511b279a1f39a3adc4901e018fae5c819f8172d` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 
@@ -760,3 +760,15 @@
 - الشجرة على SHA المراجع: 290 tracked blobs، 55 مجلداً، و101 ملفاً تحت phases منها 60 تقريراً، و25 migration، و6 workflows، و47 PHP test files؛ recursive tree أعاد `truncated=false`.
 - لا توجد مرحلة Backend runtime جديدة يمكن فتحها بأمان اعتماداً على CI وحده: 12A تنتظر اعتماد client-local device/guest merge وowner re-key المحظور بموجب D-054، وقرارات Firebase وplaylist import. 12B/12C تنتظر source/target backup/restore والموافقة؛ 13A تصميم مكتمل و13B تنتظر Phase12 وقرارات الخدمات.
 - الإجراء التالي المسموح هو استئناف العمل فور فتح المالك للعائق المعني أو اعتماد سياسات الهوية/الاستيراد/المصدر والوجهة. لا ينشأ فرع جديد، ولا يتم الوصول إلى مستودع التطبيق، ولا يتم تشغيل migration حقيقي أو تغيير secrets/deploy خلال هذا التحقق.
+
+
+## 53. مزامنة شاملة للمصدر وملفات phases وتقييم الجاهزية — 8 ديسمبر 2026
+
+- رأس `main` الذي تمت مراجعته: `3511b279a1f39a3adc4901e018fae5c819f8172d`؛ الفرع الوحيد `main`، ولا توجد PRs مفتوحة؛ Git recursive tree `truncated=false`.
+- بوابات CI الأربع على SHA نفسه: Docker #745، Security #491، Authentication #367، Pint #489 — جميعها SUCCESS. Docker #745: SQLite Feature 181/2,017؛ PostgreSQL Integration 34/605 مع تخطي حالتي S3 ضمن مجموعة PostgreSQL؛ S3Mock منفصل 2/15؛ Neon-shaped PostgreSQL 18 rehearsal وsynthetic encrypted/full-schema backup/restore وnon-root runtime وisolated rollback PASS.
+- جرد الشجرة قبل إضافة هذا التقرير: 292 blobs، 55 مجلداً، 103 ملفات تحت `phases/` منها 60 report، 25 migration، 6 workflows، 26 Feature و15 Integration و5 Fixtures.
+- تم تحديث الفهارس العليا وFeature Matrix وWorkflow Inventory وAPI/Database inventories لتعكس SHA/CI الحالي، مع وسم مراجع Android بأنها تاريخية وعدم إعادة فحص مستودع التطبيق وفق D-054.
+- تظل المراحل 00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08/09/10/12/13 IN_PROGRESS؛ Phase11 PAUSED/DEFERRED؛ Phase14/15 PROPOSED / ENTRY BLOCKED. لا تتغير حالات المراحل بسبب هذه المزامنة التوثيقية.
+- الحكم: Backend جاهز للتطوير والاختبارات المحلية/المعزولة، لكنه غير معتمد للاستخدام اليومي المستضاف أو الإطلاق العام قبل معالجة مخطط قاعدة الإنتاج والتخزين الدائم والمتوافق والبريد/المصادقة الحقيقية والنشر والتعافي والسعة.
+- التقرير الكامل: `phases/reports/PHASES-FULL-PROJECT-AND-READINESS-SYNC-2026-12-08.md`.
+- لم يُنفذ deploy أو production migration أو secret/DNS/provider change أو كتابة في قاعدة بيانات حقيقية.
