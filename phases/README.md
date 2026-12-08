@@ -180,3 +180,11 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - النتيجة قبول جزئي لشريحة التطبيق فقط؛ لا تغلق Phase12A: snapshot/write barrier/delta، conflict resolution، stale-cursor invalidation وFirebase backend exchange policy لا تزال غير مكتملة. 12B/12C و13B تبقى gated. راجع PHASE-12-DATA-MIGRATION-CUTOVER.md وسجل التدقيق المحدث.
 
 41. reports/PHASES-FULL-PROJECT-AND-READINESS-SYNC-2026-12-08.md — المزامنة الشاملة لرأس main وCI وتقارير المراحل ومصفوفة الميزات وتقييم الاستخدام الشخصي/الإنتاجي.
+
+
+## خطة إغلاق العوائق قبل النشر — 9 ديسمبر 2026
+
+- [الخطة التنفيذية P0/P1/P2 وبوابات النشر](PRELAUNCH-REMEDIATION-PLAN.md)
+- [تقرير جرد الجاهزية وتصنيف العوائق](reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md)
+
+الأقسام A–H تنفذ على `main` فقط وبنطاق Backend فقط. يبدأ العمل بالقسم A؛ لا تغلق أي شريحة قبل الاختبارات وبوابات CI على SHA نفسه.

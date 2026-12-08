@@ -1,0 +1,122 @@
+# خطة إغلاق العوائق الحرجة والمرتفعة والمتوسطة قبل نشر RAVEN23 Backend
+
+**التاريخ:** 9 ديسمبر 2026  
+**المستودع:** `m5ham3ds/RAVEN23-BACKEND` — **الفرع:** `main` فقط  
+**خط الأساس المدقق:** `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d`؛ Docker #746 وSecurity #492 وAuthentication #368 وPint #490 كلها SUCCESS على الالتزام نفسه.  
+**النطاق:** Backend فقط، بموجب D-054.
+
+## 1. الهدف وحدود الخطة
+
+إغلاق كل ما يمكن معالجته داخل Backend من النواقص الحرجة والمرتفعة والمتوسطة، وإعداد شروط النشر في قائمة قبول منفصلة. لا يعني ذلك السماح بالنشر الآن؛ أعمال المزودين والبيانات الحية والـsecrets والـdeployment تبقى محجوبة بقرارات D-050/D-051 وموافقة المالك.
+
+الثوابت:
+- `main` فقط؛ لا فروع إضافية.
+- D-054: لا قراءة أو تعديل لمستودع Android حتى إعادة فتحه صراحة.
+- D-050/D-051: لا اختيار أو تفعيل نهائي للاستضافة أو DB أو object storage أو mail أو Push أو payment أو monitoring أو DNS قبل إكمال تطوير Backend وموافقة المالك.
+- D-056: Render + Neon + Cloudflare R2 مرشح اقتصادي للتقييم فقط.
+- D-057: كل مزود قابل للاستبدال منفرداً دون تغيير Domain أو API.
+- لا production migrations، أو deploy، أو نقل بيانات حقيقية، أو تعديل أسرار/موارد خارجية ضمن العمل الحالي.
+
+## 2. تعريف الأولوية
+
+| الرمز | المعنى | قاعدة التنفيذ |
+|---|---|---|
+| P0 — حرج | قد يسبب كشف بيانات أو فقدها أو يمنع اعتماد الهوية/قاعدة البيانات | يعالج أولاً، والنشر محجوب حتى الإغلاق أو استثناء مكتوب |
+| P1 — مرتفع | نقص أساسي في الحساب أو API أو التشغيل أو توافق المنتج | يغلق قبل الإصدار الذي يعتمد عليه |
+| P2 — متوسط | موثوقية أو سعة أو صيانة أو وظيفة تجارية/إضافية | يغلق حسب نطاق الإصدار، أو يؤجل بقرار واضح |
+| GATE — شرط نشر | إجراء تشغيلي لا يغلق بتعديل الكود فقط | يحتاج دليلاً وموافقة مستقلة |
+
+## 3. سجل العوائق
+
+### P0 — حرج
+
+| ID | العائق والحالة | الإجراء ومعيار الإغلاق |
+|---|---|---|
+| P0-01 Private media | مسار الرفع والتنزيل كان يقرأ الملف كاملاً في الذاكرة؛ مسار S3/Flysystem استخدم ACL عند الكتابة/التحقق، وهو غير مناسب لمسار R2. | streaming للرفع والتنزيل، adapter S3-compatible لا يرسل ACL ولا يستدعي GetObjectAcl/PutObjectAcl، وفحوص owner-scope وSHA-256 وTTL وعدم نشر الملفات. هذه أول شريحة تنفيذ. |
+| P0-02 DB schema drift | تقرير Neon read-only بتاريخ 3 ديسمبر رصد 25 migration حالية مقابل 9 ledger rows: 17 migration حالية غير مسجلة وسجل تاريخي واحد لا يقابله ملف حالي. | إبقاء القاعدة HOLD؛ تأكيد الهدف، backup مشفر، restore معزول، مقارنة schema/rows/indexes/constraints/sequences/ledger، وخطة forward migration معتمدة. لا تشغيل migrate استكشافياً على قاعدة حية. |
+| P0-03 Firebase identity | `POST /api/v1/auth/firebase/exchange` غير موجود؛ Google verifier ليس Firebase Secure Token verifier. سياسة إنشاء/ربط الحساب وفحص disabled/revoked لم تعتمد. | لا auto-link عبر البريد ولا ثقة بـUID من العميل. اعتماد السياسة أولاً ثم verifier مستقل وجدول mapping فريد واختبارات التزامن والتعارض وعدم إصدار token قبل اكتمال الربط. |
+| P0-04 Data owner migration | Phase12A لم تغلق كلياً؛ synthetic CI لا يساوي قبول نقل حقيقي. | snapshot ثابت وACK/delta/conflict/cursor handling وrollback في بيانات اصطناعية، مع حفظ المصدر. Phase12B/12C تتطلبان backup/restore وموافقة مباشرة. |
+| P0-05 Security boundary | الكود وCI يثبتان عدة حواجز، لكن إعدادات Staging الحية وsecret rotation وnetwork allowlists غير مقبولة بعد. | مراجعة app/migrator identities وTLS وCORS وtrusted proxies وsecret injection، ثم أدلة Staging بعد اعتماد المزود. |
+
+### P1 — مرتفع
+
+| ID | العائق والحالة | الإجراء ومعيار الإغلاق |
+|---|---|---|
+| P1-01 Account recovery | منطق verification/reset موجود، لكن الإرسال الخارجي معطل؛ forgot-password يرجع 503 عندما mail غير جاهز. | إكمال mail sink/action URL/retry tests الآن؛ اختبار delivery فعلي لاحقاً بعد اختيار وموافقة مزود البريد. |
+| P1-02 Google OAuth | verifier موجود، لكن الاختبارات الاصطناعية لا تثبت OAuth حقيقياً على Android. | Backend tests تستمر؛ E2E الحقيقي عند إعادة فتح D-054 واعتماد Staging. |
+| P1-03 Sync/snapshot contracts | Phase07 مكتملة وفق تقارير الإغلاق، لكن Phase12A تشمل أوسع من sync اليومي: owner mapping وsnapshot/ACK/delta. | تثبيت replay/idempotency/tombstone/conflict/rollback في Backend؛ client-owned acceptance ينتظر D-054. |
+| P1-04 Missing API contracts | 41 route records؛ Firebase exchange وplaylist import وBootstrap وannouncement/message-read غير موجودة. | لا endpoints بالتخمين؛ مطابقة التطبيق بعد إعادة فتح المستودع، وقرار source-of-truth/privacy قبل Phase14/15. |
+| P1-05 Phase08 | Outbox/queue/retry/dead-letter وتسجيل Push موجودة؛ لا sender حقيقي أو object bucket staging. | إكمال provider-neutral contracts والاختبارات. الإرسال والتخزين الخارجي يبقيان off حتى الموافقة. |
+| P1-06 Release enforcement | البوابات تنجح لكن `main.protected=false`. | تنفيذ 10B يدوياً بصلاحية Admin بعد اكتمال الخطة، وإثبات required checks وPR/review enforcement. |
+| P1-07 Operations | Backup/restore والـrollback مثبتة في CI اصطناعي فقط؛ لا backup حي أو alerts أو RPO/RTO مقاس. | runbooks ومؤشرات محايدة الآن؛ backup/restore/alerts الفعلية على Staging لاحقاً بموافقة. |
+
+### P2 — متوسط
+
+| ID | العائق والحالة | الإجراء ومعيار الإغلاق |
+|---|---|---|
+| P2-01 Capacity | اختبار 8 عمال صغير واصطناعي، ولا يثبت 1,000 مستخدم متزامن. | تعريف workload profile ثم load test تدريجي معزول وقياس P50/P95/5xx/DB connections/queue lag. |
+| P2-02 Retention/cost | quota الافتراضية غير محدودة والتنظيف معطل؛ قرارات retention/egress/cost مؤجلة. | سياسات واختبارات حذف وتصدير واحتفاظ؛ القيم النهائية بعد قياس ومتطلبات المزود. |
+| P2-03 Playlist import | TMDB/IMDb import غير منفذ. | شريحة مستقلة بعد اعتماد source-resolution contract؛ ليس شرطاً للحسابات الأساسية. |
+| P2-04 Commercial billing | 09A–09F منفذة برمجياً؛ `purchases_enabled=false` و`plans=[]`. | تبقى المشتريات معطلة؛ استكمال الأسعار والشراء/webhooks بعد قرار تجاري ومزود دفع. |
+| P2-05 Bootstrap/announcements | Phase14/15 محجوبتان عند عقد النشر/المصدر/الخصوصية. | تنفذان فقط إذا تم اعتمادهما للإصدار وبعد قبول DTO وsource-of-truth والنشر. |
+
+## 4. الأقسام التنفيذية A–H
+
+| القسم | الأولوية | المحتوى | بوابة الخروج |
+|---|---|---|---|
+| A — Private Media Safety & Streaming | P0 | streaming، adapter no-ACL، الخصوصية، owner-scope، checksum، expiry، compensation | Feature + PostgreSQL + S3Mock tests ثم بوابات CI الأربع على SHA واحد |
+| B — Identity & Account Recovery | P0/P1 | قرار Firebase، verifier وربط UID الآمن، mail sink/action URL، Google flow | قرار هوية موثق واختبارات concurrency/conflict/no-token-before-link؛ البريد الفعلي لاحقاً |
+| C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison | ledger/schema/rows/sequences/constraints متطابقة في هدف معزول؛ قاعدة الإنتاج HOLD إلى الموافقة |
+| D — Sync, Snapshot & Contracts | P0/P1 | snapshot/delta/ACK/conflict/cursor safety، playlist import، API contract gaps | replay بلا فقد وحفظ source ومطابقة العقد؛ لا اختبار تطبيق حتى فتح D-054 |
+| E — Notifications & Runtime APIs | P1 | mail sink/outbox، Push remains disabled، قرارات Bootstrap/Announcements | لا sender حقيقي بلا provider approval؛ endpoints فقط بعد اعتماد العقد |
+| F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
+| G — Reliability, Capacity & Operations | P1/P2 | load profile، SLI/SLO، backup/restore، retention، alerts، runbooks | قياسات Staging موثقة، RPO/RTO مقاسان، واستعادة مجربة |
+| H — Release & Pre-Publish Gate | GATE | 10B، Staging، secrets/TLS، tested digest، rollback، go/no-go | جميع البوابات مغلقة وموافقة المالك؛ لا registry push/deploy/cutover قبلها |
+
+## 5. ترتيب التنفيذ
+
+1. القسم A أولاً لحماية ملفات المستخدم ومعالجة buffering وACL incompatibility.
+2. القسم B بعد اعتماد سياسة الهوية؛ كل ما لم يحسم يبقى fail-closed.
+3. القسم C على قواعد اصطناعية/معزولة دون كتابة إنتاجية.
+4. القسم D لإكمال سلامة snapshot والعقود.
+5. القسم E مع إبقاء mail/Push disabled حتى قرار provider.
+6. القسم G للقياس والتعافي واختبارات السعة.
+7. القسم F عند اعتماد أن monetization جزء من الإصدار.
+8. القسم H بعد إغلاق الشروط والموافقات.
+
+## 6. شروط النشر الإلزامية
+
+- [ ] كل P0 مغلق أو له استثناء مكتوب محدد المخاطر.
+- [ ] Docker وSecurity وAuthentication وPint ناجحة على SHA واحد.
+- [ ] Gitleaks/Trivy/Composer audit بلا HIGH/CRITICAL قابلة للإصلاح.
+- [ ] `main` محمي وrequired checks مفعّلة (10B).
+- [ ] نفس OCI image digest المختبر هو الذي ينتقل للنشر، مع provenance وSBOM وrelease manifest.
+- [ ] Staging معزولة وTLS/CORS/trusted proxies/roles/secrets مقبولة.
+- [ ] Backup مشفر استُعيد إلى هدف مستقل، وقورنت schema/rows/constraints/indexes/sequences/ledger.
+- [ ] تخزين الملفات خاص فعلياً على الهدف، بلا ACL غير مدعوم؛ اختبارات upload/download/unauthorized/expiry/delete/restore ناجحة.
+- [ ] Mail/Push/Payment مختبرة عند تفعيلها؛ وإلا تبقى disabled ولا يعتمد عليها التطبيق.
+- [ ] اختبارات auth/session/revoke/sync/API contract على Staging دون بيانات إنتاج.
+- [ ] load profile واقعي ونتائج P95/5xx/DB/queue موثقة.
+- [ ] backup/restore/alerts/RPO/RTO/runbooks/rollback مجربة.
+- [ ] موافقة المالك على provider/region/budget/secrets/deploy/cutover كل على حدة.
+
+## 7. ما يؤجل صراحة
+
+- اختيار مزودي الاستضافة/DB/storage/mail/Push/payment/monitoring/DNS والمنطقة والخطة، وإنشاء موارد أو credentials/secrets.
+- نشر OCI image إلى Registry أو Staging/Production deployment أو DNS cutover.
+- أي migration أو نقل أو استعادة إلى بيانات مستخدمين حقيقية قبل backup وموافقة مباشرة.
+- sender فعلي للبريد أو Push واختيار FCM/OneSignal؛ flags تبقى على الوضع الآمن.
+- المدفوعات/Top-up/pricing ما لم يعتمد إطلاق تجاري.
+- لوحة إدارة وإدارة الإعلانات وBootstrap إن لم يعتمدها مالك المنتج.
+- اختبار Android أو فتح مستودع التطبيق حتى إعادة فتح D-054 صراحة.
+
+## 8. معايير إغلاق الشريحة
+
+لا تغلق الشريحة بمجرد إنشاء الملفات أو build. يلزم تقرير، قائمة ملفات وجداول، Feature/PostgreSQL/security tests، نجاح البوابات الأربع على SHA واحد، تحديث STATUS/MASTER_PLAN/README/phase report، وتصنيف الحالة COMPLETE أو IN_PROGRESS أو WAITING_EXTERNAL أو DEFERRED_BY_OWNER.
+
+## 9. الوضع الحالي
+
+- baseline `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d` اجتاز CI 4/4؛ Docker #746 شمل release signing والـrollback rehearsal.
+- القسم A هو أول قسم قيد البدء؛ لا يقبل قبل CI على SHA الذي يتضمن تغييراته.
+- لا تغيير API manifest أو migration أو production config مخطط في القسم A.
+- لا خدمة حية أو قاعدة إنتاج أو secrets أو bucket أو deployment مستخدم.

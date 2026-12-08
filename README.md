@@ -128,3 +128,12 @@ Google sign-in requires a verified Google identity token. A synthetic token acce
 ## Current limitations
 
 Email verification and password-reset notifications are queued and encrypted, but delivery remains disabled until an outbound provider and action URL are configured. Plan-based maximum device limits and an active-device listing endpoint are not implemented. Do not consider the backend production-ready until real-device Google sign-in, email verification/reset delivery, abuse controls, backups, monitoring and object storage are completed.
+
+
+## Backend pre-publish remediation plan
+
+Current P0/P1/P2 remediation and release gates are tracked in:
+- `phases/PRELAUNCH-REMEDIATION-PLAN.md`
+- `phases/reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md`
+
+Active work remains Backend-only on `main`. See the plan for the current section and deferred provider decisions.

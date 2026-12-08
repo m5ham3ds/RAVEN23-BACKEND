@@ -2,11 +2,18 @@
 
 **آخر تحديث:** 8 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository SHA:** `3511b279a1f39a3adc4901e018fae5c819f8172d` — Docker #745, Security #491, Authentication #367 and Pint #489 all SUCCESS on the exact same SHA (6 December 2026); Docker #745 also completed the trusted-main release-signing job.
+**Latest fully CI-verified repository baseline before this remediation:** `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d` — Docker #746, Security #492, Authentication #368 and Pint #490 all SUCCESS on the exact same SHA (8 December 2026); Docker #746 also completed the trusted-main release-signing job. The new remediation code must pass the four gates on its own resulting SHA.
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not routes or migrations.
 **Verified release evidence:** Docker #745 on `3511b279a1f39a3adc4901e018fae5c819f8172d` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
+
+## خطة الإغلاق الحالية — 9 ديسمبر 2026
+
+- الخطة التفصيلية: `phases/PRELAUNCH-REMEDIATION-PLAN.md`.
+- تقرير التدقيق وتصنيف العوائق: `phases/reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md`.
+- الأقسام A–H تفصل P0/P1/P2 وبوابات النشر. التنفيذ يبدأ بالقسم A للملفات الخاصة والـstreaming.
+- لا نشر أو migration إنتاجية أو secrets/resources خارجية؛ D-054 وD-050/D-051 وD-056/D-057 مستمرة.
 
 ## 1. ملخص المراحل
 
@@ -20,7 +27,7 @@
 | 05 — أساس بيانات المستخدم | COMPLETE | profile/preferences/devices وAPI/export واختبارات SQLite/PostgreSQL. |
 | 06 — المكتبة وسجل المشاهدة والقوائم | COMPLETE | Docker #397: 81 Feature/824 assertions و9 PostgreSQL/219 assertions؛ Auth #19: 20 SQLite/151 assertions و4 PostgreSQL/99 assertions؛ Security #143 ناجح. |
 | 07 — المزامنة بين الأجهزة والعمل دون اتصال | COMPLETE | Flutter Android CI على `d9418ea`: 496 Flutter tests و25 Android ABI/offline tests؛ Backend Docker على `1d354f7`: 8 عمال PostgreSQL مستقلين، timestamp=5000 هو الفائز، daily aggregate متسق، وقياسات request/response/latency/conflict موثقة في تقرير الإغلاق. جميع بوابات Backend الأربع وAndroid CI ناجحة. |
-| 08 — التخزين والإشعارات والمهام | IN_PROGRESS | الأساس المحايد للمزود و08A–08K منفذ ومختبر؛ real S3/mail/Push وretention/cost مؤجلة إلى ما بعد التطوير؛ الإرسال معطل افتراضيًا. |
+| 08 — التخزين والإشعارات والمهام | IN_PROGRESS | 08A–08K منفذة ومختبرة؛ القسم A يبدأ 08L لمعالجة private media streaming وS3-compatible no-ACL adapter، وقبوله معلق على CI للـSHA الجديد. real mail/Push/provider staging وسياسات retention/cost مؤجلة؛ الإرسال معطل افتراضياً. |
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |

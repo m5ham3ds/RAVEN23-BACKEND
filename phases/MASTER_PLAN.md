@@ -492,3 +492,12 @@ Backend HEAD 6e9a1082114d29cf92c22d30c762870e3485eab1 passed Docker #739, Securi
 - لا يزال عقد API عند 41 route records، وآخر تغيير schema/API معروف هو عقد مشاركة القوائم على `00f809bbad92c6a0709e159802cd8db0bd0c05b5`. لا تضف endpoint أو migration لتلبية توقعات العميل دون contract review ومعايير اختبار.
 - Backend جاهز للتطوير والاختبارات المحلية/المعزولة، وليس إطلاقاً مستضافاً معتمداً؛ موانع التشغيل والتخزين والـdelivery وBootstrap/messages وقاعدة Neon موثقة في تقرير 8 ديسمبر.
 - D-054 وD-050/D-051 وD-056/D-057 وسياسة main-only تظل نافذة دون تغيير.
+
+
+## 12. خطة إغلاق العوائق الحرجة والمرتفعة والمتوسطة قبل النشر — 9 ديسمبر 2026
+
+تم توحيد النواقص في خطة تنفيذ P0/P1/P2 وبوابات النشر:
+- `PRELAUNCH-REMEDIATION-PLAN.md` — الأقسام A–H، معايير الخروج، checklist وشروط التأجيل.
+- `reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md` — تقرير المزامنة وتصنيف المخاطر.
+- بدأ ترتيب التنفيذ بالقسم A: private media streaming وS3-compatible no-ACL boundary. يبقى القبول مشروطاً بـCI على SHA التغيير.
+- لا يتغير D-054 أو main-only أو D-050/D-051 أو D-056/D-057. لا اختيار مزود أو موارد أو deploy أو بيانات إنتاج ضمن خطة الكود الحالية.
