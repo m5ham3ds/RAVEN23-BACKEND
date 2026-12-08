@@ -120,7 +120,7 @@ class UserMediaTest extends TestCase
         $cacheControl = (string) $download->headers->get('Cache-Control');
         $this->assertStringContainsString('private', $cacheControl);
         $this->assertStringContainsString('no-store', $cacheControl);
-        $this->assertSame($uploaded['bytes'], $download->getContent());
+        $this->assertSame($uploaded['bytes'], $download->streamedContent());
     }
 
     public function test_upload_and_delete_write_ordered_private_media_journal_events_when_enabled(): void
@@ -154,10 +154,11 @@ class UserMediaTest extends TestCase
         $uploaded = $this->uploadAvatar($account['token']);
 
         $this->assertNotSame('', $uploaded['temporary_url']);
-        $this->get($uploaded['temporary_url'])
+        $temporaryDownload = $this->get($uploaded['temporary_url'])
             ->assertOk()
-            ->assertContent($uploaded['bytes'])
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertSame($uploaded['bytes'], $temporaryDownload->streamedContent());
 
         $tamperedUrl = str_replace(
             '/user/media/'.$account['id'].'/',

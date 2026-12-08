@@ -68,13 +68,24 @@ class UserMediaController extends Controller
             $mediaId,
             $extension,
         );
-        $contents = $file->get();
+        $realPath = $file->getRealPath();
+        $sizeBytes = (int) $file->getSize();
+        $checksum = is_string($realPath) ? hash_file('sha256', $realPath) : false;
+
+        if (! is_string($realPath) || ! is_string($checksum)) {
+            throw new \RuntimeException('The uploaded media could not be read safely.');
+        }
+
+        $stream = fopen($realPath, 'rb');
+        if (! is_resource($stream)) {
+            throw new \RuntimeException('The uploaded media stream could not be opened.');
+        }
+
         $originalName = basename(str_replace('\\', '/', (string) $file->getClientOriginalName()));
         $originalName = preg_replace('/[\x00-\x1F\x7F]/u', '', $originalName) ?? 'upload';
         $originalName = trim(mb_substr($originalName, 0, 180));
         $originalName = $originalName !== '' ? $originalName : 'upload';
 
-        $sizeBytes = strlen($contents);
         $quotaBytes = max(0, (int) config('filesystems.user_media_quota_bytes', 0));
 
         try {
@@ -84,9 +95,10 @@ class UserMediaController extends Controller
                 $objectKey,
                 $originalName,
                 $mimeType,
-                $contents,
+                $stream,
                 $mediaId,
                 $sizeBytes,
+                $checksum,
                 $quotaBytes,
             ) {
                 // Lock the account row to serialize quota checks across concurrent uploads.
@@ -106,7 +118,7 @@ class UserMediaController extends Controller
                     }
                 }
 
-                $this->storage->put($objectKey, $contents);
+                $this->storage->putStream($objectKey, $stream, $sizeBytes);
 
                 $media = new UserMedia([
                     'purpose' => $purpose,
@@ -114,7 +126,7 @@ class UserMediaController extends Controller
                     'original_name' => $originalName,
                     'mime_type' => $mimeType,
                     'size_bytes' => $sizeBytes,
-                    'checksum_sha256' => hash('sha256', $contents),
+                    'checksum_sha256' => $checksum,
                 ]);
                 $media->setAttribute('id', $mediaId);
                 $owner->media()->save($media);
@@ -134,6 +146,10 @@ class UserMediaController extends Controller
             }
 
             throw $exception;
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
         }
 
         return response()->json([
@@ -187,9 +203,9 @@ class UserMediaController extends Controller
 
     private function mediaResponse(UserMedia $media): Response|JsonResponse
     {
-        $contents = $this->storage->get($media->object_key);
+        $stream = $this->storage->getStream($media->object_key);
 
-        if ($contents === null) {
+        if ($stream === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'The requested media file was not found.',
@@ -199,13 +215,26 @@ class UserMediaController extends Controller
         $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $media->original_name) ?: 'download';
         $disposition = $media->purpose === 'avatar' ? 'inline' : 'attachment';
 
-        return response($contents)
-            ->header('Content-Type', $media->mime_type)
-            ->header('Content-Length', (string) strlen($contents))
-            ->header('Content-Disposition', $disposition.'; filename="'.$filename.'"')
-            ->header('Cache-Control', 'private, no-store, max-age=0')
-            ->header('Pragma', 'no-cache')
-            ->header('X-Content-Type-Options', 'nosniff');
+        return response()->stream(
+            static function () use ($stream): void {
+                try {
+                    fpassthru($stream);
+                } finally {
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                }
+            },
+            200,
+            [
+                'Content-Type' => $media->mime_type,
+                'Content-Length' => (string) ((int) $media->size_bytes),
+                'Content-Disposition' => $disposition.'; filename="'.$filename.'"',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
     }
 
     private function serializeMedia(UserMedia $media): array

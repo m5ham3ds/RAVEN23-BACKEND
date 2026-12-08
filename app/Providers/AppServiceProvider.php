@@ -8,6 +8,9 @@ use App\Contracts\Storage\PrivateObjectStorage;
 use App\Services\Notifications\LaravelNotificationOutboxTransport;
 use App\Services\Notifications\DisabledPushNotificationTransport;
 use App\Services\Storage\FilesystemPrivateObjectStorage;
+use App\Services\Storage\S3CompatiblePrivateObjectStorage;
+use Aws\S3\S3ClientInterface;
+use RuntimeException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -24,8 +27,31 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(PrivateObjectStorage::class, static function (): PrivateObjectStorage {
             $disk = (string) config('filesystems.private_disk', 'private_media');
+            $diskConfig = (array) config("filesystems.disks.{$disk}", []);
+            $filesystem = Storage::disk($disk);
 
-            return new FilesystemPrivateObjectStorage(Storage::disk($disk));
+            if (($diskConfig['driver'] ?? null) === 's3') {
+                $client = method_exists($filesystem, 'getClient')
+                    ? $filesystem->getClient()
+                    : null;
+
+                if (! ($client instanceof S3ClientInterface)) {
+                    throw new RuntimeException('The configured S3-compatible private storage client is unavailable.');
+                }
+
+                $root = implode('/', array_filter([
+                    trim((string) ($diskConfig['root'] ?? ''), '/'),
+                    trim((string) ($diskConfig['prefix'] ?? ''), '/'),
+                ]));
+
+                return new S3CompatiblePrivateObjectStorage(
+                    $client,
+                    (string) ($diskConfig['bucket'] ?? ''),
+                    $root,
+                );
+            }
+
+            return new FilesystemPrivateObjectStorage($filesystem);
         });
     }
 

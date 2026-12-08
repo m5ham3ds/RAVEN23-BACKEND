@@ -43,7 +43,8 @@ class S3PrivateObjectStorageTest extends TestCase
         try {
             $this->assertTrue($storage->exists($key));
             $this->assertSame($contents, $storage->get($key));
-            $this->assertSame('private', Storage::disk('s3')->getVisibility($key));
+            // Object ACL inspection is intentionally unavailable on ACL-less providers.
+            // The production bucket/account policy must remain private.
 
             $objects = iterator_to_array($storage->listObjects('integration'));
             $matching = array_values(array_filter(
@@ -114,7 +115,7 @@ class S3PrivateObjectStorageTest extends TestCase
             $this->assertTrue($source->exists($sourceKey));
             $this->assertTrue($destination->exists($destinationKey));
             $this->assertSame($contents, $destination->get($destinationKey));
-            $this->assertSame('private', Storage::disk('s3')->getVisibility($destinationKey));
+            // The provider-neutral adapter never relies on object ACLs.
         } finally {
             $destination->delete($destinationKey);
         }

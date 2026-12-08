@@ -13,14 +13,64 @@ final class FilesystemPrivateObjectStorage implements PrivateObjectStorage
 
     public function put(string $key, string $contents): void
     {
+        $stream = fopen('php://temp', 'w+b');
+
+        if (! is_resource($stream)) {
+            throw new RuntimeException('A temporary stream could not be opened.');
+        }
+
+        try {
+            $written = fwrite($stream, $contents);
+            if ($written !== strlen($contents)) {
+                throw new RuntimeException('The private object could not be staged for upload.');
+            }
+
+            rewind($stream);
+            $this->putStream($key, $stream, strlen($contents));
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    public function putStream(string $key, $stream, ?int $sizeBytes = null): void
+    {
         $this->assertValidKey($key);
 
-        if (! $this->filesystem->put($key, $contents, ['visibility' => 'private'])) {
+        if (! is_resource($stream)) {
+            throw new InvalidArgumentException('A readable object stream is required.');
+        }
+
+        if ($sizeBytes !== null && $sizeBytes < 0) {
+            throw new InvalidArgumentException('The object size cannot be negative.');
+        }
+
+        if (! $this->filesystem->writeStream($key, $stream, ['visibility' => 'private'])) {
             throw new RuntimeException('The private object could not be stored.');
         }
     }
 
     public function get(string $key): ?string
+    {
+        $stream = $this->getStream($key);
+
+        if ($stream === null) {
+            return null;
+        }
+
+        try {
+            $contents = stream_get_contents($stream);
+
+            if (! is_string($contents)) {
+                throw new RuntimeException('The private object could not be read.');
+            }
+
+            return $contents;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    public function getStream(string $key): mixed
     {
         $this->assertValidKey($key);
 
@@ -28,12 +78,13 @@ final class FilesystemPrivateObjectStorage implements PrivateObjectStorage
             return null;
         }
 
-        $contents = $this->filesystem->get($key);
-        if (! is_string($contents)) {
-            throw new RuntimeException('The private object could not be read.');
+        $stream = $this->filesystem->readStream($key);
+
+        if (! is_resource($stream)) {
+            throw new RuntimeException('The private object stream could not be opened.');
         }
 
-        return $contents;
+        return $stream;
     }
 
     public function exists(string $key): bool

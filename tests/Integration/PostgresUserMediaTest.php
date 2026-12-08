@@ -106,8 +106,9 @@ class PostgresUserMediaTest extends TestCase
         Auth::forgetGuards();
         $download = $this->get($temporaryUrl)
             ->assertOk()
-            ->assertContent($contents)
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertSame($contents, $download->streamedContent());
         $cacheControl = (string) $download->headers->get('Cache-Control');
         $this->assertStringContainsString('private', $cacheControl);
         $this->assertStringContainsString('no-store', $cacheControl);

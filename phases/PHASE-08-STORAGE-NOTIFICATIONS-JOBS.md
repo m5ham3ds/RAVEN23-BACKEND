@@ -1,6 +1,6 @@
 # المرحلة 08 — تخزين الملفات والإشعارات والمهام الخلفية
 
-**الحالة:** IN_PROGRESS — 08A–08I منفذة ومجتازة CI، و08K أغلقت اختبار retry/dead-letter: queue/worker، private media API، quota/orphan cleanup، Flysystem/S3Mock، transactional mail outbox، Push subscription registry، provider-neutral encrypted push outbox، default-off/worker guards، outbox status summary وrelay pause عند تعطيل Push. ما زالت real provider staging/delivery وnative idempotency وسياسات retention/cost مفتوحة.  
+**الحالة:** IN_PROGRESS — 08A–08K منفذة ومجتازة CI. بدأ 08L لمعالجة streaming وS3-compatible no-ACL private object access؛ قبول الشريحة ينتظر البوابات الأربع على SHA التغيير. ما زالت real provider staging/delivery وnative mail/Push idempotency وسياسات retention/cost مفتوحة.  
 **الاعتماديات:** 02 و03 و05 COMPLETE؛ Phase04 PARTIAL في تكامل البريد/Google الخارجي. تسمح الاعتمادية الحالية بتطوير queue abstraction وإبقاء الإرسال معطلاً إلى حين staging/provider approval.
 
 ## الهدف
@@ -294,3 +294,18 @@ Docker strict Pint، queue-worker guards، PostgreSQL least-privilege، separate
 ## D-051 — توقيت إعادة فتح القرار بعد نهاية الخطة كاملة
 
 لا يُطلب اختيار أي مزود أو منطقة أو خطة أو تكلفة عند إنهاء هذه المرحلة منفردة. جميع اختيارات المزودين تُؤجل إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل. حتى ذلك الوقت يستمر العمل المحايد الذي لا يحتاج مزودًا، وتبقى معايير القبول التي تستلزم مزودًا حقيقيًا أو staging/device delivery مؤجلة ولا تُسجل COMPLETE. راجع phases/DECISIONS.md (D-050 وD-051).
+
+
+### 08L — Private media streaming and ACL-independent S3-compatible storage (9 December 2026)
+
+**الحالة:** IN_PROGRESS — implementation submitted; exact-SHA CI acceptance pending.
+
+- توسع عقد `PrivateObjectStorage` بعمليتي `putStream` و`getStream`، مع الحفاظ على `put/get` للتوافق مع manifest/migration verifier الحالي.
+- يستخدم local private disk عمليات Flysystem writeStream/readStream مع `visibility=private`.
+- أضيف `S3CompatiblePrivateObjectStorage` منفصل؛ لا يرسل `ACL` في PutObject ولا يستدعي GetObjectAcl/PutObjectAcl. تعتمد خصوصية المزود على سياسة bucket/account private وعلى owner-scoped API.
+- تحول رفع UserMedia إلى فتح ملف الرفع كـstream وحساب SHA-256 عبر hash_file، بدلاً من قراءة الملف كاملاً في string.
+- تحول التنزيل إلى StreamedResponse مع headers الحالية: private/no-store وnosniff وContent-Length من metadata.
+- أضيفت اختبارات stream للقرص المحلي واختبار يثبت غياب ACL في طلب S3 adapter؛ تم تحديث اختبارات S3Mock/PostgreSQL حتى لا تستدعي GetObjectAcl.
+- لا route أو migration أو API manifest change في هذه الشريحة؛ يبقى default private disk local، ولا تفعيل لسيرفر S3 تلقائي.
+- هذه اختبارات تعاقدية ومحاكية فقط؛ لا تثبت أن أي bucket حقيقي private أو أن R2 staging تم اختباره. ذلك يبقى gated بقرار وموافقة منفصلين.
+

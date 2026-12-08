@@ -35,6 +35,32 @@ class PrivateObjectStorageTest extends TestCase
         $this->assertFalse($storage->exists('users/42/avatar.webp'));
     }
 
+    public function test_private_storage_writes_and_reads_object_streams(): void
+    {
+        $storage = app(PrivateObjectStorage::class);
+        $contents = str_repeat('streamed-private-media-', 128);
+        $writeStream = fopen('php://temp', 'w+b');
+
+        try {
+            fwrite($writeStream, $contents);
+            rewind($writeStream);
+            $storage->putStream('users/42/media/stream.txt', $writeStream, strlen($contents));
+        } finally {
+            fclose($writeStream);
+        }
+
+        $readStream = $storage->getStream('users/42/media/stream.txt');
+        $this->assertIsResource($readStream);
+
+        try {
+            $this->assertSame($contents, stream_get_contents($readStream));
+        } finally {
+            fclose($readStream);
+        }
+
+        Storage::disk('private_media')->assertExists('users/42/media/stream.txt');
+    }
+
     public function test_private_storage_streams_object_keys_with_last_modified_timestamps(): void
     {
         Storage::disk('private_media')->put('users/42/media/avatar.webp', 'private-avatar');
