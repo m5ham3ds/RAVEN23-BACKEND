@@ -100,3 +100,13 @@ Phase 05 must start from the agreed phase-chain base after Phase 03/04 governanc
 ## D-051 — توقيت إعادة فتح القرار بعد نهاية الخطة كاملة
 
 لا يُطلب اختيار أي مزود أو منطقة أو خطة أو تكلفة عند إنهاء هذه المرحلة منفردة. جميع اختيارات المزودين تُؤجل إلى ما بعد الانتهاء النهائي من خطة تطوير Backend بالكامل. حتى ذلك الوقت يستمر العمل المحايد الذي لا يحتاج مزودًا، وتبقى معايير القبول التي تستلزم مزودًا حقيقيًا أو staging/device delivery مؤجلة ولا تُسجل COMPLETE. راجع phases/DECISIONS.md (D-050 وD-051).
+
+
+## تحديث القسم B — مراجعة المصادقة واستعادة الحساب — 9 ديسمبر 2026
+
+**حالة Phase04 العامة:** PARTIAL؛ هذا التحديث يضيف تحسينات Backend محايدة ولا يغيّر حدود التكامل الخارجي.
+
+- اجتاز Backend القسم A على SHA `740d21825a7918853908af63a479d64f9e14eeb7`: Docker #750 وSecurity #496 وAuthentication #372 وPint #494 جميعها SUCCESS.
+- بدأ قسم ما قبل الإطلاق B لمعالجة الحواف المتبقية في استعادة الحساب والهوية. التغييرات الجديدة على main تضيف رفضاً fail-closed لروابط action URL المشوهة/غير الآمنة، واستجابة 503 مع Retry-After عند تعذر خدمة مفاتيح Google، واختبارات conflict/claim trust وعدم إصدار جلسة في حالات الفشل.
+- Firebase exchange ما يزال غير منفذ عمداً. لا route أو UID mapping migration أو Firebase verifier أو credentials حتى اعتماد قرارات الهوية في `PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT.md` وبموجب D-050/D-051.
+- Google Android E2E الحقيقي وإرسال البريد الخارجي يبقيان مؤجلين. `RAVEN23_AUTH_MAIL_ENABLED=false` هو الإعداد الافتراضي؛ الاختبارات تستخدم mail sink محلياً فقط.

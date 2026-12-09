@@ -1,8 +1,8 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 8 ديسمبر 2026
+**آخر تحديث:** 9 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository baseline before this remediation:** `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d` — Docker #746, Security #492, Authentication #368 and Pint #490 all SUCCESS on the exact same SHA (8 December 2026); Docker #746 also completed the trusted-main release-signing job. The new remediation code must pass the four gates on its own resulting SHA.
+**Latest fully CI-verified repository SHA:** `740d21825a7918853908af63a479d64f9e14eeb7` — Docker #750, Security #496, Authentication #372 and Pint #494 all SUCCESS on the exact same SHA (9 December 2026); Docker #750 also completed the trusted-main release-evidence signing job.
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not routes or migrations.
 **Verified release evidence:** Docker #745 on `3511b279a1f39a3adc4901e018fae5c819f8172d` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
@@ -23,11 +23,11 @@
 | 01 — مشروع Laravel قابل لإعادة البناء | COMPLETE | Laravel 13 وComposer lock وبناء Docker قابل للتكرار. |
 | 02 — runtime محمول | COMPLETE | FrankenPHP/Caddy وnon-root وliveness/readiness وPHP asset blocking. |
 | 03 — الأمن والرصد | COMPLETE على مستوى الكود وCI | Gitleaks/Trivy وlog redaction وTLS guard وleast-privilege؛ إعدادات المزود والنسخ الاحتياطي قبل الإنتاج. |
-| 04 — المصادقة والحسابات والأجهزة | PARTIAL | Backend code/tests موجودة؛ Google Android الحقيقي والبريد في staging مؤجلان إلى ما بعد نهاية خطة تطوير Backend بالكامل (D-051). |
+| 04 — المصادقة والحسابات والأجهزة | PARTIAL | القسم B بدأ بتحصين action URL، retryable Google-verifier outages، واختبارات identity conflict/claim trust. Firebase exchange وGoogle Android الحقيقي والبريد الخارجي مؤجلة بقرارات D-050/D-051؛ لا تغيير OAuth provider أو إرسال خارجي. |
 | 05 — أساس بيانات المستخدم | COMPLETE | profile/preferences/devices وAPI/export واختبارات SQLite/PostgreSQL. |
 | 06 — المكتبة وسجل المشاهدة والقوائم | COMPLETE | Docker #397: 81 Feature/824 assertions و9 PostgreSQL/219 assertions؛ Auth #19: 20 SQLite/151 assertions و4 PostgreSQL/99 assertions؛ Security #143 ناجح. |
 | 07 — المزامنة بين الأجهزة والعمل دون اتصال | COMPLETE | Flutter Android CI على `d9418ea`: 496 Flutter tests و25 Android ABI/offline tests؛ Backend Docker على `1d354f7`: 8 عمال PostgreSQL مستقلين، timestamp=5000 هو الفائز، daily aggregate متسق، وقياسات request/response/latency/conflict موثقة في تقرير الإغلاق. جميع بوابات Backend الأربع وAndroid CI ناجحة. |
-| 08 — التخزين والإشعارات والمهام | IN_PROGRESS | 08A–08K منفذة ومختبرة؛ القسم A يبدأ 08L لمعالجة private media streaming وS3-compatible no-ACL adapter، وقبوله معلق على CI للـSHA الجديد. real mail/Push/provider staging وسياسات retention/cost مؤجلة؛ الإرسال معطل افتراضياً. |
+| 08 — التخزين والإشعارات والمهام | IN_PROGRESS | 08A–08L code/CI accepted بعد Docker #750/Security #496/Authentication #372/Pint #494 على SHA 740d218؛ real S3/mail/Push provider staging وسياسات retention/cost لا تزال مؤجلة؛ الإرسال الخارجي معطل افتراضياً. |
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
@@ -779,3 +779,12 @@
 - الحكم: Backend جاهز للتطوير والاختبارات المحلية/المعزولة، لكنه غير معتمد للاستخدام اليومي المستضاف أو الإطلاق العام قبل معالجة مخطط قاعدة الإنتاج والتخزين الدائم والمتوافق والبريد/المصادقة الحقيقية والنشر والتعافي والسعة.
 - التقرير الكامل: `phases/reports/PHASES-FULL-PROJECT-AND-READINESS-SYNC-2026-12-08.md`.
 - لم يُنفذ deploy أو production migration أو secret/DNS/provider change أو كتابة في قاعدة بيانات حقيقية.
+
+
+## 54. قبول القسم A وبدء القسم B — 9 ديسمبر 2026
+
+- تم اعتماد القسم A على SHA `740d21825a7918853908af63a479d64f9e14eeb7`: Docker #750، Security #496، Authentication #372، Pint #494 جميعها SUCCESS. وظيفة trusted-main release evidence داخل Docker نجحت أيضاً.
+- تقرير إغلاق A: `reports/PRELAUNCH-SECTION-A-CLOSEOUT-2026-12-09.md`. بقيت Phase08 IN_PROGRESS لأن اختبار مزود التخزين الحقيقي والبريد/Push والاحتفاظ/التكلفة خارج CI.
+- بدأ القسم B — Identity & Account Recovery بأعمال مستقلة عن provider approval: fail-closed action URL validation، retryable Google verifier dependency failures، واختبارات Google identity conflict/claim trust. هذه التغييرات تنتظر CI على commit التالي.
+- Firebase exchange لا يُنفذ حتى اعتماد قرارات project/tenant، UID mapping، unknown-user/link policy، revocation/disabled-user check وruntime credentials وفق D-050/D-051 وملف Phase12A Firebase contract.
+- لا provider credentials أو secrets أو production DB writes أو external mail/Google staging أو deploy. `main` هو الفرع الوحيد وD-054 مستمر.

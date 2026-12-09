@@ -32,7 +32,7 @@
 
 | ID | العائق والحالة | الإجراء ومعيار الإغلاق |
 |---|---|---|
-| P0-01 Private media | عولج buffering وارتباط ACL في الشريحة 08L برمجياً؛ قبول القسم A ما زال معلقاً حتى اجتياز بوابات CI الأربع على SHA واحد وإثبات فحوص الملكية وchecksum وTTL وعدم النشر. | streaming للرفع والتنزيل، adapter S3-compatible لا يرسل ACL ولا يستدعي GetObjectAcl/PutObjectAcl، وفحوص owner-scope وSHA-256 وTTL وعدم نشر الملفات؛ توثيق النتيجة في تقرير القسم A. |
+| P0-01 Private media | **CLOSED — code/CI acceptance 9 Dec 2026.** 08L streaming وS3-compatible no-ACL وowner/checksum/expiry اختبارات اجتازت؛ إثبات bucket provider حقيقي يبقى بوابة staging مستقلة. | تم قبول Feature + PostgreSQL + S3Mock tests وDocker/Security/Authentication/Pint على SHA واحد. راجع تقرير إغلاق A؛ لا يعني ذلك اختيار أو تفعيل مزود تخزين خارجي. |
 | P0-02 DB schema drift | تقرير Neon read-only بتاريخ 3 ديسمبر رصد 25 migration حالية مقابل 9 ledger rows: 17 migration حالية غير مسجلة وسجل تاريخي واحد لا يقابله ملف حالي. | إبقاء القاعدة HOLD؛ تأكيد الهدف، backup مشفر، restore معزول، مقارنة schema/rows/indexes/constraints/sequences/ledger، وخطة forward migration معتمدة. لا تشغيل migrate استكشافياً على قاعدة حية. |
 | P0-03 Firebase identity | `POST /api/v1/auth/firebase/exchange` غير موجود؛ Google verifier ليس Firebase Secure Token verifier. سياسة إنشاء/ربط الحساب وفحص disabled/revoked لم تعتمد. | لا auto-link عبر البريد ولا ثقة بـUID من العميل. اعتماد السياسة أولاً ثم verifier مستقل وجدول mapping فريد واختبارات التزامن والتعارض وعدم إصدار token قبل اكتمال الربط. |
 | P0-04 Data owner migration | Phase12A لم تغلق كلياً؛ synthetic CI لا يساوي قبول نقل حقيقي. | snapshot ثابت وACK/delta/conflict/cursor handling وrollback في بيانات اصطناعية، مع حفظ المصدر. Phase12B/12C تتطلبان backup/restore وموافقة مباشرة. |
@@ -116,9 +116,9 @@
 
 ## 9. الوضع الحالي
 
-- baseline `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d` اجتاز CI 4/4؛ Docker #746 شمل release signing والـrollback rehearsal.
-- بدأ القسم A في c4ba7f614929b2c8dc121ae0d97f8bba53ac00d9 ونُفذت شريحة 08L برمجياً، لكن قبولها رُفض مبدئياً بسبب فشل خطوة Pint داخل Docker #748.
-- Docker #748 اجتاز build و183 Feature tests (202 assertions) واختباري S3Mock (13 assertions)، ثم فشل فقط في Pint على PrivateObjectStorage.php وAppServiceProvider.php.
-- Authentication #370 وSecurity #494 نجحا على SHA نفسه. Pint #492 نجح لكنه كان ينسّق نسخة مؤقتة ويرفع Artifact، ولا يفرض --test على ملفات main؛ تم إصلاح الـworkflow ليصبح validator فعلياً.
-- تم إعداد إصلاح التنسيق وتحديث بوابة Pint وتوثيق المرحلة. الوضع الآن: IN_PROGRESS — بانتظار CI على الالتزام الإصلاحي؛ لا تغلق A إلا بعد نجاح Docker/Security/Authentication/Pint جميعاً على SHA واحد.
-- لا تغيير API manifest أو migration أو production config ضمن A. لا خدمة حية أو قاعدة إنتاج أو secrets أو bucket أو deployment مستخدم.
+- القسم A مقبول على مستوى الكود وCI في 9 ديسمبر 2026. SHA: `740d21825a7918853908af63a479d64f9e14eeb7`; Docker #750 وSecurity #496 وAuthentication #372 وPint #494 جميعها SUCCESS على الالتزام نفسه. Docker أكمل أيضاً وظيفة توقيع أدلة الإصدار الموثوق.
+- 08L streaming/no-ACL مقبولة في CI؛ يبقى اختبار مزود حقيقي وسياسة bucket private على Staging مؤجلاً وفق D-050/D-051. Phase08 العامة تبقى IN_PROGRESS لبقية mail/Push/provider/retention/cost gates.
+- بدأ القسم B — Identity & Account Recovery. الأعمال المحايدة المسموح بها تشمل تثبيت fail-closed mail action URL checks، retryable Google verifier dependency failures، واختبارات conflict/claim trust وعدم إصدار token قبل إكمال ربط الهوية.
+- Firebase exchange لا يزال DEFERRED_BY_OWNER / WAITING_DECISION: لا route أو migration أو verifier أو Firebase credentials قبل اعتماد قرارات القسم 8 من `PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT.md` وبموجب D-050/D-051. لا email auto-link ولا ربط تلقائي بحساب password/Google.
+- البريد الخارجي وGoogle Android E2E الحقيقيان يظلان WAITING_EXTERNAL حتى مراجعة موحدة للمزودين والإعدادات والموافقة؛ `RAVEN23_AUTH_MAIL_ENABLED=false` هو الوضع الافتراضي.
+- لم يطرأ تغيير على API manifest أو migrations أو بيانات حية أو secrets أو مزودين أو deploy. لا مستودع Android ضمن النطاق، وD-054/main-only مستمران.

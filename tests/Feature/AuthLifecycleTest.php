@@ -448,6 +448,158 @@ class AuthLifecycleTest extends TestCase
         $this->app->instance(GoogleIdTokenVerifier::class, $fake);
     }
 
+    private function useGoogleVerifierFailure(): void
+    {
+        $fake = new class extends GoogleIdTokenVerifier
+        {
+            public function verify(string $idToken): ?array
+            {
+                throw new \RuntimeException('Synthetic Google certificate fetch unavailable.');
+            }
+        };
+
+        $this->app->instance(GoogleIdTokenVerifier::class, $fake);
+    }
+
+    public function test_auth_mail_fails_closed_when_disabled_or_action_url_is_unsafe(): void
+    {
+        config([
+            'services.raven23_auth.mail_enabled' => false,
+            'services.raven23_auth.action_url' => 'https://links.raven23.test/auth',
+            'mail.default' => 'array',
+        ]);
+
+        $this->postJson('/api/v1/auth/register', $this->registrationData([
+            'email' => 'mail-disabled@example.test',
+            'username' => 'mail_disabled',
+        ]))->assertCreated()
+            ->assertJsonPath('email_verification_required', true)
+            ->assertJsonPath('verification_email_sent', false);
+
+        $unsafeUrls = [
+            'http://links.raven23.test/auth',
+            'https:/links.raven23.test/auth',
+            'https://user:secret@links.raven23.test/auth',
+            'https://links.raven23.test/auth#fragment',
+            'javascript://links.raven23.test/auth',
+            'raven23:/auth/action',
+        ];
+
+        foreach ($unsafeUrls as $index => $actionUrl) {
+            config([
+                'services.raven23_auth.mail_enabled' => true,
+                'services.raven23_auth.action_url' => $actionUrl,
+            ]);
+
+            $this->postJson('/api/v1/auth/register', $this->registrationData([
+                'email' => "mail-unsafe-{$index}@example.test",
+                'username' => "mail_unsafe_{$index}",
+            ]))->assertCreated()
+                ->assertJsonPath('verification_email_sent', false);
+        }
+
+        $this->assertDatabaseCount('notification_outbox', 0);
+        $this->assertDatabaseCount('email_verification_tokens', 0);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_auth_mail_accepts_a_well_formed_raven23_deep_link(): void
+    {
+        config([
+            'services.raven23_auth.mail_enabled' => true,
+            'services.raven23_auth.action_url' => 'raven23://auth/action?source=mobile',
+            'mail.default' => 'array',
+        ]);
+
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())
+            ->assertCreated()
+            ->assertJsonPath('verification_email_sent', true);
+
+        $this->assertDatabaseCount('notification_outbox', 1);
+        $this->assertDatabaseCount('email_verification_tokens', 1);
+        $this->assertSame('pending', DB::table('notification_outbox')->value('status'));
+        Queue::assertPushedOn('mail', DeliverNotificationOutboxJob::class);
+        $this->assertNotEmpty($registration->json('token'));
+    }
+
+    public function test_google_verification_dependency_failure_is_retryable_and_issues_no_session(): void
+    {
+        $this->useGoogleVerifierFailure();
+        Log::spy();
+
+        $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+        ])->assertStatus(503)
+            ->assertHeader('Retry-After', '30')
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context): bool {
+            return $message === 'RAVEN23 Google identity verification unavailable'
+                && array_key_exists('request_id', $context)
+                && ($context['exception_type'] ?? null) === \RuntimeException::class
+                && ! array_key_exists('id_token', $context)
+                && ! array_key_exists('email', $context);
+        });
+    }
+
+    public function test_google_account_with_matching_email_but_different_subject_returns_conflict_without_session(): void
+    {
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $userId = (int) $registration->json('user.id');
+        $existing = User::findOrFail($userId);
+        $existing->forceFill([
+            'provider' => 'google',
+            'google_id' => 'previous-google-subject',
+            'is_verified' => true,
+            'email_verified_at' => now(),
+        ])->save();
+        $tokenCountBefore = DB::table('personal_access_tokens')->count();
+
+        $this->useGoogleClaims($this->googleClaims([
+            'sub' => 'different-google-subject',
+            'email' => 'raven-test@example.test',
+        ]));
+
+        $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'google_identity_conflict');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $userId,
+            'google_id' => 'previous-google-subject',
+            'email' => 'raven-test@example.test',
+        ]);
+        $this->assertSame($tokenCountBefore, DB::table('personal_access_tokens')->count());
+    }
+
+    public function test_google_uses_verified_token_claims_and_ignores_client_supplied_identity_fields(): void
+    {
+        $this->useGoogleClaims($this->googleClaims([
+            'sub' => 'verified-google-subject',
+            'email' => 'verified-google@example.test',
+            'email_verified' => true,
+        ]));
+
+        $response = $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+            'sub' => 'attacker-controlled-subject',
+            'email' => 'attacker@example.test',
+            'email_verified' => false,
+            'google_id' => 'attacker-controlled-google-id',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $response->json('user.id'),
+            'google_id' => 'verified-google-subject',
+            'email' => 'verified-google@example.test',
+            'provider' => 'google',
+        ]);
+        $this->assertDatabaseMissing('users', ['email' => 'attacker@example.test']);
+    }
+
     public function test_registration_rate_limit_rejects_requests_after_five_attempts(): void
     {
         for ($attempt = 0; $attempt < 5; $attempt++) {

@@ -1,6 +1,6 @@
 # المرحلة 08 — تخزين الملفات والإشعارات والمهام الخلفية
 
-**الحالة:** IN_PROGRESS — 08A–08K منفذة ومجتازة CI. نُفذت 08L برمجياً، لكن فحص Docker #748 كشف مخالفتين تنسيقيتين في أول تحقق؛ تم إصلاحهما وإصلاح Pint workflow ليكون validator حقيقياً. قبول 08L ينتظر البوابات الأربع على SHA الإصلاح. ما زالت real provider staging/delivery وnative mail/Push idempotency وسياسات retention/cost مفتوحة.  
+**الحالة:** IN_PROGRESS — 08A–08L code/CI accepted على SHA `740d21825a7918853908af63a479d64f9e14eeb7` (Docker #750, Security #496, Authentication #372, Pint #494 all SUCCESS). تبقى real storage/mail/Push provider staging وnative delivery/idempotency وسياسات retention/cost مفتوحة؛ الإرسال الخارجي معطل ولا يوجد bucket حقيقي.  
 **الاعتماديات:** 02 و03 و05 COMPLETE؛ Phase04 PARTIAL في تكامل البريد/Google الخارجي. تسمح الاعتمادية الحالية بتطوير queue abstraction وإبقاء الإرسال معطلاً إلى حين staging/provider approval.
 
 ## الهدف
@@ -319,3 +319,10 @@ Docker strict Pint، queue-worker guards، PostgreSQL least-privilege، separate
 - الإجراء: اعتماد تنسيق Pint للملفين، وتحويل workflow Pint إلى فحص pint --test على الملفات المعدلة. لا تغيير في API أو migrations أو مزود التخزين الافتراضي.
 - الحالة الحالية: IN_PROGRESS — waiting for exact-SHA CI after remediation. لا تُغلق 08L ولا القسم A قبل نجاح البوابات الأربع على SHA واحد.
 - تظل خصوصية أي bucket حقيقي شرطاً مستقلاً لسياسة bucket/account الخاصة؛ لا يثبت S3Mock خصوصية مزود حقيقي.
+
+#### 08L — قبول الكود وCI على SHA موحد (9 ديسمبر 2026)
+
+- تم قبول streaming وS3-compatible no-ACL implementation على SHA `740d21825a7918853908af63a479d64f9e14eeb7`.
+- Docker #750 وSecurity #496 وAuthentication #372 وPint #494 — جميعها SUCCESS على SHA نفسه؛ Docker trusted-main release evidence signing نجح.
+- لا يثبت S3Mock خصوصية bucket حقيقي أو نجاح مزود خارجي. يبقى private bucket/account policy وprovider staging اختباراً مستقلاً بعد قرار D-050/D-051.
+- Phase08 العامة تبقى IN_PROGRESS لبقاء mail/Push real delivery، provider staging، native delivery idempotency، وretention/quota/cost decisions.

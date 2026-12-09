@@ -114,3 +114,21 @@ Security #492 اجتازت Gitleaks وفحص المصدر وصورة الإنت�
 ### حدود الإثبات المستمرة
 
 لا يمثل S3Mock اختباراً لخدمة تخزين حية، ولا يثبت أن bucket خارجي خاص. لا يوجد bucket أو مزود أو secret أو إعداد خارجي جديد. التخزين المحلي الخاص يظل الافتراضي، ولا توجد migrations أو تغييرات API في القسم A. Neon ما زالت HOLD، ولم يتم الاتصال بـRender أو Neon أو أي قاعدة بيانات حية.
+
+## تحديث لاحق — إغلاق القسم A وبدء القسم B (9 ديسمبر 2026)
+
+**القسم A — COMPLETE على مستوى code/CI**
+
+على SHA `740d21825a7918853908af63a479d64f9e14eeb7` اجتازت البوابات الأربع جميعها:
+- Docker #750 — SUCCESS، بما فيه trusted-main release evidence signing.
+- Security #496 — SUCCESS.
+- Authentication #372 — SUCCESS.
+- Pint #494 — SUCCESS مع فحص فعلي `pint --test`.
+
+تفاصيل الإغلاق محفوظة في `reports/PRELAUNCH-SECTION-A-CLOSEOUT-2026-12-09.md`. لا يغلق هذا Phase08 بالكامل ولا يثبت مزود تخزين حقيقياً.
+
+**القسم B — IN_PROGRESS**
+
+بدأت أعمال محايدة في mail action URL validation وGoogle verifier retry handling واختبارات identity conflict وverified-claims trust. تقرير التقدم: `reports/PRELAUNCH-SECTION-B-IDENTITY-ACCOUNT-RECOVERY-2026-12-09.md`.
+
+Firebase exchange لا يُنفذ قبل موافقة قرارات الهوية المحددة في Phase12A Firebase contract. البريد الخارجي وGoogle Android E2E الحقيقي واختيار الخدمات لا تزال مؤجلة بموجب D-050/D-051.

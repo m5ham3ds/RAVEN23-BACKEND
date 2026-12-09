@@ -101,7 +101,22 @@ class AuthController extends Controller
 
         $actionUrl = trim((string) config('services.raven23_auth.action_url', ''));
         $parts = $actionUrl !== '' ? parse_url($actionUrl) : false;
-        if (! is_array($parts) || ! in_array(strtolower((string) ($parts['scheme'] ?? '')), ['https', 'raven23'], true)) {
+
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = trim((string) ($parts['host'] ?? ''));
+
+        if (
+            ! in_array($scheme, ['https', 'raven23'], true)
+            || $host === ''
+            || preg_match('/[\x00-\x20\x7F]/', $actionUrl) === 1
+            || array_key_exists('user', $parts)
+            || array_key_exists('pass', $parts)
+            || array_key_exists('fragment', $parts)
+        ) {
             return false;
         }
 
@@ -473,7 +488,22 @@ class AuthController extends Controller
             ], 503);
         }
 
-        $claims = $this->googleVerifier->verify($data['id_token']);
+        try {
+            $claims = $this->googleVerifier->verify($data['id_token']);
+        } catch (Throwable $exception) {
+            // Certificate/key-service outages are retryable. Do not turn a
+            // verification dependency failure into an invalid-credential 401.
+            Log::warning('RAVEN23 Google identity verification unavailable', [
+                'request_id' => $request->attributes->get('raven23_request_id'),
+                'exception_type' => get_class($exception),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Google authentication is temporarily unavailable.',
+            ], 503, ['Retry-After' => '30']);
+        }
+
         if (
             ! $claims
             || ! is_string($claims['sub'] ?? null)

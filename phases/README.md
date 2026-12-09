@@ -2,7 +2,7 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified repository SHA: `3511b279a1f39a3adc4901e018fae5c819f8172d` — Docker #745, Security #491, Authentication #367, Pint #489 all SUCCESS on the exact same SHA — 6 December 2026
+> latest fully CI-verified repository SHA: `740d21825a7918853908af63a479d64f9e14eeb7` — Docker #750, Security #496, Authentication #372, Pint #494 all SUCCESS on the exact same SHA — 9 December 2026
 > latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not API routes or migrations.
 > latest exact-main Docker evidence: [#745](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039681) completed SQLite 181/2,017; PostgreSQL 34/605; S3Mock 2/15; PostgreSQL 18 legacy rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
 > الفرع التشغيلي الوحيد: main
@@ -187,4 +187,12 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [الخطة التنفيذية P0/P1/P2 وبوابات النشر](PRELAUNCH-REMEDIATION-PLAN.md)
 - [تقرير جرد الجاهزية وتصنيف العوائق](reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md)
 
-الأقسام A–H تنفذ على `main` فقط وبنطاق Backend فقط. يبدأ العمل بالقسم A؛ لا تغلق أي شريحة قبل الاختبارات وبوابات CI على SHA نفسه.
+الأقسام A–H تنفذ على `main` فقط وبنطاق Backend فقط. القسم A مقبول على SHA موحد؛ بدأ القسم B بالأعمال المحايدة لاستعادة الحساب والهوية، ولا تغلق أي شريحة قبل الاختبارات وبوابات CI على SHA نفسه.
+
+
+## تحديث المزامنة — 9 ديسمبر 2026
+
+- أحدث SHA اجتاز البوابات الأربع: `740d21825a7918853908af63a479d64f9e14eeb7`؛ Docker #750 / Security #496 / Authentication #372 / Pint #494.
+- القسم A مقبول على مستوى code/CI؛ راجع [تقرير الإغلاق](reports/PRELAUNCH-SECTION-A-CLOSEOUT-2026-12-09.md).
+- القسم B بدأ بأعمال محايدة، وما زال IN_PROGRESS حتى اكتمال CI على الالتزام الجديد؛ راجع [تقرير تقدم القسم B](reports/PRELAUNCH-SECTION-B-IDENTITY-ACCOUNT-RECOVERY-2026-12-09.md).
+- Phase04 تظل PARTIAL، وPhase08 تظل IN_PROGRESS. Firebase exchange وإرسال البريد وتكامل Google Android الحقيقي لا تزال مؤجلة بموجب القرارات النافذة.
