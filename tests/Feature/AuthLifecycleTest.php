@@ -438,8 +438,7 @@ class AuthLifecycleTest extends TestCase
 
     private function useGoogleClaims(array $claims): void
     {
-        $fake = new class($claims) extends GoogleIdTokenVerifier
-        {
+        $fake = new class($claims) extends GoogleIdTokenVerifier {
             public function __construct(private readonly array $claims) {}
 
             public function verify(string $idToken): ?array
@@ -453,8 +452,7 @@ class AuthLifecycleTest extends TestCase
 
     private function useGoogleVerifierFailure(): void
     {
-        $fake = new class() extends GoogleIdTokenVerifier
-        {
+        $fake = new class extends GoogleIdTokenVerifier {
             public function verify(string $idToken): ?array
             {
                 throw new RuntimeException('Synthetic Google certificate fetch unavailable.');
