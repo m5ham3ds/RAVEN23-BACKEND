@@ -544,8 +544,8 @@ class AuthLifecycleTest extends TestCase
             return $message === 'RAVEN23 Google identity verification unavailable'
                 && array_key_exists('request_id', $context)
                 && ($context['exception_type'] ?? null) === RuntimeException::class
-                && !array_key_exists('id_token', $context)
-                && !array_key_exists('email', $context);
+                && ! array_key_exists('id_token', $context)
+                && ! array_key_exists('email', $context);
         });
     }
 
