@@ -508,3 +508,12 @@ Backend HEAD 6e9a1082114d29cf92c22d30c762870e3485eab1 passed Docker #739, Securi
 - القسم B مقبول على مستوى Backend-neutral فقط؛ لا Firebase exchange أو UID migration أو auto-link أو mail provider delivery.
 - القسم C الاصطناعي مقبول على مستوى CI؛ PostgreSQL 18 legacy rehearsal وencrypted backup/restore وfull-schema restore جميعها PASS. لا يدل ذلك على استعادة/ترحيل Neon الحقيقية.
 - المرحلة النشطة التالية: Section D — Sync, Snapshot & Contracts، Backend فقط. Phase12A تبقى IN_PROGRESS، و12B/12C و13B gated.
+
+## 14. Section D — Sync, Snapshot & Contracts audit — 10 December 2026
+
+The Backend-only audit is recorded in `phases/reports/PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md`.
+
+- Existing per-domain sync behavior is documented and backed by Feature/PostgreSQL tests: bookmark operations/tombstones; playlist operation log and snapshot revision; preferences revision/receipts; recently-watched timestamp conflict/tombstones; Wellness change journal and signed snapshot cursor; private-media journal.
+- No global multi-store write barrier, six-store snapshot epoch, aggregate manifest validator, or durable per-device ACK exists in Backend. Client-local requirements remain blocked by D-054.
+- Cursor contract mismatch and recently-watched retention/pagination issues are documented. No new runtime code, endpoint, or migration has been added.
+- Section D remains IN_PROGRESS. D1 contract proposal and compatibility assessment precede any implementation.

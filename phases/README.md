@@ -203,3 +203,9 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [تقرير إغلاق القسم C الاصطناعي — سلامة قاعدة البيانات والترحيل](reports/PRELAUNCH-SECTION-C-DATABASE-MIGRATION-INTEGRITY-2026-12-10.md)
 - Docker #759 أتم rehearsals PostgreSQL 18 migration، encrypted backup/restore وfull-schema restore بنجاح، بالإضافة إلى اختبارات التطبيق والـS3Mock وtrusted release evidence.
 - القسم D هو المسار النشط التالي: مراجعة Sync, Snapshot & Contracts داخل Backend فقط.
+
+## Section D — Sync, Snapshot & Contracts
+
+- [Backend sync/snapshot contract audit — 10 December 2026](reports/PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md)
+- Audit status: current per-domain behavior verified; global snapshot/ACK, cursor consistency, recent tombstone retention floor, and bounded pull gaps remain.
+- Next step: D1 API/contract proposal before runtime or schema changes. Device-wide local barrier/manifest work remains app-owned under D-054.

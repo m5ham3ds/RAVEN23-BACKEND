@@ -368,3 +368,15 @@ The owner explicitly reopened a narrow scope in m5ham3ds/RAVEN23 for playlist tr
 - P0-02 يبقى PRODUCTION HOLD: يجب تحديد المصدر/الهدف الفعليين، أخذ backup معتمد ومشفر، restore مستقل، reconciliation للـledger/schema/data، وخطة forward migration وموافقة المالك.
 - لا migration حقيقية أو cutover أو deployment أو DNS/provider/secret changes.
 - المرحلة النشطة التالية داخل خطة ما قبل الإطلاق هي Section D — Sync, Snapshot & Contracts، Backend فقط. تفاصيل owner/device merge لا تُستكمل في مستودع التطبيق بسبب D-054.
+
+## 10 — Section D backend sync/snapshot contract audit — 10 ديسمبر 2026
+
+تم تدقيق النطاقات الخمسة الحالية:
+- Bookmarks: per-owner revision, operation hash/replay receipt, tombstones, bounded delta pages pinned to requested revision.
+- Playlists: per-owner revision, idempotent operation log, base-version conflicts, high-water pagination.
+- Preferences: per-owner row revision and unique operation receipts.
+- Recently watched: timestamp-based conflict resolution/tombstones and revision pull; tombstone purge after 90 days relies on client full-pull cadence, with no server retention-floor enforcement or pull pagination.
+- Wellness: append-only change journal, daily rebuild, HMAC cursor bound to owner/snapshot and stable page tests.
+- Private media: independent journal lock/high-water and ordered delta with revision-gap detection.
+
+النتيجة والفجوات التفصيلية في `PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md`. Phase12A تبقى IN_PROGRESS؛ لا global snapshot acceptance أو per-device ACK، ولا تغيير runtime/API/schema في هذا التدقيق. D1 contract proposal يسبق التنفيذ.

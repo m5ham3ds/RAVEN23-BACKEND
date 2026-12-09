@@ -67,7 +67,7 @@
 | A — Private Media Safety & Streaming | P0 | streaming، adapter no-ACL، الخصوصية، owner-scope، checksum، expiry، compensation | Feature + PostgreSQL + S3Mock tests ثم بوابات CI الأربع على SHA واحد |
 | B — Identity & Account Recovery | P0/P1 | Backend-neutral auth recovery and Google verifier hardening accepted on `05f7af0`; Firebase project/UID/link policy and real mail/Android integrations remain deferred | Docker #759, Security #505, Authentication #381 and Pint #503 pass on one SHA for the neutral slice. Firebase exchange/UID mapping remains blocked until owner identity decisions; real mail delivery later. |
 | C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison، full-schema restore | **Synthetic CI rehearsal ACCEPTED** on `05f7af0` / Docker #759: ledger/schema/rows/sequences/constraints/indexes/fingerprints compared successfully in disposable targets. **Live Neon reconciliation remains OPEN / PRODUCTION HOLD** until real source/target, actual backup/restore and owner approval. |
-| D — Sync, Snapshot & Contracts | P0/P1 | snapshot/delta/ACK/conflict/cursor safety، playlist import، API contract gaps | replay بلا فقد وحفظ source ومطابقة العقد؛ لا اختبار تطبيق حتى فتح D-054 |
+| D — Sync, Snapshot & Contracts | P0/P1 | Backend domain sync audit completed; global snapshot/ACK/device manifest, cursor consistency/owner binding, recent tombstone retention floor, and bounded pull remain open | D1 contract proposal first; then owner-scoped cursor/recovery tests, retention-floor/full-resync tests, bounded recent pull, and device-wide manifest/write-barrier/ACK acceptance only in its owning repository after D-054 is reopened |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox، Push remains disabled، قرارات Bootstrap/Announcements | لا sender حقيقي بلا provider approval؛ endpoints فقط بعد اعتماد العقد |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
 | G — Reliability, Capacity & Operations | P1/P2 | load profile، SLI/SLO، backup/restore، retention، alerts، runbooks | قياسات Staging موثقة، RPO/RTO مقاسان، واستعادة مجربة |
@@ -78,7 +78,7 @@
 1. القسم A أولاً لحماية ملفات المستخدم ومعالجة buffering وACL incompatibility.
 2. القسم B: شريحة Backend-neutral مقبولة؛ Firebase والسياسات/التكاملات الحقيقية تبقى fail-closed إلى قرار المالك.
 3. القسم C: rehearsal الاصطناعي مقبول على CI؛ P0-02 live Neon ما زال HOLD ولا توجد migration إنتاجية.
-4. القسم D هو المسار النشط التالي: مراجعة/تحصين snapshot وACK/replay/delta/conflict/cursor contracts داخل Backend فقط.
+4. القسم D قيد التنفيذ: اكتمل تدقيق سطح Backend وتوثقت الفجوات في `PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md`. الإجراء التالي D1 contract proposal؛ لا تغييرات runtime/API/schema قبل اعتماد التوافق. أي global six-store barrier/manifest في Flutter ينتظر D-054.
 5. القسم E مع إبقاء mail/Push disabled حتى قرار provider.
 6. القسم G للقياس والتعافي واختبارات السعة.
 7. القسم F عند اعتماد أن monetization جزء من الإصدار.
@@ -128,3 +128,16 @@
 - القسم B المحايد للـBackend مقبول على SHA 05f7af0: Docker #759 وSecurity #505 وAuthentication #381 وPint #503 كلها SUCCESS. Firebase exchange وmail/provider الحقيقي ما زالا مؤجلين.
 - القسم C الاصطناعي مقبول في Docker #759: PG18 legacy rehearsal، encrypted backup/restore، وfull-schema restore كلها PASS؛ هذا لا يغلق live P0-02 أو Phase12B/12C.
 - المرحلة التالية هي القسم D داخل Backend فقط: مراجعة مكونات snapshot/delta/ACK/conflict/cursor الموجودة والاختبارات المرتبطة قبل أي تغيير في schema أو API.
+
+## 11. تدقيق القسم D — 10 ديسمبر 2026
+
+تمت مراجعة الخمسة sync domains والـprivate-media journal. النتيجة ليست D acceptance؛ هي baseline audit تحدد ما هو موجود وما بقي:
+
+- Wellness has a signed HMAC cursor bound to user, since revision and snapshot revision, and test evidence for stable pagination/corrupt cursor recovery.
+- Bookmark/Playlist have stable high-water pagination, but use unsigned numeric change IDs and lack tests for corrupt/cross-owner cursor reuse.
+- Recently-watched deletes server tombstones after 90 days and relies on client full-pull cadence; no server retention floor forces full resync for an old incremental checkpoint. Pull is unbounded.
+- `user_sync_revisions` tracks owner/domain revision, not per-device ACK or a global six-store snapshot.
+- Private-media snapshot/delta is independently guarded by its own journal/write lock; it does not create a cross-domain epoch.
+- Phase12A device manifest/global barrier remains app-owned and blocked by D-054.
+
+D1 is contract design and compatibility review. D2–D4 are Backend candidates after API semantics are approved. D5 remains app-owned unless D-054 is explicitly reopened.
