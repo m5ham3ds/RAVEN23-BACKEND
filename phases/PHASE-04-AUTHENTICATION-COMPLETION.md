@@ -110,3 +110,11 @@ Phase 05 must start from the agreed phase-chain base after Phase 03/04 governanc
 - بدأ قسم ما قبل الإطلاق B لمعالجة الحواف المتبقية في استعادة الحساب والهوية. التغييرات الجديدة على main تضيف رفضاً fail-closed لروابط action URL المشوهة/غير الآمنة، واستجابة 503 مع Retry-After عند تعذر خدمة مفاتيح Google، واختبارات conflict/claim trust وعدم إصدار جلسة في حالات الفشل.
 - Firebase exchange ما يزال غير منفذ عمداً. لا route أو UID mapping migration أو Firebase verifier أو credentials حتى اعتماد قرارات الهوية في `PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT.md` وبموجب D-050/D-051.
 - Google Android E2E الحقيقي وإرسال البريد الخارجي يبقيان مؤجلين. `RAVEN23_AUTH_MAIL_ENABLED=false` هو الإعداد الافتراضي؛ الاختبارات تستخدم mail sink محلياً فقط.
+
+## قبول القسم B المحايد — 10 ديسمبر 2026
+
+حالة Phase04 العامة: PARTIAL؛ تم قبول شريحة Backend-neutral من تحسينات الهوية واستعادة الحساب فقط.
+
+على main SHA 05f7af0 نجحت البوابات الأربع على الالتزام نفسه: Docker #759، Security #505، Authentication #381، Pint #503. شملت أدلة المصادقة اختبارات البريد/التحقق وGoogle verifier outage retryability وidentity conflict/claim trust وتسجيل الدخول المتكرر، على SQLite وPostgreSQL. اختبارات Docker Feature: 188 passed / 2,070 assertions.
+
+ما لا يغلقه هذا القبول: لا يوجد POST /api/v1/auth/firebase/exchange، ولا Firebase UID mapping أو project approval أو account auto-link. البريد الخارجي وGoogle Android E2E الحقيقيان لم يُختبرا. تبقى تلك البنود DEFERRED_BY_OWNER / WAITING_EXTERNAL وفق D-050/D-051؛ لا أسرار أو مزودون أو إرسال خارجي. هذه نتيجة code/CI وليست اكتمال Phase04.

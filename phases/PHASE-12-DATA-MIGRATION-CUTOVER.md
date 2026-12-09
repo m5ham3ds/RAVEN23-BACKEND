@@ -1,6 +1,6 @@
 # المرحلة 12 — ترحيل البيانات والتحويل الإنتاجي والرجوع الآمن
 
-**الحالة:** IN_PROGRESS — نطاق 12A المحايد للمزود (inventory وCI synthetic/full-schema backup-restore rehearsals). 12B real source/target migration و12C cutover/hypercare تبقى WAITING_EXTERNAL/OWNER_APPROVAL؛ لا إنتاج ولا موافقة cutover.  
+**الحالة:** IN_PROGRESS — 12A Backend-neutral synthetic rehearsal slice (Neon-shaped PostgreSQL 18 legacy migration + encrypted backup/restore + full-schema restore) ACCEPTED on `05f7af0` / Docker #759. Phase12A overall remains IN_PROGRESS because device snapshot/ACK/conflict/cursor and Firebase/playlist gaps remain. 12B real source/target migration و12C cutover/hypercare تبقى WAITING_EXTERNAL/OWNER_APPROVAL؛ لا إنتاج ولا موافقة cutover.
 **الاعتماديات:** 12A تعتمد على source inventory والمخطط والـmigrations والـCI المحايد؛ يمكن تنفيذها بالتوازي مع بقية أعمال Backend. 12B/12C فقط تنتظر D-051 وقرار الخدمات والمصدر/الوجهة وموافقة مستقلة.
 
 ## الهدف
@@ -35,7 +35,7 @@
 
 ## 2.1 — تحضير آمن قبل الترحيل: PostgreSQL synthetic backup/restore
 
-**الحالة:** PREPARATION — ينتظر نتيجة CI على commit التنفيذ؛ لا يمثل بدء ترحيل بيانات المستخدمين ولا يغير حالة المرحلة الكلية WAITING_DEPENDENCY.
+**الحالة:** ACCEPTED — synthetic-only rehearsal on Docker #759 / `05f7af0` (10 ديسمبر 2026). القبول لا يمثل بدء ترحيل بيانات المستخدمين ولا يغير حالة المرحلة الكلية IN_PROGRESS / 12B WAITING_EXTERNAL.
 
 - أضيف `scripts/postgres-backup-restore-rehearsal.sh` لتنفيذ تجربة محصورة بقاعدة PostgreSQL المؤقتة `raven23_test` على `127.0.0.1` ودور CI الاختباري المعروف. يرفض السكربت أي host/database/user/password مختلف، ولا يقبل عنوانًا خارجيًا أو قاعدة إنتاج.
 - ينشئ قاعدتي مصدر ووجهة مؤقتتين بأسماء مرتبطة بـGitHub run، ويدخل بيانات اصطناعية فقط (3 حسابات، 4 media progress rows، و2 sync events).
@@ -352,3 +352,19 @@ The owner explicitly reopened a narrow scope in m5ham3ds/RAVEN23 for playlist tr
 - No Backend routes, migrations, Domain/API contracts, provider configuration, production database, Render deployment, or Neon data were changed by this client slice.
 - Phase12A remains IN_PROGRESS. Phase12B remains WAITING_EXTERNAL; Phase12C remains WAITING_OWNER_APPROVAL; Phase13B remains WAITING_DEPENDENCY.
 - This slice does not change the production backup/restore, source/target, owner go/no-go, or cutover requirements.
+
+## 2.4 — اعتماد database-integrity rehearsals على CI — 10 ديسمبر 2026
+
+على main SHA 05f7af0 نجحت بوابات Docker #759 / Security #505 / Authentication #381 / Pint #503 على الالتزام نفسه، كما نجح trusted-main signing job داخل Docker.
+
+1. Neon-shaped PostgreSQL 18: 25 migration files مقابل fixture ledger من 9 rows؛ 17 pending migrations طُبقت، وبقي historical ledger row محفوظاً. final ledger = 26 rows؛ إعادة migrate نجحت كـno-op. بيانات الحساب/token/session/cache/job/profile/preferences/device اصطناعية.
+2. Encrypted backup/restore: custom-format PostgreSQL archive، AES-256-CBC + PBKDF2-HMAC-SHA256/200,000، checksum round-trip صحيح؛ الاستعادة إلى قاعدة منفصلة طابقت 3 accounts / 4 media / 2 events، و10 constraints including behavioral CHECKs، والفهارس والبصمات.
+3. Full-schema restore: تطابق migration ledger وpublic table inventory وschema definitions وsequence state وrow counts وper-table fingerprints.
+4. Related suites: SQLite Feature 188/2,070؛ PostgreSQL integration 34/605 (2 S3-specific skipped داخل هذا suite)؛ S3Mock منفصل 2/13؛ full-schema rehearsal feature pass 181/2,017.
+5. Evidence: [synthetic restore reports artifact](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219/artifacts/16340894583)؛ [signed immutable release bundle](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219/artifacts/16341158898).
+
+### حدود القبول
+- لا يمثل هذا PostgreSQL/Neon production backup أو restore، ولا يثبت أعداد/محتوى قاعدة الإنتاج الحالية.
+- P0-02 يبقى PRODUCTION HOLD: يجب تحديد المصدر/الهدف الفعليين، أخذ backup معتمد ومشفر، restore مستقل، reconciliation للـledger/schema/data، وخطة forward migration وموافقة المالك.
+- لا migration حقيقية أو cutover أو deployment أو DNS/provider/secret changes.
+- المرحلة النشطة التالية داخل خطة ما قبل الإطلاق هي Section D — Sync, Snapshot & Contracts، Backend فقط. تفاصيل owner/device merge لا تُستكمل في مستودع التطبيق بسبب D-054.

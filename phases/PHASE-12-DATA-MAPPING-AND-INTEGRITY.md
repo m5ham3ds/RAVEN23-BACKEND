@@ -424,3 +424,32 @@ The current SQLite Feature and PostgreSQL Integration tests exercise synthetic u
 - تنفيذ Backend لا يثبت بعد أن Flutter ينقل confirmed playlists/share metadata عند guest merge أو Firebase owner re-key. تبقى هذه حالات acceptance في Phase12A بمستودع Flutter.
 
 CI على `00f809b`: Docker #716، Security #462، Authentication #338، Pint #460 كلها SUCCESS؛ SQLite 181/2,017؛ PostgreSQL 34/605 (اختبارا S3 skipped في أمر PostgreSQL)؛ S3Mock منفصل 2/15. لم يتم الوصول إلى قواعد أو كائنات إنتاجية.
+
+## 19. قبول rehearsals قاعدة البيانات الاصطناعية وبدء Section D — 10 ديسمبر 2026
+
+**Accepted CI head:** 05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e — Docker #759, Security #505, Authentication #381, Pint #503 all SUCCESS on the exact same commit. Docker trusted-main signing job also completed successfully.
+
+### 19.1 Neon-shaped PostgreSQL 18 legacy migration rehearsal
+- حُصر الاتصال في 127.0.0.1:5433، قاعدة ودور CI مخصصين وRAVEN23_ALLOW_DISPOSABLE_PG_REHEARSAL=yes؛ صورة الاختبار raven23-backend:postgres-test.
+- يحتوي المصدر على 25 migration PHP. بدأ legacy fixture بـ9 ledger rows (8 rows لأسماء migrations حالية وhistorical row واحد لا يقابله ملف).
+- طُبقت 17 migration حالية معلقة؛ أصبح ledger النهائي 26 rows (25 current + historical row محفوظ).
+- بقيت بيانات profile/preferences/device وSanctum token/session/cache/queue الاصطناعية سليمة، وأُعيد فحص backfills المتوقعة.
+- إعادة artisan migrate ثانية أعادت Nothing to migrate، مثبتة idempotency لهذا fixture.
+- نتيجة السجل: PASS — 17 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained.
+
+### 19.2 Encrypted PostgreSQL backup/restore rehearsal
+- مصدر وهدف PostgreSQL مؤقتان منفصلان وبيانات synthetic فقط: 3 accounts، 4 media progress rows، 2 sync events.
+- custom-format archive شُفر بـAES-256-CBC وPBKDF2-HMAC-SHA256/200,000 iterations؛ فك التشفير وchecksum round-trip تطابقا.
+- تطابقت أعداد الصفوف وبصمات المحتوى في الهدف المستعاد.
+- تطابقت 10 constraints، بما فيها behavioral CHECK probes، والفهارس.
+
+### 19.3 Full-schema PostgreSQL backup/restore rehearsal
+- تطابقت migration ledger وpublic table inventory وschema definitions وsequence state وrow counts وper-table content fingerprints.
+- التقرير Aggregate-only؛ source/target قواعد disposable في CI وتُنظف بعد التمرين.
+
+### 19.4 CI evidence and boundaries
+- Docker #759: Feature 188/2,070؛ PostgreSQL integration 34/605 (اختبارا S3-only تم تخطيهما في ذلك suite)، وS3Mock منفصل 2/13؛ full-schema rehearsal tests 181/2,017.
+- [Phase12 synthetic restore reports artifact](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219/artifacts/16340894583)
+- [Signed immutable release and rollback evidence bundle](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219/artifacts/16341158898)
+
+هذه الأدلة لا تغلق live P0-02: قراءة Neon الفعلية وتأكيد schema/ledger/backup الإنتاجي والـrestore والموافقة ما زالت HOLD. Phase12A remains IN_PROGRESS due owner/device snapshot ACK/conflict/cursor and Firebase/playlist gaps. Next Backend-only scope is Section D; no app repository work under D-054.

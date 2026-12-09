@@ -1,8 +1,8 @@
 # خطة إغلاق العوائق الحرجة والمرتفعة والمتوسطة قبل نشر RAVEN23 Backend
 
-**التاريخ:** 9 ديسمبر 2026  
+**التاريخ:** 10 ديسمبر 2026  
 **المستودع:** `m5ham3ds/RAVEN23-BACKEND` — **الفرع:** `main` فقط  
-**خط الأساس المدقق:** `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d`؛ Docker #746 وSecurity #492 وAuthentication #368 وPint #490 كلها SUCCESS على الالتزام نفسه.  
+**آخر SHA اجتاز البوابات الأربع:** `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e`؛ Docker #759 وSecurity #505 وAuthentication #381 وPint #503 كلها SUCCESS على الالتزام نفسه (10 ديسمبر 2026).
 **النطاق:** Backend فقط، بموجب D-054.
 
 ## 1. الهدف وحدود الخطة
@@ -33,7 +33,7 @@
 | ID | العائق والحالة | الإجراء ومعيار الإغلاق |
 |---|---|---|
 | P0-01 Private media | **CLOSED — code/CI acceptance 9 Dec 2026.** 08L streaming وS3-compatible no-ACL وowner/checksum/expiry اختبارات اجتازت؛ إثبات bucket provider حقيقي يبقى بوابة staging مستقلة. | تم قبول Feature + PostgreSQL + S3Mock tests وDocker/Security/Authentication/Pint على SHA واحد. راجع تقرير إغلاق A؛ لا يعني ذلك اختيار أو تفعيل مزود تخزين خارجي. |
-| P0-02 DB schema drift | تقرير Neon read-only بتاريخ 3 ديسمبر رصد 25 migration حالية مقابل 9 ledger rows: 17 migration حالية غير مسجلة وسجل تاريخي واحد لا يقابله ملف حالي. | إبقاء القاعدة HOLD؛ تأكيد الهدف، backup مشفر، restore معزول، مقارنة schema/rows/indexes/constraints/sequences/ledger، وخطة forward migration معتمدة. لا تشغيل migrate استكشافياً على قاعدة حية. |
+| P0-02 DB schema drift | **OPEN / PRODUCTION HOLD — synthetic CI rehearsal accepted 10 Dec 2026; live Neon discrepancy unresolved.** تقرير Neon read-only بتاريخ 3 ديسمبر رصد 25 migration حالية مقابل 9 ledger rows: 17 migration حالية غير مسجلة وسجل تاريخي واحد لا يقابله ملف حالي. | اجتاز Docker #759 تمرين Neon-shaped PG18 الاصطناعي (17 migration معلقة + حفظ historical ledger row + idempotent second pass)، encrypted backup/restore، وfull-schema restore comparison. هذا يثبت rehearsal tooling فقط. يبقى الهدف الفعلي والـledger/rows/schema والنسخة الاحتياطية الحقيقية غير متحقق منها؛ القاعدة HOLD حتى source/target approval وbackup/restore معزول ومقارنة وخطة forward migration معتمدة. لا تشغيل migrate استكشافياً على Neon. |
 | P0-03 Firebase identity | `POST /api/v1/auth/firebase/exchange` غير موجود؛ Google verifier ليس Firebase Secure Token verifier. سياسة إنشاء/ربط الحساب وفحص disabled/revoked لم تعتمد. | لا auto-link عبر البريد ولا ثقة بـUID من العميل. اعتماد السياسة أولاً ثم verifier مستقل وجدول mapping فريد واختبارات التزامن والتعارض وعدم إصدار token قبل اكتمال الربط. |
 | P0-04 Data owner migration | Phase12A لم تغلق كلياً؛ synthetic CI لا يساوي قبول نقل حقيقي. | snapshot ثابت وACK/delta/conflict/cursor handling وrollback في بيانات اصطناعية، مع حفظ المصدر. Phase12B/12C تتطلبان backup/restore وموافقة مباشرة. |
 | P0-05 Security boundary | الكود وCI يثبتان عدة حواجز، لكن إعدادات Staging الحية وsecret rotation وnetwork allowlists غير مقبولة بعد. | مراجعة app/migrator identities وTLS وCORS وtrusted proxies وsecret injection، ثم أدلة Staging بعد اعتماد المزود. |
@@ -65,8 +65,8 @@
 | القسم | الأولوية | المحتوى | بوابة الخروج |
 |---|---|---|---|
 | A — Private Media Safety & Streaming | P0 | streaming، adapter no-ACL، الخصوصية، owner-scope، checksum، expiry، compensation | Feature + PostgreSQL + S3Mock tests ثم بوابات CI الأربع على SHA واحد |
-| B — Identity & Account Recovery | P0/P1 | قرار Firebase، verifier وربط UID الآمن، mail sink/action URL، Google flow | قرار هوية موثق واختبارات concurrency/conflict/no-token-before-link؛ البريد الفعلي لاحقاً |
-| C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison | ledger/schema/rows/sequences/constraints متطابقة في هدف معزول؛ قاعدة الإنتاج HOLD إلى الموافقة |
+| B — Identity & Account Recovery | P0/P1 | Backend-neutral auth recovery and Google verifier hardening accepted on `05f7af0`; Firebase project/UID/link policy and real mail/Android integrations remain deferred | Docker #759, Security #505, Authentication #381 and Pint #503 pass on one SHA for the neutral slice. Firebase exchange/UID mapping remains blocked until owner identity decisions; real mail delivery later. |
+| C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison، full-schema restore | **Synthetic CI rehearsal ACCEPTED** on `05f7af0` / Docker #759: ledger/schema/rows/sequences/constraints/indexes/fingerprints compared successfully in disposable targets. **Live Neon reconciliation remains OPEN / PRODUCTION HOLD** until real source/target, actual backup/restore and owner approval. |
 | D — Sync, Snapshot & Contracts | P0/P1 | snapshot/delta/ACK/conflict/cursor safety، playlist import، API contract gaps | replay بلا فقد وحفظ source ومطابقة العقد؛ لا اختبار تطبيق حتى فتح D-054 |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox، Push remains disabled، قرارات Bootstrap/Announcements | لا sender حقيقي بلا provider approval؛ endpoints فقط بعد اعتماد العقد |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
@@ -76,9 +76,9 @@
 ## 5. ترتيب التنفيذ
 
 1. القسم A أولاً لحماية ملفات المستخدم ومعالجة buffering وACL incompatibility.
-2. القسم B بعد اعتماد سياسة الهوية؛ كل ما لم يحسم يبقى fail-closed.
-3. القسم C على قواعد اصطناعية/معزولة دون كتابة إنتاجية.
-4. القسم D لإكمال سلامة snapshot والعقود.
+2. القسم B: شريحة Backend-neutral مقبولة؛ Firebase والسياسات/التكاملات الحقيقية تبقى fail-closed إلى قرار المالك.
+3. القسم C: rehearsal الاصطناعي مقبول على CI؛ P0-02 live Neon ما زال HOLD ولا توجد migration إنتاجية.
+4. القسم D هو المسار النشط التالي: مراجعة/تحصين snapshot وACK/replay/delta/conflict/cursor contracts داخل Backend فقط.
 5. القسم E مع إبقاء mail/Push disabled حتى قرار provider.
 6. القسم G للقياس والتعافي واختبارات السعة.
 7. القسم F عند اعتماد أن monetization جزء من الإصدار.
@@ -122,3 +122,9 @@
 - Firebase exchange لا يزال DEFERRED_BY_OWNER / WAITING_DECISION: لا route أو migration أو verifier أو Firebase credentials قبل اعتماد قرارات القسم 8 من `PHASE-12A-FIREBASE-SESSION-EXCHANGE-CONTRACT.md` وبموجب D-050/D-051. لا email auto-link ولا ربط تلقائي بحساب password/Google.
 - البريد الخارجي وGoogle Android E2E الحقيقيان يظلان WAITING_EXTERNAL حتى مراجعة موحدة للمزودين والإعدادات والموافقة؛ `RAVEN23_AUTH_MAIL_ENABLED=false` هو الوضع الافتراضي.
 - لم يطرأ تغيير على API manifest أو migrations أو بيانات حية أو secrets أو مزودين أو deploy. لا مستودع Android ضمن النطاق، وD-054/main-only مستمران.
+
+## 10. تحديث تنفيذ الأقسام B/C وبدء D — 10 ديسمبر 2026
+
+- القسم B المحايد للـBackend مقبول على SHA 05f7af0: Docker #759 وSecurity #505 وAuthentication #381 وPint #503 كلها SUCCESS. Firebase exchange وmail/provider الحقيقي ما زالا مؤجلين.
+- القسم C الاصطناعي مقبول في Docker #759: PG18 legacy rehearsal، encrypted backup/restore، وfull-schema restore كلها PASS؛ هذا لا يغلق live P0-02 أو Phase12B/12C.
+- المرحلة التالية هي القسم D داخل Backend فقط: مراجعة مكونات snapshot/delta/ACK/conflict/cursor الموجودة والاختبارات المرتبطة قبل أي تغيير في schema أو API.

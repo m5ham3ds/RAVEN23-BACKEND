@@ -2,7 +2,7 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified repository SHA: `740d21825a7918853908af63a479d64f9e14eeb7` — Docker #750, Security #496, Authentication #372, Pint #494 all SUCCESS on the exact same SHA — 9 December 2026
+> latest fully CI-verified repository SHA: `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e` — Docker #759, Security #505, Authentication #381, Pint #503 all SUCCESS on the exact same SHA — 10 December 2026; trusted-main release evidence signing also succeeded
 > latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not API routes or migrations.
 > latest exact-main Docker evidence: [#745](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039681) completed SQLite 181/2,017; PostgreSQL 34/605; S3Mock 2/15; PostgreSQL 18 legacy rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
 > الفرع التشغيلي الوحيد: main
@@ -41,7 +41,7 @@
 40. reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md — حالة فرع production واختلاف migrations في Neon.
 ## الحالة الحالية
 
-راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. آخر SHA اجتاز بوابات Backend الأربع على الالتزام نفسه هو `3511b279a1f39a3adc4901e018fae5c819f8172d` (Docker #745 / Security #491 / Authentication #367 / Pint #489). Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL؛ Phase08/09/10/12/13 IN_PROGRESS؛ Phase11 PAUSED / DEFERRED؛ Phase14/15 PROPOSED / ENTRY BLOCKED. Phase12A ما زالت مفتوحة رغم قبول شرائح private-media الاصطناعية وNeon-shaped PostgreSQL 18 ومشاركة القوائم؛ 12B/12C و13B تنتظر backup/restore والمصدر/الوجهة والموافقات. فحص Neon للقراءة فقط بتاريخ 3 ديسمبر وجد 17 migration غير مسجلة وسجلاً تاريخياً زائداً، ولا يجوز تشغيل migration حقيقي قبل reconciliation وbackup/restore معزول وموافقة. لا تعامل أي مرجع Android قديم كتأكيد حالي؛ D-054 يمنع فحص مستودع التطبيق في هذا المسار. D-056 يجعل Render + Neon + Cloudflare R2 مرشحاً للتقييم فقط، وD-057 يفرض الاستبدال المستقل لكل مزود. راجع `STATUS.md` و`DECISIONS.md` و`PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.
+راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. آخر SHA اجتاز بوابات Backend الأربع على الالتزام نفسه هو `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e` (Docker #759 / Security #505 / Authentication #381 / Pint #503؛ trusted-main signing ناجح). Phase00–03 و05–07 COMPLETE؛ Phase04 PARTIAL مع قبول شريحة B المحايدة؛ Phase08/09/10/12/13 IN_PROGRESS؛ Phase11 PAUSED / DEFERRED؛ Phase14/15 PROPOSED / ENTRY BLOCKED. القسم C — rehearsals الاصطناعية (Neon-shaped PG18، encrypted backup/restore، full-schema restore) مقبول على CI؛ لكن Phase12A ما زالت مفتوحة بسبب device snapshot/ACK/conflict/cursor وFirebase exchange وplaylist import، و12B/12C/13B تنتظر المصدر/الوجهة والنسخ الحقيقية والموافقات. فحص Neon للقراءة فقط بتاريخ 3 ديسمبر وجد 17 migration غير مسجلة وسجلاً تاريخياً زائداً؛ rehearsal الاصطناعي لا يسوي قاعدة الإنتاج ولا يأذن بترحيلها. D-054 يمنع فحص مستودع التطبيق في هذا المسار. D-056 يجعل Render + Neon + Cloudflare R2 مرشحاً للتقييم فقط، وD-057 يفرض الاستبدال المستقل لكل مزود. راجع `STATUS.md` و`DECISIONS.md` و`PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.
 
 `main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
 
@@ -187,12 +187,19 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [الخطة التنفيذية P0/P1/P2 وبوابات النشر](PRELAUNCH-REMEDIATION-PLAN.md)
 - [تقرير جرد الجاهزية وتصنيف العوائق](reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md)
 
-الأقسام A–H تنفذ على `main` فقط وبنطاق Backend فقط. القسم A مقبول على SHA موحد؛ بدأ القسم B بالأعمال المحايدة لاستعادة الحساب والهوية، ولا تغلق أي شريحة قبل الاختبارات وبوابات CI على SHA نفسه.
+الأقسام A–H تنفذ على `main` فقط وبنطاق Backend فقط. القسمان A وB-neutral مقبولان، كما قُبل القسم C الاصطناعي على SHA موحد؛ D هو المسار النشط التالي. لا تُغلق شريحة إلا بعد الاختبارات وبوابات CI على SHA نفسه.
 
 
 ## تحديث المزامنة — 9 ديسمبر 2026
 
-- أحدث SHA اجتاز البوابات الأربع: `740d21825a7918853908af63a479d64f9e14eeb7`؛ Docker #750 / Security #496 / Authentication #372 / Pint #494.
+- أحدث SHA اجتاز البوابات الأربع: `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e`؛ Docker #759 / Security #505 / Authentication #381 / Pint #503؛ trusted-main signing نجح.
 - القسم A مقبول على مستوى code/CI؛ راجع [تقرير الإغلاق](reports/PRELAUNCH-SECTION-A-CLOSEOUT-2026-12-09.md).
-- القسم B بدأ بأعمال محايدة، وما زال IN_PROGRESS حتى اكتمال CI على الالتزام الجديد؛ راجع [تقرير تقدم القسم B](reports/PRELAUNCH-SECTION-B-IDENTITY-ACCOUNT-RECOVERY-2026-12-09.md).
+- القسم B-neutral مقبول على مستوى Backend/CI فقط؛ Firebase وGoogle Android والبريد الحقيقي مؤجلة. راجع [تقرير B](reports/PRELAUNCH-SECTION-B-IDENTITY-ACCOUNT-RECOVERY-2026-12-09.md).
+- القسم C synthetic rehearsal مقبول؛ راجع [تقرير سلامة قاعدة البيانات والترحيل](reports/PRELAUNCH-SECTION-C-DATABASE-MIGRATION-INTEGRITY-2026-12-10.md). القسم D هو التالي ضمن Backend فقط.
 - Phase04 تظل PARTIAL، وPhase08 تظل IN_PROGRESS. Firebase exchange وإرسال البريد وتكامل Google Android الحقيقي لا تزال مؤجلة بموجب القرارات النافذة.
+
+## قبول القسم C وبدء القسم D — 10 ديسمبر 2026
+
+- [تقرير إغلاق القسم C الاصطناعي — سلامة قاعدة البيانات والترحيل](reports/PRELAUNCH-SECTION-C-DATABASE-MIGRATION-INTEGRITY-2026-12-10.md)
+- Docker #759 أتم rehearsals PostgreSQL 18 migration، encrypted backup/restore وfull-schema restore بنجاح، بالإضافة إلى اختبارات التطبيق والـS3Mock وtrusted release evidence.
+- القسم D هو المسار النشط التالي: مراجعة Sync, Snapshot & Contracts داخل Backend فقط.

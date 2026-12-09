@@ -1,8 +1,8 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 9 ديسمبر 2026
+**آخر تحديث:** 10 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository SHA:** `740d21825a7918853908af63a479d64f9e14eeb7` — Docker #750, Security #496, Authentication #372 and Pint #494 all SUCCESS on the exact same SHA (9 December 2026); Docker #750 also completed the trusted-main release-evidence signing job.
+**Latest fully CI-verified repository SHA:** `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e` — Docker #759, Security #505, Authentication #381 and Pint #503 all SUCCESS on the exact same SHA (10 December 2026); Docker #759 also completed trusted-main release-evidence signing, including signed SLSA provenance, SBOMs and immutable release manifest.
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not routes or migrations.
 **Verified release evidence:** Docker #745 on `3511b279a1f39a3adc4901e018fae5c819f8172d` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
@@ -23,7 +23,7 @@
 | 01 — مشروع Laravel قابل لإعادة البناء | COMPLETE | Laravel 13 وComposer lock وبناء Docker قابل للتكرار. |
 | 02 — runtime محمول | COMPLETE | FrankenPHP/Caddy وnon-root وliveness/readiness وPHP asset blocking. |
 | 03 — الأمن والرصد | COMPLETE على مستوى الكود وCI | Gitleaks/Trivy وlog redaction وTLS guard وleast-privilege؛ إعدادات المزود والنسخ الاحتياطي قبل الإنتاج. |
-| 04 — المصادقة والحسابات والأجهزة | PARTIAL | القسم B بدأ بتحصين action URL، retryable Google-verifier outages، واختبارات identity conflict/claim trust. Firebase exchange وGoogle Android الحقيقي والبريد الخارجي مؤجلة بقرارات D-050/D-051؛ لا تغيير OAuth provider أو إرسال خارجي. |
+| 04 — المصادقة والحسابات والأجهزة | PARTIAL — القسم B المحايد للـBackend مقبول على مستوى الكود/CI | على SHA `05f7af0`: Docker #759 وSecurity #505 وAuthentication #381 وPint #503 جميعها SUCCESS؛ اختبارات Google verifier والـclaims والتعارضات وفشل الاعتماد الخارجي اجتازت. Firebase exchange وGoogle Android الحقيقي والبريد الخارجي مؤجلة بقرارات D-050/D-051؛ لا تغيير OAuth provider أو إرسال خارجي. |
 | 05 — أساس بيانات المستخدم | COMPLETE | profile/preferences/devices وAPI/export واختبارات SQLite/PostgreSQL. |
 | 06 — المكتبة وسجل المشاهدة والقوائم | COMPLETE | Docker #397: 81 Feature/824 assertions و9 PostgreSQL/219 assertions؛ Auth #19: 20 SQLite/151 assertions و4 PostgreSQL/99 assertions؛ Security #143 ناجح. |
 | 07 — المزامنة بين الأجهزة والعمل دون اتصال | COMPLETE | Flutter Android CI على `d9418ea`: 496 Flutter tests و25 Android ABI/offline tests؛ Backend Docker على `1d354f7`: 8 عمال PostgreSQL مستقلين، timestamp=5000 هو الفائز، daily aggregate متسق، وقياسات request/response/latency/conflict موثقة في تقرير الإغلاق. جميع بوابات Backend الأربع وAndroid CI ناجحة. |
@@ -31,7 +31,7 @@
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
-| 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — شرائح Backend المحايدة المقبولة تشمل private-media integrity، ومشاركة القوائم، وتمرين PostgreSQL 18 لشكل Neon القديم: تطبيق 17 migration على بيانات اصطناعية مع الاحتفاظ بالسجل التاريخي وإثبات idempotency؛ CI #737–#739 ناجح. أُعيد فتح نطاق تطبيق محدود بتوجيه المالك في 3 ديسمبر: نقل القوائم المؤكدة/العناصر والـsource/share metadata والعمليات، دمج bookmark known/deletion journals، وإعادة ربط الملكية المحلية لـFirebase مع retry marker. شريحة العميل اجتازت CI #340 على RAVEN23@a5520b2: 516 Flutter tests، و25 Android contract cases، وAPK Release ARM64 مدقق. Phase12A الكلية لا تزال مفتوحة بسبب source-ACK/unchanged-snapshot، conflict resolution، global write barrier/manifest/delta، stale-cursor invalidation، وFirebase exchange end-to-end decisions. | 12B real source/target migration و12C cutover/hypercare تبقيان WAITING_EXTERNAL/OWNER_APPROVAL. تتطلبان backup إنتاجياً مشفراً ومجرب الاستعادة ومقارنة بيانات وموافقة مباشرة؛ لا live migration أو deploy أو cutover. |
+| 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — تم قبول rehearsals القسم C الاصطناعية على SHA `05f7af0`: Neon-shaped PostgreSQL 18 طبّق 17 migration معلقة وحفظ historical ledger row وأثبت idempotency؛ encrypted backup/restore طابق 3 accounts و4 media و2 events و10 constraints والفهارس؛ full-schema restore طابق ledger والجداول والمخطط وsequences والأعداد والبصمات. Phase12A الكلية لا تزال مفتوحة بسبب source-ACK/unchanged-snapshot وconflict resolution وwrite barrier/manifest/delta وstale-cursor وFirebase/device gaps. | 12B real source/target migration و12C cutover/hypercare تبقيان WAITING_EXTERNAL/OWNER_APPROVAL؛ Neon production DB ما زالت HOLD. لا live migration أو deploy أو cutover. |
 | 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
 | 14 — إعدادات تشغيل التطبيق وBootstrap | PROPOSED / ENTRY BLOCKED — 14A contract and operator-publication decision only. The Flutter client expects `config/bootstrap`, but Backend has no route, controller, runtime-config storage or admin/publication surface. | Select the operator publication mechanism and approve the public settings allowlist/schema, safe defaults and ETag policy. Flutter PHASE65A remains blocked until 14B–14D and Backend CI accept the contract. |
 | 15 — الإعلانات العامة وقراءة الرسائل | PROPOSED / ENTRY BLOCKED — 15A contract/source-of-truth/operator-publishing decision only. App PHASE65B needs `GET messages/active` and `GET push/messages/{id}`; neither route nor an announcement catalog exists. | Approve source-of-truth/publication workflow, public/private DTO, ID format, owner checks, URL policy and ETag/no-store. No sender/provider is selected; D-050/D-051 keep Push disabled. |
@@ -796,3 +796,31 @@
 - اختبارات Docker الوظيفية قبل خطوة Pint نجحت: 188 Feature tests / 2062 assertions، وS3Mock 2 tests / 13 assertions.
 - سبب الفشل في `AuthLifecycleTest.php`: style issue من `class_definition` وfully-qualified names في test helper الجديد. تم إصلاح صياغة anonymous class واستبدال الأسماء الكاملة بـimports.
 - جميع البوابات الأربع ستعاد على الالتزام الإصلاحي؛ القسم B لم يُغلق بعد.
+
+## 55. قبول القسمين B وC على Backend CI وبدء القسم D — 10 ديسمبر 2026
+
+**رأس main المقبول:** 05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e (main فقط).
+
+### بوابات CI على الالتزام الواحد
+- [Docker #759](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219) — SUCCESS؛ جميع خطوات بناء الصورة والاختبارات والتمارين والـrollback وأدلة الإصدار ناجحة.
+- [Security #505](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690142) — SUCCESS؛ Gitleaks وsource scan وproduction-image scan وHIGH/CRITICAL gate ناجحة.
+- [Authentication #381](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690336) — SUCCESS؛ SQLite وPostgreSQL lifecycle ناجحان.
+- [Pint #503](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690349) — SUCCESS؛ changed PHP files اجتازت Laravel Pint.
+- trusted-main signing job داخل Docker #759 اكتمل، بما فيه SLSA provenance وSBOM للصورة وصورة rollback وimmutable signed release manifest. هذه artifacts من CI، وليست registry publication أو deployment.
+
+### نتيجة القسم B
+- تم قبول شريحة Backend المحايدة: auth action URLs fail-closed، Google verifier dependency outage قابل لإعادة المحاولة (503/Retry-After)، identity conflict/claim trust، واختبارات regression لتسجيل الدخول المتكرر.
+- Docker Feature suite: 188 passed / 2,070 assertions. Authentication #381 اختبر دورة البريد/Google/guest على SQLite وPostgreSQL. لا تغيير في rate limits.
+- Firebase exchange وGoogle Android E2E والبريد الخارجي تبقى DEFERRED_BY_OWNER / WAITING_EXTERNAL؛ Phase04 العامة PARTIAL.
+
+### نتيجة القسم C — synthetic database and migration integrity
+- Neon-shaped PostgreSQL 18 rehearsal نجح: 25 migration file، و9 legacy ledger rows اصطناعية (8 current + historical row واحد)، 17 migration معلقة طُبقت؛ final ledger 26 rows، historical row بقي محفوظاً، وبيانات account/session/cache/queue/profile/preferences/device الاصطناعية بقيت سليمة. إعادة migrate ثانية قالت Nothing to migrate.
+- encrypted backup/restore نجح: custom-format dump، AES-256-CBC مع PBKDF2-HMAC-SHA256/200,000 iterations، checksum round-trip؛ 3 accounts و4 media و2 events، و10 constraints تشمل behavioral CHECK probes، والفهارس والبصمات متطابقة بعد الاستعادة.
+- full-schema restore نجح: تطابق migration ledger ومخزون الجداول وتعريفات المخطط وحالة sequences وعدد الصفوف وبصمات كل جدول.
+- PostgreSQL integration suite: 34 passed / 605 assertions، مع تخطي اختباري S3-specific في هذا suite؛ اختبارات S3Mock المنفصلة نجحت 2/13 assertions. full-schema rehearsal suite: 181/2,017.
+- artifact تقارير الاستعادة: [Phase12 synthetic restore evidence](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219/artifacts/16340894583). حزمة release evidence: [signed release bundle](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48420690219/artifacts/16341158898).
+
+**حد الإثبات:** هذه rehearsals داخل قواعد GitHub Actions المؤقتة وبيانات اصطناعية فقط. لا قراءة/كتابة/backup/restore أو migrations على Neon production؛ P0-02 يبقى HOLD حتى توثيق المصدر/الوجهة والتسوية الفعلية والموافقة المباشرة. Phase12A ككل لا تزال IN_PROGRESS بسبب device-level snapshot/ACK/conflict/cursor وFirebase/playlist gaps.
+
+### الخطوة التالية
+بدأ القسم D — Sync, Snapshot & Contracts ضمن Backend فقط: تدقيق ثبات snapshot وACK/replay وdelta ordering/idempotency/conflict/cursor invalidation في Controllers/Services/Integration tests. لا تغيير في مستودع RAVEN23 app بموجب D-054، ولا endpoints أو schema جديدة قبل إثبات gap وعقده.
