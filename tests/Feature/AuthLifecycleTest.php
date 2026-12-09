@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
+use Mockery;
 use ReflectionMethod;
 use RuntimeException;
 use Tests\TestCase;
@@ -438,28 +439,18 @@ class AuthLifecycleTest extends TestCase
 
     private function useGoogleClaims(array $claims): void
     {
-        $fake = new class($claims) extends GoogleIdTokenVerifier
-        {
-            public function __construct(private readonly array $claims) {}
-
-            public function verify(string $idToken): ?array
-            {
-                return $this->claims;
-            }
-        };
+        $fake = Mockery::mock(GoogleIdTokenVerifier::class);
+        $fake->shouldReceive('verify')->once()->andReturn($claims);
 
         $this->app->instance(GoogleIdTokenVerifier::class, $fake);
     }
 
     private function useGoogleVerifierFailure(): void
     {
-        $fake = new class extends GoogleIdTokenVerifier
-        {
-            public function verify(string $idToken): ?array
-            {
-                throw new RuntimeException('Synthetic Google certificate fetch unavailable.');
-            }
-        };
+        $fake = Mockery::mock(GoogleIdTokenVerifier::class);
+        $fake->shouldReceive('verify')
+            ->once()
+            ->andThrow(new RuntimeException('Synthetic Google certificate fetch unavailable.'));
 
         $this->app->instance(GoogleIdTokenVerifier::class, $fake);
     }
