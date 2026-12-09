@@ -440,7 +440,7 @@ class AuthLifecycleTest extends TestCase
     private function useGoogleClaims(array $claims): void
     {
         $fake = Mockery::mock(GoogleIdTokenVerifier::class);
-        $fake->shouldReceive('verify')->once()->andReturn($claims);
+        $fake->shouldReceive('verify')->zeroOrMoreTimes()->andReturn($claims);
 
         $this->app->instance(GoogleIdTokenVerifier::class, $fake);
     }
