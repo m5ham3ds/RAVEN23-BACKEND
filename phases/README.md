@@ -209,3 +209,8 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [Backend sync/snapshot contract audit — 10 December 2026](reports/PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md)
 - Audit status: current per-domain behavior verified; global snapshot/ACK, cursor consistency, recent tombstone retention floor, and bounded pull gaps remain.
 - Next step: D1 API/contract proposal before runtime or schema changes. Device-wide local barrier/manifest work remains app-owned under D-054.
+
+## Section D1 — Draft sync contract
+
+- D1 sync contract proposal — draft only: reports/PRELAUNCH-SECTION-D1-SYNC-CONTRACT-PROPOSAL-2026-12-10.md
+- The proposal is not approved for implementation. Current v1 behavior remains unchanged until client compatibility and owner decisions are recorded.

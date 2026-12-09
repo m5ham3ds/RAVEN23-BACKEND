@@ -832,3 +832,9 @@
 - **المثبت:** per-domain owner revisions، replay receipts/operation hashes في عدة نطاقات، tombstones، high-water paging في playlists/bookmarks، وHMAC owner/snapshot-bound Wellness cursor.
 - **الفجوات الموثقة:** لا global six-store snapshot epoch/write barrier أو device manifest/durable per-device ACK؛ Bookmarks/Playlists تستخدم cursors عددية غير موقعة؛ RecentlyWatched يعتمد على client full-pull cadence قبل tombstone purge 90 يوماً دون server retention floor؛ pull RecentlyWatched غير مقسم إلى صفحات؛ domain contracts غير موحدة.
 - لا code/API/schema change في هذه الشريحة. أول إجراء تالي D1 هو تثبيت contract proposal مع التوافق قبل أي تنفيذ. D-054 يمنع تعديل Flutter؛ 12A تبقى IN_PROGRESS و12B/12C/13B gated.
+
+## 57. D1 contract proposal draft — 10 ديسمبر 2026
+
+- المسودة: phases/reports/PRELAUNCH-SECTION-D1-SYNC-CONTRACT-PROPOSAL-2026-12-10.md.
+- تقترح v2 اختيارياً للـsigned owner/domain/snapshot cursor، per-device ACK، retention floor/full-resync، وbounded RecentlyWatched pull مع إبقاء v1 كما هو خلال الانتقال.
+- المسودة NOT APPROVED FOR IMPLEMENTATION؛ تحتاج قرارات owner حول device identity، expiry/retention، ACK/full-resync semantics، وD-054 قبل أي تعديل runtime/schema/routes.

@@ -115,3 +115,7 @@
 5. **D5 — Device manifest/write barrier/owner ACK:** deferred to app scope under D-054 unless the owner explicitly reopens that repository.
 
 **Disposition:** current audit findings are recorded. No implementation is claimed for D1–D5; do not introduce incompatible route/schema changes before contract approval and tests.
+
+## 7. D1 follow-on proposal
+
+A non-approved design draft was added at PRELAUNCH-SECTION-D1-SYNC-CONTRACT-PROPOSAL-2026-12-10.md. It proposes opt-in v2 signed cursors, per-device download ACKs, retention floors/full-resync behavior and bounded RecentlyWatched pull while preserving v1 compatibility. It does not authorize schema, route or runtime changes. Owner/contract decisions are listed in that proposal.
