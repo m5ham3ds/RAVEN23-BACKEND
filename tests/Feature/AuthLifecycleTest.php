@@ -438,7 +438,8 @@ class AuthLifecycleTest extends TestCase
 
     private function useGoogleClaims(array $claims): void
     {
-        $fake = new class($claims) extends GoogleIdTokenVerifier {
+        $fake = new class($claims) extends GoogleIdTokenVerifier
+        {
             public function __construct(private readonly array $claims) {}
 
             public function verify(string $idToken): ?array
@@ -452,7 +453,8 @@ class AuthLifecycleTest extends TestCase
 
     private function useGoogleVerifierFailure(): void
     {
-        $fake = new class extends GoogleIdTokenVerifier {
+        $fake = new class extends GoogleIdTokenVerifier
+        {
             public function verify(string $idToken): ?array
             {
                 throw new RuntimeException('Synthetic Google certificate fetch unavailable.');
@@ -551,8 +553,8 @@ class AuthLifecycleTest extends TestCase
             return $message === 'RAVEN23 Google identity verification unavailable'
                 && array_key_exists('request_id', $context)
                 && ($context['exception_type'] ?? null) === RuntimeException::class
-                && ! array_key_exists('id_token', $context)
-                && ! array_key_exists('email', $context);
+                && !array_key_exists('id_token', $context)
+                && !array_key_exists('email', $context);
         });
     }
 
