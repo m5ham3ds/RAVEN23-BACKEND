@@ -788,3 +788,11 @@
 - بدأ القسم B — Identity & Account Recovery بأعمال مستقلة عن provider approval: fail-closed action URL validation، retryable Google verifier dependency failures، واختبارات Google identity conflict/claim trust. كشف Authentication #373 تداخلاً بين fixture الجديد وسقف التسجيل، وتم عزل fixture إلى طلبين فقط مع فحص صيغ الروابط مباشرة دون تغيير rate-limit؛ إعادة CI مطلوبة على الالتزام الإصلاحي.
 - Firebase exchange لا يُنفذ حتى اعتماد قرارات project/tenant، UID mapping، unknown-user/link policy، revocation/disabled-user check وruntime credentials وفق D-050/D-051 وملف Phase12A Firebase contract.
 - لا provider credentials أو secrets أو production DB writes أو external mail/Google staging أو deploy. `main` هو الفرع الوحيد وD-054 مستمر.
+
+
+## تصحيح Pint للقسم B — 9 ديسمبر 2026
+
+- على الالتزام `5f3b2a8803ce889bdca110b8acd28599540916ce` نجحت Authentication #375 وSecurity #499، وفشلت Docker #753 وPint #497 عند فحص التنسيق فقط.
+- اختبارات Docker الوظيفية قبل خطوة Pint نجحت: 188 Feature tests / 2062 assertions، وS3Mock 2 tests / 13 assertions.
+- سبب الفشل في `AuthLifecycleTest.php`: style issue من `class_definition` وfully-qualified names في test helper الجديد. تم إصلاح صياغة anonymous class واستبدال الأسماء الكاملة بـimports.
+- جميع البوابات الأربع ستعاد على الالتزام الإصلاحي؛ القسم B لم يُغلق بعد.

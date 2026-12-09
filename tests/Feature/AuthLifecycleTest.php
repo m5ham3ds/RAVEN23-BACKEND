@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\AuthController;
 use App\Jobs\DeliverNotificationOutboxJob;
 use App\Models\User;
 use App\Support\GoogleIdTokenVerifier;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
+use ReflectionMethod;
+use RuntimeException;
 use Tests\TestCase;
 
 class AuthLifecycleTest extends TestCase
@@ -450,11 +453,11 @@ class AuthLifecycleTest extends TestCase
 
     private function useGoogleVerifierFailure(): void
     {
-        $fake = new class extends GoogleIdTokenVerifier
+        $fake = new class() extends GoogleIdTokenVerifier
         {
             public function verify(string $idToken): ?array
             {
-                throw new \RuntimeException('Synthetic Google certificate fetch unavailable.');
+                throw new RuntimeException('Synthetic Google certificate fetch unavailable.');
             }
         };
 
@@ -476,8 +479,8 @@ class AuthLifecycleTest extends TestCase
             ->assertJsonPath('email_verification_required', true)
             ->assertJsonPath('verification_email_sent', false);
 
-        $authController = app(\App\Http\Controllers\Api\AuthController::class);
-        $actionUrlValidator = new \ReflectionMethod($authController, 'authMailReady');
+        $authController = app(AuthController::class);
+        $actionUrlValidator = new ReflectionMethod($authController, 'authMailReady');
         $actionUrlValidator->setAccessible(true);
 
         $unsafeUrls = [
@@ -549,7 +552,7 @@ class AuthLifecycleTest extends TestCase
         Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context): bool {
             return $message === 'RAVEN23 Google identity verification unavailable'
                 && array_key_exists('request_id', $context)
-                && ($context['exception_type'] ?? null) === \RuntimeException::class
+                && ($context['exception_type'] ?? null) === RuntimeException::class
                 && ! array_key_exists('id_token', $context)
                 && ! array_key_exists('email', $context);
         });

@@ -43,3 +43,11 @@
 - بقية AuthLifecycleTest اجتازت (26 passed / 221 assertions)، بما فيها اختبارات Google الجديدة وdeep-link الصحيح.
 - التعديل النهائي خفّض طلبات التسجيل الفعلية في الاختبار إلى حالتين فقط، ويختبر باقي صيغ الروابط مباشرة عبر validator نفسه. لم يتم تغيير حدود rate-limit في التطبيق أو الإعداد الافتراضي.
 - إعادة CI على الالتزام الإصلاحي مطلوبة قبل قبول القسم B.
+
+
+## تصحيح تحقق التنسيق — 9 ديسمبر 2026
+
+- تشغيل Docker #753 نجح في بناء بيئة الإنتاج وتشغيل 188 Feature tests / 2062 assertions واختباري S3Mock / 13 assertions؛ لكنه توقف عند خطوة Pint الداخلية.
+- Pint #497 حدد ملف `AuthLifecycleTest.php` فقط، بسبب قاعدة `class_definition` واستخدام أسماء fully-qualified داخل الملف.
+- جرى تصحيح صياغة anonymous class وإضافة imports صريحة لـ`AuthController` و`ReflectionMethod` و`RuntimeException` لتتوافق مع أسلوب Laravel Pint. لم يتغير سلوك التطبيق أو rate-limit.
+- يلزم إعادة Docker/Pint وSecurity/Authentication على SHA الإصلاح قبل قبول القسم B.
