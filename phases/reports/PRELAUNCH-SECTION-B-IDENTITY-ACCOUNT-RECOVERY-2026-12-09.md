@@ -35,3 +35,11 @@
 ## 4. بوابة القبول
 
 يلزم نجاح Docker وSecurity وAuthentication وPint على SHA واحد بعد التغييرات. تبقى حالة القسم B IN_PROGRESS حتى انتهاء المراجعة والاختبارات على الالتزام النهائي، وتظل أجزاء Firebase/Google Android/mail provider الحقيقية WAITING_EXTERNAL/DEFERRED_BY_OWNER.
+
+
+## تصحيح نتيجة CI الأولية — fixture isolation
+
+- فشل أول Authentication run #373 في اختبار `auth_mail_fails_closed_when_disabled_or_action_url_is_unsafe` بسبب أن الاختبار نفّذ أكثر من خمس عمليات تسجيل من IP واحد، ففعّل سقف التسجيل الإنتاجي الاختباري وأعاد HTTP 429.
+- بقية AuthLifecycleTest اجتازت (26 passed / 221 assertions)، بما فيها اختبارات Google الخمسة وحالة deep-link الصحيحة.
+- تم رفع حد التسجيل داخل fixture هذا الاختبار فقط إلى 20 طلباً، لعزل فحص action URL عن سياسة rate-limit. لم يتم تغيير حدود rate-limit في التطبيق أو الإعداد الافتراضي.
+- ستعاد بوابات CI الأربع على الالتزام الإصلاحي قبل قبول القسم B.

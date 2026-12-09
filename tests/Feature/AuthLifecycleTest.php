@@ -467,6 +467,9 @@ class AuthLifecycleTest extends TestCase
             'services.raven23_auth.mail_enabled' => false,
             'services.raven23_auth.action_url' => 'https://links.raven23.test/auth',
             'mail.default' => 'array',
+            // This test covers several URL variants; keep it independent of
+            // the dedicated registration rate-limit regression.
+            'security.rate_limits.register_ip_per_minute' => 20,
         ]);
 
         $this->postJson('/api/v1/auth/register', $this->registrationData([
