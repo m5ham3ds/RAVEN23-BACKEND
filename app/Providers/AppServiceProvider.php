@@ -5,18 +5,18 @@ namespace App\Providers;
 use App\Contracts\Notifications\NotificationOutboxTransport;
 use App\Contracts\Notifications\PushNotificationTransport;
 use App\Contracts\Storage\PrivateObjectStorage;
-use App\Services\Notifications\LaravelNotificationOutboxTransport;
 use App\Services\Notifications\DisabledPushNotificationTransport;
+use App\Services\Notifications\LaravelNotificationOutboxTransport;
 use App\Services\Storage\FilesystemPrivateObjectStorage;
 use App\Services\Storage\S3CompatiblePrivateObjectStorage;
 use Aws\S3\S3ClientInterface;
-use RuntimeException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {

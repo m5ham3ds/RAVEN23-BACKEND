@@ -32,7 +32,7 @@
 
 | ID | العائق والحالة | الإجراء ومعيار الإغلاق |
 |---|---|---|
-| P0-01 Private media | مسار الرفع والتنزيل كان يقرأ الملف كاملاً في الذاكرة؛ مسار S3/Flysystem استخدم ACL عند الكتابة/التحقق، وهو غير مناسب لمسار R2. | streaming للرفع والتنزيل، adapter S3-compatible لا يرسل ACL ولا يستدعي GetObjectAcl/PutObjectAcl، وفحوص owner-scope وSHA-256 وTTL وعدم نشر الملفات. هذه أول شريحة تنفيذ. |
+| P0-01 Private media | عولج buffering وارتباط ACL في الشريحة 08L برمجياً؛ قبول القسم A ما زال معلقاً حتى اجتياز بوابات CI الأربع على SHA واحد وإثبات فحوص الملكية وchecksum وTTL وعدم النشر. | streaming للرفع والتنزيل، adapter S3-compatible لا يرسل ACL ولا يستدعي GetObjectAcl/PutObjectAcl، وفحوص owner-scope وSHA-256 وTTL وعدم نشر الملفات؛ توثيق النتيجة في تقرير القسم A. |
 | P0-02 DB schema drift | تقرير Neon read-only بتاريخ 3 ديسمبر رصد 25 migration حالية مقابل 9 ledger rows: 17 migration حالية غير مسجلة وسجل تاريخي واحد لا يقابله ملف حالي. | إبقاء القاعدة HOLD؛ تأكيد الهدف، backup مشفر، restore معزول، مقارنة schema/rows/indexes/constraints/sequences/ledger، وخطة forward migration معتمدة. لا تشغيل migrate استكشافياً على قاعدة حية. |
 | P0-03 Firebase identity | `POST /api/v1/auth/firebase/exchange` غير موجود؛ Google verifier ليس Firebase Secure Token verifier. سياسة إنشاء/ربط الحساب وفحص disabled/revoked لم تعتمد. | لا auto-link عبر البريد ولا ثقة بـUID من العميل. اعتماد السياسة أولاً ثم verifier مستقل وجدول mapping فريد واختبارات التزامن والتعارض وعدم إصدار token قبل اكتمال الربط. |
 | P0-04 Data owner migration | Phase12A لم تغلق كلياً؛ synthetic CI لا يساوي قبول نقل حقيقي. | snapshot ثابت وACK/delta/conflict/cursor handling وrollback في بيانات اصطناعية، مع حفظ المصدر. Phase12B/12C تتطلبان backup/restore وموافقة مباشرة. |
@@ -117,6 +117,8 @@
 ## 9. الوضع الحالي
 
 - baseline `c2517cc4d1fe38f9f4b7afc6aa9390e38294fc7d` اجتاز CI 4/4؛ Docker #746 شمل release signing والـrollback rehearsal.
-- القسم A هو أول قسم قيد البدء؛ لا يقبل قبل CI على SHA الذي يتضمن تغييراته.
-- لا تغيير API manifest أو migration أو production config مخطط في القسم A.
-- لا خدمة حية أو قاعدة إنتاج أو secrets أو bucket أو deployment مستخدم.
+- بدأ القسم A في c4ba7f614929b2c8dc121ae0d97f8bba53ac00d9 ونُفذت شريحة 08L برمجياً، لكن قبولها رُفض مبدئياً بسبب فشل خطوة Pint داخل Docker #748.
+- Docker #748 اجتاز build و183 Feature tests (202 assertions) واختباري S3Mock (13 assertions)، ثم فشل فقط في Pint على PrivateObjectStorage.php وAppServiceProvider.php.
+- Authentication #370 وSecurity #494 نجحا على SHA نفسه. Pint #492 نجح لكنه كان ينسّق نسخة مؤقتة ويرفع Artifact، ولا يفرض --test على ملفات main؛ تم إصلاح الـworkflow ليصبح validator فعلياً.
+- تم إعداد إصلاح التنسيق وتحديث بوابة Pint وتوثيق المرحلة. الوضع الآن: IN_PROGRESS — بانتظار CI على الالتزام الإصلاحي؛ لا تغلق A إلا بعد نجاح Docker/Security/Authentication/Pint جميعاً على SHA واحد.
+- لا تغيير API manifest أو migration أو production config ضمن A. لا خدمة حية أو قاعدة إنتاج أو secrets أو bucket أو deployment مستخدم.

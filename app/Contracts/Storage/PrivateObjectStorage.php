@@ -14,7 +14,7 @@ interface PrivateObjectStorage
     public function put(string $key, string $contents): void;
 
     /**
-     * @param resource $stream
+     * @param  resource  $stream
      */
     public function putStream(string $key, $stream, ?int $sizeBytes = null): void;
 
