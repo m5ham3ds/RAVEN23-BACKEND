@@ -39,7 +39,7 @@
 
 ## تصحيح نتيجة CI الأولية — fixture isolation
 
-- فشل أول Authentication run #373 في اختبار `auth_mail_fails_closed_when_disabled_or_action_url_is_unsafe` بسبب أن الاختبار نفّذ أكثر من خمس عمليات تسجيل من IP واحد، ففعّل سقف التسجيل الإنتاجي الاختباري وأعاد HTTP 429.
-- بقية AuthLifecycleTest اجتازت (26 passed / 221 assertions)، بما فيها اختبارات Google الخمسة وحالة deep-link الصحيحة.
-- تم رفع حد التسجيل داخل fixture هذا الاختبار فقط إلى 20 طلباً، لعزل فحص action URL عن سياسة rate-limit. لم يتم تغيير حدود rate-limit في التطبيق أو الإعداد الافتراضي.
-- ستعاد بوابات CI الأربع على الالتزام الإصلاحي قبل قبول القسم B.
+- فشل Authentication run #373 في اختبار `auth_mail_fails_closed_when_disabled_or_action_url_is_unsafe` لأن مصفوفة الروابط كانت تنفذ عدة عمليات تسجيل من IP واحد، فتداخلت مع حد التسجيل الحالي وأعادت HTTP 429.
+- بقية AuthLifecycleTest اجتازت (26 passed / 221 assertions)، بما فيها اختبارات Google الجديدة وdeep-link الصحيح.
+- التعديل النهائي خفّض طلبات التسجيل الفعلية في الاختبار إلى حالتين فقط، ويختبر باقي صيغ الروابط مباشرة عبر validator نفسه. لم يتم تغيير حدود rate-limit في التطبيق أو الإعداد الافتراضي.
+- إعادة CI على الالتزام الإصلاحي مطلوبة قبل قبول القسم B.

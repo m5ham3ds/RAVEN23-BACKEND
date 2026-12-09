@@ -785,6 +785,6 @@
 
 - تم اعتماد القسم A على SHA `740d21825a7918853908af63a479d64f9e14eeb7`: Docker #750، Security #496، Authentication #372، Pint #494 جميعها SUCCESS. وظيفة trusted-main release evidence داخل Docker نجحت أيضاً.
 - تقرير إغلاق A: `reports/PRELAUNCH-SECTION-A-CLOSEOUT-2026-12-09.md`. بقيت Phase08 IN_PROGRESS لأن اختبار مزود التخزين الحقيقي والبريد/Push والاحتفاظ/التكلفة خارج CI.
-- بدأ القسم B — Identity & Account Recovery بأعمال مستقلة عن provider approval: fail-closed action URL validation، retryable Google verifier dependency failures، واختبارات Google identity conflict/claim trust. كشف Authentication #373 تداخلاً بين fixture الجديد وسقف التسجيل، وتم عزل fixture برفع الحد داخله فقط؛ إعادة CI مطلوبة على الالتزام الإصلاحي.
+- بدأ القسم B — Identity & Account Recovery بأعمال مستقلة عن provider approval: fail-closed action URL validation، retryable Google verifier dependency failures، واختبارات Google identity conflict/claim trust. كشف Authentication #373 تداخلاً بين fixture الجديد وسقف التسجيل، وتم عزل fixture إلى طلبين فقط مع فحص صيغ الروابط مباشرة دون تغيير rate-limit؛ إعادة CI مطلوبة على الالتزام الإصلاحي.
 - Firebase exchange لا يُنفذ حتى اعتماد قرارات project/tenant، UID mapping، unknown-user/link policy، revocation/disabled-user check وruntime credentials وفق D-050/D-051 وملف Phase12A Firebase contract.
 - لا provider credentials أو secrets أو production DB writes أو external mail/Google staging أو deploy. `main` هو الفرع الوحيد وD-054 مستمر.

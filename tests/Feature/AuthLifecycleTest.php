@@ -467,9 +467,6 @@ class AuthLifecycleTest extends TestCase
             'services.raven23_auth.mail_enabled' => false,
             'services.raven23_auth.action_url' => 'https://links.raven23.test/auth',
             'mail.default' => 'array',
-            // This test covers several URL variants; keep it independent of
-            // the dedicated registration rate-limit regression.
-            'security.rate_limits.register_ip_per_minute' => 20,
         ]);
 
         $this->postJson('/api/v1/auth/register', $this->registrationData([
@@ -478,6 +475,10 @@ class AuthLifecycleTest extends TestCase
         ]))->assertCreated()
             ->assertJsonPath('email_verification_required', true)
             ->assertJsonPath('verification_email_sent', false);
+
+        $authController = app(\App\Http\Controllers\Api\AuthController::class);
+        $actionUrlValidator = new \ReflectionMethod($authController, 'authMailReady');
+        $actionUrlValidator->setAccessible(true);
 
         $unsafeUrls = [
             'http://links.raven23.test/auth',
@@ -488,18 +489,25 @@ class AuthLifecycleTest extends TestCase
             'raven23:/auth/action',
         ];
 
-        foreach ($unsafeUrls as $index => $actionUrl) {
+        foreach ($unsafeUrls as $actionUrl) {
             config([
                 'services.raven23_auth.mail_enabled' => true,
                 'services.raven23_auth.action_url' => $actionUrl,
             ]);
 
-            $this->postJson('/api/v1/auth/register', $this->registrationData([
-                'email' => "mail-unsafe-{$index}@example.test",
-                'username' => "mail_unsafe_{$index}",
-            ]))->assertCreated()
-                ->assertJsonPath('verification_email_sent', false);
+            $this->assertFalse($actionUrlValidator->invoke($authController), 'Unsafe action URL must fail closed: '.$actionUrl);
         }
+
+        config([
+            'services.raven23_auth.mail_enabled' => true,
+            'services.raven23_auth.action_url' => 'https://user:secret@links.raven23.test/auth',
+        ]);
+
+        $this->postJson('/api/v1/auth/register', $this->registrationData([
+            'email' => 'mail-unsafe-end-to-end@example.test',
+            'username' => 'mail_unsafe_e2e',
+        ]))->assertCreated()
+            ->assertJsonPath('verification_email_sent', false);
 
         $this->assertDatabaseCount('notification_outbox', 0);
         $this->assertDatabaseCount('email_verification_tokens', 0);
