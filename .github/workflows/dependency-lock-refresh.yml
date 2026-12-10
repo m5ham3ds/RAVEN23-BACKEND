@@ -1,0 +1,47 @@
+name: Temporary Composer Security Lock Refresh
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dependency-lock-refresh.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Resolve patched Composer dependency versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up PHP 8.4 and Composer 2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: curl, dom, fileinfo, mbstring, pdo, pdo_pgsql, pdo_sqlite, xml, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Update only the affected dependency trees
+        run: |
+          set -euo pipefail
+          composer update laravel/framework guzzlehttp/guzzle --with-dependencies --no-interaction --prefer-dist --no-progress --no-scripts
+          composer validate --strict
+          composer audit --no-interaction
+          composer show laravel/framework
+          composer show guzzlehttp/guzzle
+          git diff -- composer.lock > dependency-lock-refresh.diff
+
+      - name: Upload generated lockfile for reviewed application to main
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: raven23-composer-security-lock-refresh
+          path: |
+            composer.lock
+            dependency-lock-refresh.diff
+          if-no-files-found: error
+          retention-days: 1
