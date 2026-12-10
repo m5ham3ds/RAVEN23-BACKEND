@@ -1,19 +1,21 @@
 {
   "schemaVersion": 1,
   "rollbackTarget": {
-    "commit": "23c93fbec23f5dd357b5fcaa2830e474f516365c",
+    "commit": "82efe5dde85b7a3a7e17873f65ad3f91285ee955",
     "branch": "main",
-    "role": "security-patched rollback baseline; retains the prior application source while upgrading Laravel to the patched 13.44.1 dependency lock",
+    "role": "security-patched rollback baseline; the immediate parent of this metadata-only recovery commit, with Carbon 3.15.2 and the patched Laravel 13.44.1 dependency lock",
     "validation": {
-      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47587582406",
-      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47587582434",
-      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47587582489",
-      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47587582442"
+      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580514",
+      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580391",
+      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580352",
+      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580416"
     },
     "notes": [
-      "The former rollback target 1e79bb3591ca721fb824c4b498dbef5990c145aa locks laravel/framework v13.43.0 and now fails composer audit for high-severity CVE-2026-142610 (fixed in 13.44.1). Do not rebuild or deploy that vulnerable rollback image.",
-      "This replacement target is the previous main commit 23c93fbec23f5dd357b5fcaa2830e474f516365c, whose composer.lock contains laravel/framework v13.44.1.",
-      "On run #742 the current candidate image build, composer audit, Docker integration and PostgreSQL/schema/backup rehearsals passed; the only failure was rebuilding the vulnerable former rollback target. Run the full Docker gate again to validate this patched rollback target and traffic switch.",
+      "The former rollback target 23c93fbec23f5dd357b5fcaa2830e474f516365c locks nesbot/carbon 3.15.1 and fails composer audit for CVE-2026-140253. Do not rebuild or deploy that affected rollback image.",
+      "The replacement target is the immediately preceding main commit 82efe5dde85b7a3a7e17873f65ad3f91285ee955. Its composer.lock contains nesbot/carbon 3.15.2 and laravel/framework 13.44.1.",
+      "Docker run #764 built and tested the 82efe5d candidate image successfully: 188 SQLite Feature tests / 2070 assertions, 34 PostgreSQL Integration tests / 605 assertions (two S3-only tests intentionally skipped in this suite), and a separate S3Mock suite of 2 tests / 13 assertions. Its overall job failed only when it attempted to rebuild the older 23c93fb rollback target.",
+      "Security #510, Authentication #386 and Pint #508 completed successfully on 82efe5d. This evidence is candidate-build/test evidence; it is not a claim that all four gates passed on 82efe5d.",
+      "This replacement allows the next main commit's rollback rehearsal to build the patched immediate parent. After that commit passes all four gates, it can become the fully accepted rollback baseline for a later release.",
       "No production database/secrets, deployment, registry push, AWS resource or paid cloud resource is used by this synthetic rollback rehearsal."
     ]
   }
