@@ -534,11 +534,11 @@ class QueuedNotificationsTest extends TestCase
             'last_error_type' => RuntimeException::class,
         ]);
 
+        Queue::pushOn('push', new FailingQueueJob);
+
         $this->assertSame(0, Artisan::call('notifications:outbox-status', ['--json' => true]));
         $output = Artisan::output();
         $summary = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
-
-        Queue::pushOn('push', new FailingQueueJob);
 
         $this->assertSame('database', $summary['queue_connection']);
         $this->assertSame([
