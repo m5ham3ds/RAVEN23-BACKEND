@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "rollbackTarget": {
-    "commit": "82efe5dde85b7a3a7e17873f65ad3f91285ee955",
+    "commit": "e434dda051b139388fa6baf95cebf547a53b505b",
     "branch": "main",
-    "role": "patched rollback baseline: the immediately previous main commit whose candidate production image, SQLite/PostgreSQL integration, S3Mock, synthetic migration and restore rehearsals passed; its dependency lock includes patched nesbot/carbon 3.15.2.",
+    "role": "previous main parent of the current candidate; carries the patched Composer lock (Laravel 13.46.0, Guzzle 8.6.5, Carbon 3.15.2) and the same backend runtime source. The current candidate differs from this target only in phase documentation.",
     "validation": {
-      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580416",
-      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580514",
-      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580391",
-      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48453580352"
+      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590660915",
+      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590660980",
+      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590660815",
+      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590661192"
     },
     "notes": [
-      "The previous rollback target 23c93fbec23f5dd357b5fcaa2830e474f516365c locks nesbot/carbon 3.15.1 and fails composer audit for CVE-2026-140253, fixed in 3.15.2.",
-      "The replacement target is the immediately previous main commit 82efe5dde85b7a3a7e17873f65ad3f91285ee955. Its current candidate image build, SQLite Feature suite (188 tests / 2,070 assertions), PostgreSQL Integration suite (34 tests / 605 assertions), S3Mock suite (2 tests / 13 assertions), and synthetic database migration/backup/restore rehearsals passed in Docker run #764. Security #510, Authentication #386 and Pint #508 also passed on that exact SHA.",
-      "Docker #764 failed only when it rebuilt the former rollback target 23c93fb because that target still uses the vulnerable Carbon 3.15.1 dependency. The updated rollback target must pass the full rollback/traffic-switch rehearsal in the next Docker run before the new main commit is considered fully CI-accepted.",
-      "The rollback target is a different ancestor commit from the candidate and carries the same patched Carbon dependency. Do not weaken or bypass composer audit.",
+      "The prior target 82efe5dde85b7a3a7e17873f65ad3f91285ee955 still locks laravel/framework below 13.45.0. Composer audit in the rollback image build correctly rejected the December 2026 Laravel advisories; the current candidate's image, SQLite/PostgreSQL integration, S3Mock, synthetic PostgreSQL 18 migration and backup/restore rehearsals passed before the rollback step.",
+      "The selected rollback target is the immediate parent of the current candidate and contains Laravel/framework v13.46.0, guzzlehttp/guzzle 8.6.5 and nesbot/carbon 3.15.2. Its composer.json and composer.lock are the same patched dependency state as the candidate.",
+      "The current candidate differs from the rollback target only in the D4 phase documentation. The updated Docker run must rebuild this exact parent image, pass composer audit, and complete the isolated HTTP 200 -> 502 -> 200 traffic-switch rehearsal before this release baseline is accepted.",
+      "Keep composer validate and composer audit enabled. Do not suppress or bypass any remaining advisory to make the rollback build pass.",
       "No production database/secrets, deployment, registry push, AWS resource or paid cloud resource is used by this synthetic rollback rehearsal."
     ]
   }
