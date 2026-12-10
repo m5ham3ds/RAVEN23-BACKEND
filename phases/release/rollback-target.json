@@ -3,19 +3,19 @@
   "rollbackTarget": {
     "commit": "e434dda051b139388fa6baf95cebf547a53b505b",
     "branch": "main",
-    "role": "previous main parent of the current candidate; carries the patched Composer lock (Laravel 13.46.0, Guzzle 8.6.5, Carbon 3.15.2) and the same backend runtime source. The current candidate differs from this target only in phase documentation.",
+    "role": "previously validated main baseline carrying the same patched Laravel/Guzzle/Carbon dependency lock as the release candidate; selected specifically so rollback image rebuild and composer audit remain successful.",
     "validation": {
-      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590660915",
-      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590660980",
-      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590660815",
-      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48590661192"
+      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379194",
+      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379181",
+      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379273",
+      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379253"
     },
     "notes": [
-      "The prior target 82efe5dde85b7a3a7e17873f65ad3f91285ee955 still locks laravel/framework below 13.45.0. Composer audit in the rollback image build correctly rejected the December 2026 Laravel advisories; the current candidate's image, SQLite/PostgreSQL integration, S3Mock, synthetic PostgreSQL 18 migration and backup/restore rehearsals passed before the rollback step.",
-      "The selected rollback target is the immediate parent of the current candidate and contains Laravel/framework v13.46.0, guzzlehttp/guzzle 8.6.5 and nesbot/carbon 3.15.2. Its composer.json and composer.lock are the same patched dependency state as the candidate.",
-      "The current candidate differs from the rollback target only in the D4 phase documentation. The updated Docker run must rebuild this exact parent image, pass composer audit, and complete the isolated HTTP 200 -> 502 -> 200 traffic-switch rehearsal before this release baseline is accepted.",
-      "Keep composer validate and composer audit enabled. Do not suppress or bypass any remaining advisory to make the rollback build pass.",
-      "No production database/secrets, deployment, registry push, AWS resource or paid cloud resource is used by this synthetic rollback rehearsal."
+      "The former rollback target 82efe5dde85b7a3a7e17873f65ad3f91285ee955 was rejected by composer audit because its Laravel version fell below the December 2026 security floors. It was not used for rollback.",
+      "The selected rollback target e434dda051b139388fa6baf95cebf547a53b505b includes laravel/framework v13.46.0, guzzlehttp/guzzle 8.6.5 and nesbot/carbon 3.15.2, and its Docker image was rebuilt successfully during Docker run #778.",
+      "All four gates passed on candidate SHA 4981ade08ded1c607b88f2414d7ee9d91fe398c9: Docker #778, Security #524, Authentication #400 and Pint #522. Docker #778 also completed isolated traffic rollback HTTP 200 -> 502 -> 200.",
+      "The trusted-main job generated and verified signed SLSA provenance and SBOM attestations for both current and rollback image archives, plus the signed immutable release manifest.",
+      "Keep composer validate and composer audit enabled. No advisory audit bypass, deployment, registry push, production database/secrets, AWS resource or paid cloud resource was used."
     ]
   }
 }

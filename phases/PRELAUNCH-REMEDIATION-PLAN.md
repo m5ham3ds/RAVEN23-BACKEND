@@ -2,7 +2,7 @@
 
 **التاريخ:** 10 ديسمبر 2026  
 **المستودع:** `m5ham3ds/RAVEN23-BACKEND` — **الفرع:** `main` فقط  
-**آخر SHA اجتاز البوابات الأربع:** `3e9da07427ba5309fc4834988c9c3c3bf9dd509a`؛ Docker #766 وSecurity #512 وAuthentication #388 وPint #510 كلها SUCCESS على الالتزام نفسه (10 ديسمبر 2026). Docker #766 اجتاز أيضاً rollback rehearsal وتوقيع أدلة الإصدار.
+**آخر SHA اجتاز البوابات الأربع:** `4981ade08ded1c607b88f2414d7ee9d91fe398c9`؛ Docker #778 وSecurity #524 وAuthentication #400 وPint #522 كلها SUCCESS على الالتزام نفسه (10 ديسمبر 2026). Docker #778 اجتاز أيضاً rollback rehearsal والتبديل المعزول وتوقيع أدلة الإصدار الحالية والسابقة.
 **النطاق:** Backend فقط، بموجب D-054.
 
 ## 1. الهدف وحدود الخطة
@@ -173,3 +173,18 @@ The detailed static review is recorded in `reports/PRELAUNCH-SECTION-D4-BOUNDED-
 - Current Feature/PostgreSQL tests do not prove response bounds, continuation/replay, high-volume behavior, or concurrent-update completeness across pages.
 - D4 static readiness audit is COMPLETE; D4 runtime/API/schema implementation remains WAITING_DECISION under D1. No route, response, migration, controller, or test change was made.
 - D5's device-wide barrier/manifest remains app-owned under D-054.
+
+## 15. CI close-out لاعتماديات Composer وRollback وD4 — 10 ديسمبر 2026
+
+- الالتزام المقبول: `4981ade08ded1c607b88f2414d7ee9d91fe398c9`.
+- قفل الاعتماديات يتضمن Laravel Framework `v13.46.0)، Guzzle `8.6.5)، Symfony HTTP Foundation/Kernel `v8.2.1)، وCarbon `3.15.2`. الحد الأدنى في manifest هو Laravel `^13.46` وGuzzle `^8.6.5`.
+- Composer audit باقٍ مفعلاً؛ الاستثناءات محددة بالمعرفين `PKSA-4hy6-m98j-dz9f` و`PKSA-8qx3-n5y5-vvnd` فقط مع مبررات عدم انطباق نطاقات التنبيه على Laravel 13. لا تعطيل للتدقيق ولا تجاهل واسع.
+- البوابات الأربع على نفس SHA:
+  - Docker #778 — SUCCESS: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379194
+  - Security #524 — SUCCESS: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379181
+  - Authentication #400 — SUCCESS: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379273
+  - Pint #522 — SUCCESS: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379253
+- Docker #778 اجتاز بناء الصورة واختبارات SQLite/PostgreSQL وS3Mock، والأدوار المقيدة، وتمرين PostgreSQL 18 الاصطناعي، والنسخ الاحتياطي المشفر والاستعادة، والـnon-root smoke. كما أعاد بناء rollback baseline المصحح وأثبت HTTP 200 → 502 → 200 على loopback فقط.
+- Trusted-main signed evidence اجتاز: SLSA provenance وSBOM للصورة الحالية وصورة rollback، release manifest موقّع وغير قابل للتغيير، والتحقق من hashes ومراجع المصدر. لا نشر أو registry push أو استعمال production resources.
+- تم تصحيح فشل Docker #777 بتحديث rollback target من Laravel قديم لا يجتاز composer audit إلى `e434dda051b139388fa6baf95cebf547a53b505b` الذي يحمل نفس قفل Laravel/Guzzle المصحح. لا تغيير في بوابات الأمن.
+- D4 readiness audit مكتمل كتدقيق ساكن فقط؛ bounded pull لا ينفذ قبل اعتماد D1 واختيار مصدر snapshot تاريخي (immutable journal أو materialized snapshot/session). D2/D3 runtime كذلك ينتظران قرارات D1؛ D5 يبقى app-owned ومحجوباً بقرار D-054.

@@ -870,3 +870,17 @@
 - الاختبارات الحالية تغطي full/incremental الصغير، stale progress، tombstones، owner isolation وrevision-ahead؛ لكنها لا تثبت response bounds أو page replay أو عدم وجود فجوات/تكرارات تحت التعديلات المتزامنة على SQLite وPostgreSQL.
 - تقرير D4: `reports/PRELAUNCH-SECTION-D4-BOUNDED-PULL-READINESS-2026-12-10.md`.
 - **D4 static audit COMPLETE؛ D4 implementation WAITING_DECISION.** لا تغيير route/response/schema/controller قبل اعتماد D1 للتوافق v1/v2، وسياسة الجهاز/ACK/full-resync، وآلية snapshot التي تحفظ الإصدارات القديمة.
+
+## 61. إغلاق CI لاعتماديات Composer ومرجع rollback وتدقيق D4 — 10 ديسمبر 2026
+
+- SHA المتحقق: `4981ade08ded1c607b88f2414d7ee9d91fe398c9`.
+- اعتمادات Composer المقفلة: Laravel Framework `v13.46.0`، Guzzle `8.6.5)، Symfony HTTP Foundation/Kernel `v8.2.1)، Carbon `3.15.2`.
+- الحدود المباشرة في `composer.json`: Laravel `^13.46` وGuzzle `^8.6.5`. استثناءات Composer مقصورة على معرفَي التنبيه `PKSA-4hy6-m98j-dz9f` و`PKSA-8qx3-n5y5-vvnd` مع أسبابها المحددة؛ لم يتم تعطيل `composer audit` أو توسيع الاستثناءات.
+- Docker #778: [SUCCESS](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379194).
+- Security #524: [SUCCESS](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379181).
+- Authentication #400: [SUCCESS](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379273).
+- Pint #522: [SUCCESS](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379253).
+- جميع البوابات الأربع نجحت على SHA نفسه. Docker أكمل بناء FrankenPHP واختبارات SQLite وPostgreSQL وS3Mock، وتمرين PostgreSQL 18 الاصطناعي، والنسخ المشفر والاستعادة ومقارنة المخطط الكامل، ثم أعاد بناء مرجع rollback المحدّث وأثبت التحويل المعزول HTTP `200 → 502 → 200`.
+- نجح trusted-main release-evidence job في توقيع SLSA provenance وSBOM للصورة الحالية وصورة rollback، وإنشاء والتحقق من release manifest الموقّع والحزمة غير القابلة للتغيير. لم يحدث نشر أو registry push أو استخدام قاعدة بيانات/أسرار إنتاج.
+- سبب الفشل السابق في Docker #777 كان مرجع rollback الأقدم الذي يثبت Laravel دون الحد الأمني؛ عولج بتغيير المرجع إلى `e434dda051b139388fa6baf95cebf547a53b505b` ذي القفل المصحح. لم يُتجاوز Composer audit.
+- D4 static audit مكتمل وموثق؛ لا تغيير في RecentlyWatched controller/API/schema. يبقى D1 غير معتمد، ولذلك D2/D3/D4 runtime gated. D5 محجوب بقرار D-054.
