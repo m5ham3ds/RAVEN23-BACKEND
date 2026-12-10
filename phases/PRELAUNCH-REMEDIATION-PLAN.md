@@ -200,3 +200,14 @@ The detailed static review is recorded in `reports/PRELAUNCH-SECTION-D4-BOUNDED-
 - **E08M-04/E05/E06:** لا sender FCM/OneSignal فعال؛ mail readiness لا يثبت مزوداً حقيقياً؛ header idempotency لا يثبت exactly-once عبر SMTP. تبقى adapters/provider-native idempotency/staging WAITING_EXTERNAL.
 - **E08M-07:** status command موجود، لكن لا alerting evidence لـqueue lag أو oldest pending أو failed/expired claim.
 - E1 static readiness audit COMPLETE؛ **Phase08 لا تغلق** قبل قرارات D-050/D-051 وموافقة retention/fan-out/kill-switch/provider/staging. لا runtime/API/schema change في هذه الشريحة.
+
+
+## 18. G1 — Queue and Outbox provider-neutral telemetry — 10 December 2026
+
+Implementation report: `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
+
+- **Accepted:** `notifications:outbox-status --json` now includes `queue_connection` and `queue_depth_by_queue` through Laravel's queue abstraction. Queue depth is separate from outbox lifecycle counts; configured queues are derived from `QUEUE_WORKER_QUEUES`.
+- SQLite Feature: 188 passed / 2,072 assertions; PostgreSQL Integration: 34 passed / 605 assertions (two optional S3-only skips); S3Mock: 2 / 13. Docker #785, Security #531, Authentication #407 and Pint #529 all SUCCESS on SHA `d784b1dffc5240d2d3ced8c776a133221789610d`.
+- Docker completed rollback rehearsal and trusted-main signed SLSA provenance/SBOM for current and rollback images plus signed immutable release manifest. Artifact `16454700676` is the release bundle.
+- **Still open:** worker heartbeat, oldest queued-job age, enqueue/consumption latency, failed queue-job aggregates across non-database drivers, alert thresholds/destinations and live monitoring. Do not turn this aggregate status command into a false readiness or delivery claim.
+- Phase13A remains design-only/measurement preparation; Phase13B remains WAITING_DEPENDENCY. No monitoring provider, alert destination, threshold, secret or production resource was configured.

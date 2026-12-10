@@ -67,3 +67,11 @@
 - اجتازت بوابات Docker #682 وSecurity #428 وAuthentication #304 وPint #426 على SHA واحد. اجتازت وظيفة release signing وتجربة rollback المعزولة؛ لم يتم registry push أو deployment.
 - كل القيم غير المعتمدة بقيت TBD، ولا توجد dashboards/alerts/backup schedule أو خدمات خارجية فعلية.
 - النتيجة: design baseline لـ13A مراجع؛ Phase13 تبقى IN_PROGRESS. Phase13B لا تبدأ قبل إغلاق Phase12 والقرارات والموافقات المطلوبة.
+
+
+## G1 operational telemetry update — 10 December 2026
+
+- The provider-neutral `notifications:outbox-status --json` command now includes queue depth per configured worker queue through Laravel's queue abstraction; outbox lifecycle counts remain separate.
+- SQLite Feature, PostgreSQL Integration, S3Mock, Pint, Authentication and Security gates passed on the same code SHA `d784b1dffc5240d2d3ced8c776a133221789610d`. Docker #785 also completed rollback rehearsal and trusted-main signed release evidence.
+- This is operator-readable aggregate status, not live monitoring or proof of worker liveness. Worker heartbeat, oldest queued-job age, queue latency, alert thresholds/destinations and 13B operations remain open.
+- See `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.

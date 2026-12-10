@@ -895,3 +895,15 @@
 - أضيفت هذه الفجوات كقرارات WAITING_POLICY/WAITING_EXTERNAL، دون تغيير runtime/API/schema أو provider flags. لا نختار فترة retention أو حد اشتراكات من تلقاء أنفسنا.
 - CI على رأس التدقيق `099367ad85711b8990a842a943fc645b215c111c`: Docker #780 وSecurity #526 وAuthentication #402 وPint #524 جميعها SUCCESS على SHA نفسه.
 - **E1 / Phase08M static audit COMPLETE؛ Phase08 العامة IN_PROGRESS** حتى موافقة سياسات retention/fan-out/kill-switch، ومزود التخزين والبريد وPush وstaging/device tests. D-050/D-051 مستمران.
+
+
+## 63. G1 — تحسين حالة Queue/Outbox التشغيلية — 10 ديسمبر 2026
+
+- تقرير التنفيذ: `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
+- أضيف `worker_queues` إلى `config/notifications.php` ويُشتق من `QUEUE_WORKER_QUEUES` مع إزالة القيم الفارغة والتكرار؛ الافتراضي `mail,push,default`.
+- يضيف `notifications:outbox-status --json` الحقلين `queue_connection` و`queue_depth_by_queue` باستخدام واجهة Laravel Queue. تُعرض أحجام الطوابير منفصلة عن `pending_due_count` ومؤشرات Outbox الأخرى.
+- اختبار Feature الاصطناعي يثبت mail=6 وpush=1 وdefault=0 ويحافظ على اختبارات عدم كشف البريد والمعرفات والرموز والـpayload.
+- على SHA `d784b1dffc5240d2d3ced8c776a133221789610d`: Docker #785 وSecurity #531 وAuthentication #407 وPint #529 جميعها SUCCESS.
+- Docker: SQLite 188/2,072؛ PostgreSQL 34/605 (اختباران اختياريان S3 skipped)؛ S3Mock 2/13. Rollback rehearsal والتوقيع الموثوق لـSLSA/SBOM/manifest ناجحة.
+- **G1 queue-depth metric IMPLEMENTED/CI ACCEPTED؛ Phase13A تستمر كتصميم/قياس محايد، وPhase13 الكلية IN_PROGRESS.** لا worker heartbeat أو oldest queued-job age أو queue latency أو thresholds/destinations أو monitoring provider. `/ready` يبقى فحص قاعدة البيانات والمخطط فقط.
+- لا provider/monitoring resources أو deployment أو registry push أو production data/secret access. `main` هو الفرع الوحيد ولا توجد PRs مفتوحة.

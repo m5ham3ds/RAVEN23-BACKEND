@@ -204,3 +204,17 @@
 - اختبار alerts الحقيقية، backups الفعلية، restore للقاعدة والملفات، وقياس RPO/RTO.
 - وجود دليل نشر/rollback production واختبار server replacement.
 - توثيق availability/cost/capacity/incidents من تشغيل فعلي.
+
+
+## 15. G1 — Queue/outbox status aggregation follow-up — 10 December 2026
+
+The provider-neutral status command now reports both outbox lifecycle counts and queue depth as separate signals:
+
+- Run `notifications:outbox-status --json` in an approved operations environment.
+- `queue_connection` identifies the configured Laravel queue connection.
+- `queue_depth_by_queue` reports the pending count for each queue in `QUEUE_WORKER_QUEUES`; the default queue set is `mail,push,default`.
+- These counts are read through Laravel's queue size interface, not a provider-specific SQL table. They are an instantaneous aggregate snapshot, not a worker heartbeat or an alert.
+- Outbox `pending_due_count` and `oldest_due_pending_age_seconds` are distinct from queued job depth. Do not infer that an outbox record is already in a queue, or that a queued job is being consumed.
+- `/ready` continues to verify PostgreSQL/schema readiness only; it does not validate queue consumption or worker liveness.
+
+The implementation and exact-SHA evidence are recorded in `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`. No thresholds, alert destinations, worker heartbeat, live monitoring service, or provider-specific adapter were added.
