@@ -67,7 +67,7 @@
 | A — Private Media Safety & Streaming | P0 | streaming، adapter no-ACL، الخصوصية، owner-scope، checksum، expiry، compensation | Feature + PostgreSQL + S3Mock tests ثم بوابات CI الأربع على SHA واحد |
 | B — Identity & Account Recovery | P0/P1 | Backend-neutral auth recovery and Google verifier hardening accepted on `05f7af0`; Firebase project/UID/link policy and real mail/Android integrations remain deferred | Docker #759, Security #505, Authentication #381 and Pint #503 pass on one SHA for the neutral slice. Firebase exchange/UID mapping remains blocked until owner identity decisions; real mail delivery later. |
 | C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison، full-schema restore | **Synthetic CI rehearsal ACCEPTED** on `05f7af0` / Docker #759: ledger/schema/rows/sequences/constraints/indexes/fingerprints compared successfully in disposable targets. **Live Neon reconciliation remains OPEN / PRODUCTION HOLD** until real source/target, actual backup/restore and owner approval. |
-| D — Sync, Snapshot & Contracts | P0/P1 | Backend domain audit and D1 draft completed. D2 identified unbound Bookmark/Playlist cursor completeness risk. D3 static audit established the 90-day RecentlyWatched tombstone-pruning path can enable a later stale-row resurrection after the marker is gone; no real-user loss is established. | D2 guards and D3 retention floor/full-resync changes remain contract-gated by D1 owner decisions; D4 bounded pull remains contract-gated; D5 local barrier/manifest remains app-owned under D-054. |
+| D — Sync, Snapshot & Contracts | P0/P1 | Backend domain audit and D1 draft completed. D2 identified unbound Bookmark/Playlist cursor completeness risk. D3 static audit identified the 90-day tombstone-pruning stale-row resurrection path. D4 static audit found unbounded pull and mutable-row snapshot completeness risk; no real-user loss is established. | D2/D3/D4 runtime changes remain gated by D1 owner decisions. D4 requires a stable historical snapshot source, not only a revision ceiling. D5 local barrier/manifest remains app-owned under D-054. |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox، Push remains disabled، قرارات Bootstrap/Announcements | لا sender حقيقي بلا provider approval؛ endpoints فقط بعد اعتماد العقد |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
 | G — Reliability, Capacity & Operations | P1/P2 | load profile، SLI/SLO، backup/restore، retention، alerts، runbooks | قياسات Staging موثقة، RPO/RTO مقاسان، واستعادة مجربة |
@@ -78,7 +78,7 @@
 1. القسم A أولاً لحماية ملفات المستخدم ومعالجة buffering وACL incompatibility.
 2. القسم B: شريحة Backend-neutral مقبولة؛ Firebase والسياسات/التكاملات الحقيقية تبقى fail-closed إلى قرار المالك.
 3. القسم C: rehearsal الاصطناعي مقبول على CI؛ P0-02 live Neon ما زال HOLD ولا توجد migration إنتاجية.
-4. القسم D قيد التنفيذ: اكتمل تدقيق سطح Backend ومسودّة D1؛ كشف D2 مخاطر cursor غير المربوط، وأثبت D3 ساكناً مساراً محتملاً لإحياء سجل قديم بعد purge لعلامة الحذف عند 90 يوماً. لا تغييرات runtime/API/schema قبل اعتماد استجابة invalid-cursor/full-resync وسياسة الأجهزة والاحتفاظ وتوافق v1/v2. أي global six-store barrier/manifest في Flutter ينتظر D-054.
+4. القسم D قيد التنفيذ: اكتمل تدقيق سطح Backend ومسودّة D1؛ سجّل D2 مخاطر cursor غير المربوط، وD3 مسار stale-row resurrection بعد purge عند 90 يوماً، وD4 pull غير المحدود مع فقدان نسخ الصفوف القديمة عند تعديلها أثناء paging. تقارير D2/D3/D4 ثابتة فقط؛ لا تغييرات runtime/API/schema قبل اعتماد استجابة invalid-cursor/full-resync وسياسة الأجهزة والاحتفاظ وتوافق v1/v2 واختيار آلية snapshot تاريخية صحيحة. أي global six-store barrier/manifest في Flutter ينتظر D-054.
 5. القسم E مع إبقاء mail/Push disabled حتى قرار provider.
 6. القسم G للقياس والتعافي واختبارات السعة.
 7. القسم F عند اعتماد أن monetization جزء من الإصدار.
@@ -140,7 +140,7 @@
 - Private-media snapshot/delta is independently guarded by its own journal/write lock; it does not create a cross-domain epoch.
 - Phase12A device manifest/global barrier remains app-owned and blocked by D-054.
 
-D1 is a non-approved contract draft. D2 static cursor-safety review is recorded; adversarial tests and any guard remain blocked until invalid-cursor/full-resync semantics are approved. D3 retention-floor and D4 bounded-pull work remain contract-gated. D5 remains app-owned unless D-054 is explicitly reopened.
+D1 is a non-approved contract draft. D2 static cursor-safety review is recorded; adversarial tests and any guard remain blocked until invalid-cursor/full-resync semantics are approved. D3 retention-floor and D4 bounded-pull work remain contract-gated. D4 requires immutable event history or a materialized snapshot/session to guarantee a complete paged view when current-state rows are overwritten. D5 remains app-owned unless D-054 is explicitly reopened.
 
 
 ## 12. D2 — Cursor safety readiness audit — 10 December 2026
@@ -162,3 +162,14 @@ The detailed static audit is recorded in `reports/PRELAUNCH-SECTION-D3-TOMBSTONE
 - The source path permits a later stale active upload to be inserted after the tombstone has been pruned. This is a potential integrity failure, not evidence of actual production data loss.
 - Existing tests cover tombstone precedence while the marker still exists; they do not cover retention-boundary behavior or stale upload after purge.
 - D3 static audit is COMPLETE. Runtime/schema/API implementation remains WAITING_DECISION until D1 defines device expiry, retention/ACK, invalid-checkpoint/full-resync response, and pending-operation preservation. No runtime/API/schema change was made.
+
+## 14. D4 — RecentlyWatched bounded-pull readiness audit — 10 December 2026
+
+The detailed static review is recorded in `reports/PRELAUNCH-SECTION-D4-BOUNDED-PULL-READINESS-2026-12-10.md`.
+
+- `RecentlyWatchedSyncController::pullRows()` has no pull limit or continuation cursor and materializes all matching rows with `get()`; the upload limit of 450 does not cap response size.
+- `user_recent_media` stores one mutable current row per owner/type/media ID. Because uploads overwrite that row and its revision, a `snapshot_revision` ceiling alone cannot make multiple HTTP pages complete under concurrent updates.
+- Correct paging requires an approved immutable change journal, materialized server snapshot/session, or another design that can retrieve the exact historical versions selected by the page's high-water mark.
+- Current Feature/PostgreSQL tests do not prove response bounds, continuation/replay, high-volume behavior, or concurrent-update completeness across pages.
+- D4 static readiness audit is COMPLETE; D4 runtime/API/schema implementation remains WAITING_DECISION under D1. No route, response, migration, controller, or test change was made.
+- D5's device-wide barrier/manifest remains app-owned under D-054.
