@@ -860,3 +860,13 @@
 - الاختبارات الحالية تغطي فوز tombstone أثناء وجوده، ولا تغطي إعادة الرفع بعد purge أو حدود 90 يوماً أو expired-checkpoint recovery.
 - **D3 audit COMPLETE؛ D3 implementation WAITING_DECISION.** لا controller/API/schema/migration change قبل اعتماد D1 لسياسة الأجهزة النشطة والمنقطعة، وACK/retention، واستجابة Full Resync، وقاعدة حفظ/replay للعمليات المعلقة.
 - لم يتم الوصول إلى بيانات production، ولم يتم تعديل مستودع التطبيق. D-054 وmain-only وD-050/D-051 وHOLD الخاص بـNeon ما زالت نافذة.
+
+## 60. D4 — تدقيق جاهزية تقسيم تنزيل RecentlyWatched — 10 ديسمبر 2026
+
+- رأس المصدر البرمجي الذي تمت مراجعته: `60879d85a01fef4def14e4ec8080205f1f27346a`؛ التقرير أضيف لاحقاً إلى `main` دون تغيير runtime.
+- فحص `RecentlyWatchedSyncController::pullRows()` أثبت أن upload محدود بـ450، لكن pull الكامل والتزايدي يستخدمان `get()` بلا `limit` أو cursor أو `has_more/next_cursor`؛ لذلك لا يوجد حد أعلى مفروض على عدد الصفوف في الاستجابة.
+- جدول `user_recent_media` يحفظ صف الحالة الحالية لكل (مالك/نوع/معرّف) ويحدّث الصف في مكانه؛ لا يوجد immutable change journal أو نسخ تاريخية للصفوف.
+- لذلك فإن إضافة `snapshot_revision` فقط لا تكفي لإثبات اكتمال snapshot متعدد الصفحات: تعديل صف بين الطلبات يستبدل النسخة القديمة ويغيّر revision، وقد يجعلها غير قابلة للاسترجاع ضمن الحد الأصلي. يلزم اختيار change journal immutable أو server-side materialized snapshot/session أو تصميم آخر يثبت حفظ نسخ الصفوف.
+- الاختبارات الحالية تغطي full/incremental الصغير، stale progress، tombstones، owner isolation وrevision-ahead؛ لكنها لا تثبت response bounds أو page replay أو عدم وجود فجوات/تكرارات تحت التعديلات المتزامنة على SQLite وPostgreSQL.
+- تقرير D4: `reports/PRELAUNCH-SECTION-D4-BOUNDED-PULL-READINESS-2026-12-10.md`.
+- **D4 static audit COMPLETE؛ D4 implementation WAITING_DECISION.** لا تغيير route/response/schema/controller قبل اعتماد D1 للتوافق v1/v2، وسياسة الجهاز/ACK/full-resync، وآلية snapshot التي تحفظ الإصدارات القديمة.
