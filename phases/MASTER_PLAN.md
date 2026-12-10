@@ -534,7 +534,7 @@ The D2 static audit is documented in `phases/reports/PRELAUNCH-SECTION-D2-CURSOR
 - Section E1 / Phase08M audit complete: encrypted transactional outbox, HMAC idempotency, relay/retry/dead-letter and safe aggregate status confirmed. Retention/redaction, stale subscription policy, fan-out limits and kill-switch pause/cancel semantics remain WAITING_POLICY; external Mail/Push remains disabled.
 - Section G1 static audit found the previous status command exposed outbox state but not queue depth, worker heartbeat or actual alerting.
 - G1 implementation adds configured driver-reported queue sizes to `notifications:outbox-status --json` through Laravel's queue abstraction and tests mail/push/default aggregation plus redaction. The `reported_size` field follows each queue driver's size semantics; database queue size includes reserved rows.
-- Exact code SHA `d784b1dffc5240d2d3ced8c776a133221789610d`: Docker #785, Security #531, Authentication #407 and Pint #529 all SUCCESS; signed rollback/release evidence completed.
+- Exact code SHA `92aeb491b47e0b7dcd53f30b0e38691e7523374e`: Docker #787, Security #533, Authentication #409 and Pint #531 all SUCCESS; signed rollback/release evidence completed.
 - Phase13A remains a provider-neutral design/measurement slice; worker heartbeat, queue latency, alert destinations/thresholds and Phase13B production operations are not accepted.
 
 

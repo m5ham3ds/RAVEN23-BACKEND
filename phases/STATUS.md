@@ -904,7 +904,7 @@
 - يضيف `notifications:outbox-status --json` الحقلين `queue_connection` و`queue_depth_by_queue`، ويعرض كل عنصر `reported_size` الذي ترجعه واجهة Laravel Queue. هذا الحجم منفصل عن `pending_due_count` ومؤشرات Outbox الأخرى.
 - في Laravel 13.46، تنفيذ database queue لـ`size()` يعدّ كل صفوف الطابور، بما فيها الصفوف المحجوزة؛ لذلك لا يُسمى الحقل `pending_count` ولا يُعامل بوصفه ready backlog موحداً بين جميع drivers. معنى `reported_size` يتبع driver المهيأ.
 - اختبار Feature الاصطناعي يثبت mail=6 وpush=1 وdefault=0 ويحافظ على اختبارات عدم كشف البريد والمعرفات والرموز والـpayload.
-- على SHA `d784b1dffc5240d2d3ced8c776a133221789610d`: Docker #785 وSecurity #531 وAuthentication #407 وPint #529 جميعها SUCCESS.
+- على SHA `92aeb491b47e0b7dcd53f30b0e38691e7523374e`: Docker #787 وSecurity #533 وAuthentication #409 وPint #531 جميعها SUCCESS.
 - Docker: SQLite 188/2,072؛ PostgreSQL 34/605 (اختباران اختياريان S3 skipped)؛ S3Mock 2/13. Rollback rehearsal والتوقيع الموثوق لـSLSA/SBOM/manifest ناجحة.
 - **G1 queue-depth metric IMPLEMENTED/CI ACCEPTED؛ Phase13A تستمر كتصميم/قياس محايد، وPhase13 الكلية IN_PROGRESS.** لا worker heartbeat أو oldest queued-job age أو queue latency أو thresholds/destinations أو monitoring provider. `/ready` يبقى فحص قاعدة البيانات والمخطط فقط.
 - لا provider/monitoring resources أو deployment أو registry push أو production data/secret access. `main` هو الفرع الوحيد ولا توجد PRs مفتوحة.

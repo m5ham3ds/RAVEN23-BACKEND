@@ -72,7 +72,7 @@
 ## G1 operational telemetry update — 10 December 2026
 
 - The provider-neutral `notifications:outbox-status --json` command now includes queue depth per configured worker queue through Laravel's queue abstraction; outbox lifecycle counts remain separate.
-- SQLite Feature, PostgreSQL Integration, S3Mock, Pint, Authentication and Security gates passed on the same code SHA `d784b1dffc5240d2d3ced8c776a133221789610d`. Docker #785 also completed rollback rehearsal and trusted-main signed release evidence.
+- SQLite Feature, PostgreSQL Integration, S3Mock, Pint, Authentication and Security gates passed on the same code SHA `92aeb491b47e0b7dcd53f30b0e38691e7523374e`. Docker #787 also completed rollback rehearsal and trusted-main signed release evidence.
 - This is operator-readable aggregate status, not live monitoring or proof of worker liveness. Worker heartbeat, oldest queued-job age, queue latency, alert thresholds/destinations and 13B operations remain open.
 - See `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
 

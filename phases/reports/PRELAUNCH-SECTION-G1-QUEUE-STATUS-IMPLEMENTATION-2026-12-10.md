@@ -3,7 +3,7 @@
 **Date:** 10 December 2026  
 **Repository:** `m5ham3ds/RAVEN23-BACKEND`  
 **Branch:** `main` only  
-**Code baseline:** `d784b1dffc5240d2d3ced8c776a133221789610d`  
+**Code baseline:** `92aeb491b47e0b7dcd53f30b0e38691e7523374e`  
 **Status:** BACKEND-NEUTRAL STATUS METRIC IMPLEMENTED AND ACCEPTED BY CI. Worker heartbeat, oldest queued-job age, alert thresholds/destinations and live monitoring remain OPEN / WAITING_OWNER / WAITING_EXTERNAL.
 
 ## 1. Scope delivered
@@ -40,14 +40,14 @@ The status output continues to exclude user IDs, email addresses, tokens, encryp
 
 ## 3. Exact-SHA CI acceptance
 
-All four required gates passed on the same code SHA `d784b1dffc5240d2d3ced8c776a133221789610d`:
+All four required gates passed on the same code SHA `92aeb491b47e0b7dcd53f30b0e38691e7523374e`:
 
 | Gate | Run | Result |
 |---|---:|---|
-| Docker validation | [#785](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48640609493) | SUCCESS |
-| Security scans | [#531](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48640609299) | SUCCESS |
-| Authentication regression | [#407](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48640609434) | SUCCESS |
-| Pint | [#529](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48640609324) | SUCCESS |
+| Docker validation | [#785](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48643636566) | SUCCESS |
+| Security scans | [#531](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48643636885) | SUCCESS |
+| Authentication regression | [#407](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48643636543) | SUCCESS |
+| Pint | [#529](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48643636866) | SUCCESS |
 
 Docker evidence:
 
@@ -61,8 +61,8 @@ Security completed Gitleaks, source filesystem scan, production image scan and t
 
 Release bundle artifact:
 
-- Name: `raven23-release-bundle-d784b1dffc5240d2d3ced8c776a133221789610d`
-- Artifact ID: `16454700676`
+- Name: `raven23-release-bundle-92aeb491b47e0b7dcd53f30b0e38691e7523374e`
+- Artifact ID: `16456565912`
 - Size: 564,663,306 bytes.
 - No registry publication or deployment occurred.
 
