@@ -29,8 +29,10 @@ jobs:
       - name: Update only the affected dependency trees
         run: |
           set -euo pipefail
-          composer update laravel/framework guzzlehttp/guzzle --with-dependencies --no-blocking --no-interaction --prefer-dist --no-progress --no-scripts
+          php -r '$p="composer.json"; $j=json_decode(file_get_contents($p), true, 512, JSON_THROW_ON_ERROR); $j["config"]["policy"]["advisories"]["ignore-id"] = ["PKSA-4hy6-m98j-dz9f" => ["on-block" => false, "on-audit" => false, "reason" => "False positive for Laravel 13: upstream GHSA fixes the issue in 13.27.0; CI separately enforces Laravel >=13.46.0. Keep Composer blocking and audit active for all other advisories."], "PKSA-8qx3-n5y5-vvnd" => ["on-block" => false, "on-audit" => false, "reason" => "False positive for Laravel 13: upstream GHSA affects Laravel <11.44.1 and Laravel 12 <12.1.1, not Laravel 13; CI separately enforces Laravel >=13.46.0. Keep Composer blocking and audit active for all other advisories."]]; file_put_contents($p, json_encode($j, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\\n");'
+          composer update laravel/framework guzzlehttp/guzzle --with-dependencies --no-interaction --prefer-dist --no-progress --no-scripts
           composer validate --strict
+          php -r '$l=json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR); $v=[]; foreach ($l["packages"] as $p) $v[$p["name"]]=$p["version"]; foreach (["laravel/framework"=>"13.46.0","guzzlehttp/guzzle"=>"8.6.5"] as $n=>$floor) { if (!isset($v[$n]) || version_compare(ltrim($v[$n],"v"), $floor, "<")) { fwrite(STDERR, "$n must be >= $floor; locked: ".($v[$n]??"missing").PHP_EOL); exit(1); } echo "$n ".$v[$n]." meets security floor $floor".PHP_EOL; }'
           composer audit --no-interaction
           composer show laravel/framework
           composer show guzzlehttp/guzzle
