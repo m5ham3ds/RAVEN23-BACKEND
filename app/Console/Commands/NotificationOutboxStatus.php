@@ -17,6 +17,21 @@ class NotificationOutboxStatus extends Command
     public function handle(): int
     {
         $now = now();
+        $queueConnectionName = (string) config('queue.default', 'database');
+        $workerQueues = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $queue): string => trim((string) $queue),
+            (array) config('notifications.worker_queues', ['mail', 'push', 'default']),
+        ), static fn (string $queue): bool => $queue !== '')));
+        $queueConnection = Queue::connection($queueConnectionName);
+        $queueDepthByQueue = [];
+
+        foreach ($workerQueues as $queueName) {
+            $queueDepthByQueue[] = [
+                'queue' => $queueName,
+                'pending_count' => (int) $queueConnection->size($queueName),
+            ];
+        }
+
         $groups = DB::table('notification_outbox')
             ->select('notification_type', 'status')
             ->selectRaw('COUNT(*) as record_count')
@@ -64,6 +79,8 @@ class NotificationOutboxStatus extends Command
 
         $summary = [
             'checked_at_utc' => $now->copy()->utc()->toIso8601String(),
+            'queue_connection' => $queueConnectionName,
+            'queue_depth_by_queue' => $queueDepthByQueue,
             'by_type_and_status' => $groups,
             'pending_due_count' => $pendingDue,
             'pending_scheduled_count' => $pendingScheduled,

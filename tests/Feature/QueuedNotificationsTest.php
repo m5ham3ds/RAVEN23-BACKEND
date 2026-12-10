@@ -498,7 +498,7 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_outbox_status_reports_aggregate_health_without_exposing_private_fields(): void
     {
-        Queue::fake();
+        config(['notifications.worker_queues' => ['mail', 'push', 'default']]);
         $user = $this->createUser();
         $service = app(NotificationOutboxService::class);
         $ids = [];
@@ -538,6 +538,14 @@ class QueuedNotificationsTest extends TestCase
         $output = Artisan::output();
         $summary = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
 
+        Queue::pushOn('push', new FailingQueueJob);
+
+        $this->assertSame('database', $summary['queue_connection']);
+        $this->assertSame([
+            ['queue' => 'mail', 'pending_count' => 6],
+            ['queue' => 'push', 'pending_count' => 1],
+            ['queue' => 'default', 'pending_count' => 0],
+        ], $summary['queue_depth_by_queue']);
         $this->assertSame(1, $summary['pending_due_count']);
         $this->assertSame(1, $summary['pending_scheduled_count']);
         $this->assertSame(2, $summary['processing_count']);
