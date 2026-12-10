@@ -46,7 +46,7 @@
 | P1-02 Google OAuth | verifier موجود، لكن الاختبارات الاصطناعية لا تثبت OAuth حقيقياً على Android. | Backend tests تستمر؛ E2E الحقيقي عند إعادة فتح D-054 واعتماد Staging. |
 | P1-03 Sync/snapshot contracts | Phase07 مكتملة وفق تقارير الإغلاق، لكن Phase12A تشمل أوسع من sync اليومي: owner mapping وsnapshot/ACK/delta. | تثبيت replay/idempotency/tombstone/conflict/rollback في Backend؛ client-owned acceptance ينتظر D-054. |
 | P1-04 Missing API contracts | 41 route records؛ Firebase exchange وplaylist import وBootstrap وannouncement/message-read غير موجودة. | لا endpoints بالتخمين؛ مطابقة التطبيق بعد إعادة فتح المستودع، وقرار source-of-truth/privacy قبل Phase14/15. |
-| P1-05 Phase08 | Outbox/queue/retry/dead-letter وتسجيل Push موجودة؛ لا sender حقيقي أو object bucket staging. | إكمال provider-neutral contracts والاختبارات. الإرسال والتخزين الخارجي يبقيان off حتى الموافقة. |
+| P1-05 Phase08 | Outbox/queue/retry/dead-letter وتسجيل Push موجودة؛ تدقيق E1 وثق retention/fan-out/kill-switch gaps؛ لا sender حقيقي أو mail/storage provider staging. | إكمال backend-neutral remediation والاختبارات. لا external mail/Push/storage قبل موافقة D-050/D-051، واعتماد retention وfan-out limits وpause semantics. |
 | P1-06 Release enforcement | البوابات تنجح لكن `main.protected=false`. | تنفيذ 10B يدوياً بصلاحية Admin بعد اكتمال الخطة، وإثبات required checks وPR/review enforcement. |
 | P1-07 Operations | Backup/restore والـrollback مثبتة في CI اصطناعي فقط؛ لا backup حي أو alerts أو RPO/RTO مقاس. | runbooks ومؤشرات محايدة الآن؛ backup/restore/alerts الفعلية على Staging لاحقاً بموافقة. |
 
@@ -55,7 +55,7 @@
 | ID | العائق والحالة | الإجراء ومعيار الإغلاق |
 |---|---|---|
 | P2-01 Capacity | اختبار 8 عمال صغير واصطناعي، ولا يثبت 1,000 مستخدم متزامن. | تعريف workload profile ثم load test تدريجي معزول وقياس P50/P95/5xx/DB connections/queue lag. |
-| P2-02 Retention/cost | quota الافتراضية غير محدودة والتنظيف معطل؛ قرارات retention/egress/cost مؤجلة. | سياسات واختبارات حذف وتصدير واحتفاظ؛ القيم النهائية بعد قياس ومتطلبات المزود. |
+| P2-02 Retention/cost | quota الافتراضية غير محدودة والتنظيف معطل؛ E1 أثبت عدم وجود outbox payload cleanup أو subscription stale-expiry policy. قرارات retention/egress/cost مؤجلة. | اعتماد مدد retention للـsent/failed/pending، redaction آمن مع حفظ audit key، stale subscription expiry، limits/egress/cost واختبارات حدودها. |
 | P2-03 Playlist import | TMDB/IMDb import غير منفذ. | شريحة مستقلة بعد اعتماد source-resolution contract؛ ليس شرطاً للحسابات الأساسية. |
 | P2-04 Commercial billing | 09A–09F منفذة برمجياً؛ `purchases_enabled=false` و`plans=[]`. | تبقى المشتريات معطلة؛ استكمال الأسعار والشراء/webhooks بعد قرار تجاري ومزود دفع. |
 | P2-05 Bootstrap/announcements | Phase14/15 محجوبتان عند عقد النشر/المصدر/الخصوصية. | تنفذان فقط إذا تم اعتمادهما للإصدار وبعد قبول DTO وsource-of-truth والنشر. |
@@ -68,7 +68,7 @@
 | B — Identity & Account Recovery | P0/P1 | Backend-neutral auth recovery and Google verifier hardening accepted on `05f7af0`; Firebase project/UID/link policy and real mail/Android integrations remain deferred | Docker #759, Security #505, Authentication #381 and Pint #503 pass on one SHA for the neutral slice. Firebase exchange/UID mapping remains blocked until owner identity decisions; real mail delivery later. |
 | C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison، full-schema restore | **Synthetic CI rehearsal ACCEPTED** on `05f7af0` / Docker #759: ledger/schema/rows/sequences/constraints/indexes/fingerprints compared successfully in disposable targets. **Live Neon reconciliation remains OPEN / PRODUCTION HOLD** until real source/target, actual backup/restore and owner approval. |
 | D — Sync, Snapshot & Contracts | P0/P1 | Backend domain audit and D1 draft completed. D2 identified unbound Bookmark/Playlist cursor completeness risk. D3 static audit identified the 90-day tombstone-pruning stale-row resurrection path. D4 static audit found unbounded pull and mutable-row snapshot completeness risk; no real-user loss is established. | D2/D3/D4 runtime changes remain gated by D1 owner decisions. D4 requires a stable historical snapshot source, not only a revision ceiling. D5 local barrier/manifest remains app-owned under D-054. |
-| E — Notifications & Runtime APIs | P1 | mail sink/outbox، Push remains disabled، قرارات Bootstrap/Announcements | لا sender حقيقي بلا provider approval؛ endpoints فقط بعد اعتماد العقد |
+| E — Notifications & Runtime APIs | P1 | mail sink/outbox/retry/dead-letter؛ Push remains disabled؛ E1 retention/provider/fan-out audit؛ Bootstrap/Announcements | E1 static audit complete؛ يبقى retention/fan-out/kill-switch policy + provider approval؛ لا sender أو endpoints جديدة قبل العقود |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
 | G — Reliability, Capacity & Operations | P1/P2 | load profile، SLI/SLO، backup/restore، retention، alerts، runbooks | قياسات Staging موثقة، RPO/RTO مقاسان، واستعادة مجربة |
 | H — Release & Pre-Publish Gate | GATE | 10B، Staging، secrets/TLS، tested digest، rollback، go/no-go | جميع البوابات مغلقة وموافقة المالك؛ لا registry push/deploy/cutover قبلها |
@@ -79,7 +79,7 @@
 2. القسم B: شريحة Backend-neutral مقبولة؛ Firebase والسياسات/التكاملات الحقيقية تبقى fail-closed إلى قرار المالك.
 3. القسم C: rehearsal الاصطناعي مقبول على CI؛ P0-02 live Neon ما زال HOLD ولا توجد migration إنتاجية.
 4. القسم D قيد التنفيذ: اكتمل تدقيق سطح Backend ومسودّة D1؛ سجّل D2 مخاطر cursor غير المربوط، وD3 مسار stale-row resurrection بعد purge عند 90 يوماً، وD4 pull غير المحدود مع فقدان نسخ الصفوف القديمة عند تعديلها أثناء paging. تقارير D2/D3/D4 ثابتة فقط؛ لا تغييرات runtime/API/schema قبل اعتماد استجابة invalid-cursor/full-resync وسياسة الأجهزة والاحتفاظ وتوافق v1/v2 واختيار آلية snapshot تاريخية صحيحة. أي global six-store barrier/manifest في Flutter ينتظر D-054.
-5. القسم E مع إبقاء mail/Push disabled حتى قرار provider.
+5. القسم E: اكتمل E1 static audit؛ يعالج backend-neutral gaps فقط بعد اعتماد retention/fan-out/kill-switch policy، مع إبقاء mail/Push disabled حتى provider approval.
 6. القسم G للقياس والتعافي واختبارات السعة.
 7. القسم F عند اعتماد أن monetization جزء من الإصدار.
 8. القسم H بعد إغلاق الشروط والموافقات.
@@ -188,3 +188,15 @@ The detailed static review is recorded in `reports/PRELAUNCH-SECTION-D4-BOUNDED-
 - Trusted-main signed evidence اجتاز: SLSA provenance وSBOM للصورة الحالية وصورة rollback، release manifest موقّع وغير قابل للتغيير، والتحقق من hashes ومراجع المصدر. لا نشر أو registry push أو استعمال production resources.
 - تم تصحيح فشل Docker #777 بتحديث rollback target من Laravel قديم لا يجتاز composer audit إلى `e434dda051b139388fa6baf95cebf547a53b505b` الذي يحمل نفس قفل Laravel/Guzzle المصحح. لا تغيير في بوابات الأمن.
 - D4 readiness audit مكتمل كتدقيق ساكن فقط؛ bounded pull لا ينفذ قبل اعتماد D1 واختيار مصدر snapshot تاريخي (immutable journal أو materialized snapshot/session). D2/D3 runtime كذلك ينتظران قرارات D1؛ D5 يبقى app-owned ومحجوباً بقرار D-054.
+
+## 16. E1 — Phase08M notification outbox retention and provider readiness — 10 December 2026
+
+تفاصيل التدقيق في `reports/PHASE-08M-NOTIFICATION-OUTBOX-RETENTION-AND-PROVIDER-READINESS-2026-12-10.md`.
+
+- تم تأكيد الضوابط القائمة: encrypted transactional outbox، HMAC idempotency، afterCommit، relay كل دقيقة، حد dispatch الافتراضي 100 والأقصى 500، lease/retry/dead-letter، encrypted queue jobs، owner-scoped subscriptions، وتقرير status aggregate redacted.
+- **E08M-01:** لا يوجد outbox retention/cleanup؛ encrypted payloads في sent/failed تبقى حتى حذف المستخدم أو إجراء يدوي. يلزم قرار مدد منفصلة وسياسة redaction/replay.
+- **E08M-02:** Push fan-out يستخدم `get()` لكل subscriptions دون per-account cap أو stale expiry؛ يلزم حد/سياسة expiry وحدود batch.
+- **E08M-03:** إيقاف Push يمنع relay من إعادة dispatch، لكن وظيفة سبق إدخالها الطابور قد تستهلك retries وتصبح failed؛ الاختبارات الحالية لا تحسم pause-vs-cancel semantics.
+- **E08M-04/E05/E06:** لا sender FCM/OneSignal فعال؛ mail readiness لا يثبت مزوداً حقيقياً؛ header idempotency لا يثبت exactly-once عبر SMTP. تبقى adapters/provider-native idempotency/staging WAITING_EXTERNAL.
+- **E08M-07:** status command موجود، لكن لا alerting evidence لـqueue lag أو oldest pending أو failed/expired claim.
+- E1 static readiness audit COMPLETE؛ **Phase08 لا تغلق** قبل قرارات D-050/D-051 وموافقة retention/fan-out/kill-switch/provider/staging. لا runtime/API/schema change في هذه الشريحة.

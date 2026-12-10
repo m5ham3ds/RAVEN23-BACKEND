@@ -5,17 +5,18 @@
     "branch": "main",
     "role": "previously validated main baseline carrying the same patched Laravel/Guzzle/Carbon dependency lock as the release candidate; selected specifically so rollback image rebuild and composer audit remain successful.",
     "validation": {
-      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379194",
-      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379181",
-      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379273",
-      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48592379253"
+      "docker": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48594388219",
+      "security": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48594388320",
+      "authentication": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48594388740",
+      "pint": "https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48594388281"
     },
     "notes": [
       "The former rollback target 82efe5dde85b7a3a7e17873f65ad3f91285ee955 was rejected by composer audit because its Laravel version fell below the December 2026 security floors. It was not used for rollback.",
       "The selected rollback target e434dda051b139388fa6baf95cebf547a53b505b includes laravel/framework v13.46.0, guzzlehttp/guzzle 8.6.5 and nesbot/carbon 3.15.2, and its Docker image was rebuilt successfully during Docker run #778.",
       "All four gates passed on candidate SHA 4981ade08ded1c607b88f2414d7ee9d91fe398c9: Docker #778, Security #524, Authentication #400 and Pint #522. Docker #778 also completed isolated traffic rollback HTTP 200 -> 502 -> 200.",
       "The trusted-main job generated and verified signed SLSA provenance and SBOM attestations for both current and rollback image archives, plus the signed immutable release manifest.",
-      "Keep composer validate and composer audit enabled. No advisory audit bypass, deployment, registry push, production database/secrets, AWS resource or paid cloud resource was used."
+      "Keep composer validate and composer audit enabled. No advisory audit bypass, deployment, registry push, production database/secrets, AWS resource or paid cloud resource was used.",
+      "Revalidated again on main SHA 099367ad85711b8990a842a943fc645b215c111c: Docker #780, Security #526, Authentication #402 and Pint #524 all SUCCESS. Docker #780 re-ran current/rollback builds and signed release evidence."
     ]
   }
 }

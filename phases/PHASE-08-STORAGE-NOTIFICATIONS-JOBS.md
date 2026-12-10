@@ -1,6 +1,6 @@
 # المرحلة 08 — تخزين الملفات والإشعارات والمهام الخلفية
 
-**الحالة:** IN_PROGRESS — 08A–08L code/CI accepted على SHA `740d21825a7918853908af63a479d64f9e14eeb7` (Docker #750, Security #496, Authentication #372, Pint #494 all SUCCESS). تبقى real storage/mail/Push provider staging وnative delivery/idempotency وسياسات retention/cost مفتوحة؛ الإرسال الخارجي معطل ولا يوجد bucket حقيقي.  
+**الحالة:** IN_PROGRESS — 08A–08L backend-neutral code/CI accepted؛ آخر exact-SHA CI revalidation على `099367ad85711b8990a842a943fc645b215c111c` (Docker #780, Security #526, Authentication #402, Pint #524 all SUCCESS). 08M static audit complete; تبقى real storage/mail/Push provider staging وnative delivery/idempotency وسياسات retention/cost مفتوحة؛ الإرسال الخارجي معطل ولا يوجد bucket حقيقي.  
 **الاعتماديات:** 02 و03 و05 COMPLETE؛ Phase04 PARTIAL في تكامل البريد/Google الخارجي. تسمح الاعتمادية الحالية بتطوير queue abstraction وإبقاء الإرسال معطلاً إلى حين staging/provider approval.
 
 ## الهدف
@@ -326,3 +326,17 @@ Docker strict Pint، queue-worker guards، PostgreSQL least-privilege، separate
 - Docker #750 وSecurity #496 وAuthentication #372 وPint #494 — جميعها SUCCESS على SHA نفسه؛ Docker trusted-main release evidence signing نجح.
 - لا يثبت S3Mock خصوصية bucket حقيقي أو نجاح مزود خارجي. يبقى private bucket/account policy وprovider staging اختباراً مستقلاً بعد قرار D-050/D-051.
 - Phase08 العامة تبقى IN_PROGRESS لبقاء mail/Push real delivery، provider staging، native delivery idempotency، وretention/quota/cost decisions.
+
+### 08M — Notification outbox retention and provider readiness audit (10 December 2026)
+
+- تقرير التدقيق: `phases/reports/PHASE-08M-NOTIFICATION-OUTBOX-RETENTION-AND-PROVIDER-READINESS-2026-12-10.md`.
+- تم تأكيد الضوابط القائمة: encrypted payload/HMAC idempotency، transaction + afterCommit، periodic relay، 60s claim lease، bounded attempts/backoff، terminal failed state، encrypted jobs، owner-scoped Push subscription lookup، وaggregate status command بلا PII.
+- لا يوجد cleanup/retention job للـnotification_outbox؛ payloads المشفرة تبقى بعد sent/failed. يلزم اعتماد retention windows وسياسة replay/redaction قبل migration أو cleanup implementation.
+- `queuePush()` يجلب كل اشتراكات الحساب بـ`get()` ويولّد event/job لكل واحدة؛ لا max per-owner/provider ولا stale subscription expiry policy. يلزم اعتماد حدود وعدد الأجهزة ومدة اعتبارها stale.
+- عند إيقاف Push، relay يوقف إعادة dispatch، لكن الوظيفة التي سبق وضعها في الطابور قد تعيد المحاولة ثم تصل إلى failed. الاختبارات لا تغطي نهاية دورة pause/re-enable للوظيفة الموجودة مسبقاً؛ يلزم قرار pause مقابل cancel ثم اختبار دورة كاملة.
+- لا يوجد FCM/OneSignal sender adapter نشط: `DisabledPushNotificationTransport` هو binding الافتراضي. لا يكفي تفعيل env flag؛ تبقى القيم `false/none`.
+- `authMailReady()` يتحقق من التفعيل وURL syntax ورفض log/array في production، لكنه لا يثبت credentials أو provider reachability/domain verification؛ sample mail remains disabled.
+- header `X-RAVEN23-Idempotency-Key` يثبت ثبات المفتاح داخل backend retry، لا exactly-once مع generic SMTP. لا provider-native idempotency أو real mail/device delivery مثبتة.
+- `notifications:outbox-status` يعرض aggregate values دون بيانات شخصية، لكن لا توجد alerting rules موثقة لـqueue lag/failed/oldest pending.
+- E1 static audit complete؛ Phase08 تبقى IN_PROGRESS حتى قرارات D-050/D-051 وموافقة provider/staging وسياسات retention/fan-out/kill-switch. لم تتغير routes/controllers/schema/migrations أو إعدادات production، ولم يحدث أي إرسال خارجي.
+- CI revalidation على SHA `099367ad85711b8990a842a943fc645b215c111c`: Docker #780، Security #526، Authentication #402، Pint #524 — كلها SUCCESS.

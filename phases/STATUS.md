@@ -884,3 +884,14 @@
 - نجح trusted-main release-evidence job في توقيع SLSA provenance وSBOM للصورة الحالية وصورة rollback، وإنشاء والتحقق من release manifest الموقّع والحزمة غير القابلة للتغيير. لم يحدث نشر أو registry push أو استخدام قاعدة بيانات/أسرار إنتاج.
 - سبب الفشل السابق في Docker #777 كان مرجع rollback الأقدم الذي يثبت Laravel دون الحد الأمني؛ عولج بتغيير المرجع إلى `e434dda051b139388fa6baf95cebf547a53b505b` ذي القفل المصحح. لم يُتجاوز Composer audit.
 - D4 static audit مكتمل وموثق؛ لا تغيير في RecentlyWatched controller/API/schema. يبقى D1 غير معتمد، ولذلك D2/D3/D4 runtime gated. D5 محجوب بقرار D-054.
+
+## 62. E1 — تدقيق جاهزية Outbox وسياسات الإشعارات — 10 ديسمبر 2026
+
+- راجع تقرير `reports/PHASE-08M-NOTIFICATION-OUTBOX-RETENTION-AND-PROVIDER-READINESS-2026-12-10.md`.
+- أكد التدقيق وجود outbox مشفر داخل transaction، HMAC idempotency، after-commit dispatch، relay دوري، worker lease/retry/dead-letter، تشفير queue jobs، وتقرير صحة aggregate لا يكشف بيانات المستخدم.
+- Push يظل مغلقاً: `RAVEN23_PUSH_ENABLED=false)، provider=`none)، والـbinding الافتراضي `DisabledPushNotificationTransport`. لا FCM/OneSignal sender adapter أو إرسال جهاز حقيقي.
+- Mail يظل مغلقاً: `RAVEN23_AUTH_MAIL_ENABLED=false)، والاختبارات تستخدم fake/array mailer فقط؛ فحص الجاهزية لا يثبت اتصال المزود أو domain verification.
+- الفجوات الجديدة: لا سياسة أو cleanup لاحتفاظ `encrypted_payload` بعد sent/failed؛ fan-out Push يقرأ كل اشتراكات المستخدم بلا حد حسابي؛ لا سياسة stale-subscription expiry؛ اختبار kill-switch يثبت محاولة واحدة فقط ولا يثبت بقاء وظيفة queued بعد استنفاد retries؛ لا دليل alerts تشغيلية لـqueue lag/failed/oldest pending.
+- أضيفت هذه الفجوات كقرارات WAITING_POLICY/WAITING_EXTERNAL، دون تغيير runtime/API/schema أو provider flags. لا نختار فترة retention أو حد اشتراكات من تلقاء أنفسنا.
+- CI على رأس التدقيق `099367ad85711b8990a842a943fc645b215c111c`: Docker #780 وSecurity #526 وAuthentication #402 وPint #524 جميعها SUCCESS على SHA نفسه.
+- **E1 / Phase08M static audit COMPLETE؛ Phase08 العامة IN_PROGRESS** حتى موافقة سياسات retention/fan-out/kill-switch، ومزود التخزين والبريد وPush وstaging/device tests. D-050/D-051 مستمران.
