@@ -7,7 +7,8 @@ on:
       - ".github/workflows/dependency-lock-refresh.yml"
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 jobs:
   refresh:
@@ -47,3 +48,36 @@ jobs:
             dependency-lock-refresh.diff
           if-no-files-found: error
           retention-days: 1
+      - name: Commit the audited dependency lock and remove temporary workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/dependency-lock-refresh.yml
+          git add composer.json composer.lock
+          git commit -m "fix(deps): lock patched Laravel and Guzzle releases"
+          git push origin HEAD:main
+          echo "Committed audited Composer manifest and lock on main: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dispatch final CI gates on updated main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for workflow in docker-build.yml users-auth-tests.yml security-scans.yml pint-format-report.yml; do
+            status="$(curl --silent --show-error --output /tmp/dispatch-response --write-out '%{http_code}' \\
+              --request POST \\
+              --header "Authorization: Bearer $GH_TOKEN" \\
+              --header "Accept: application/vnd.github+json" \\
+              --header "X-GitHub-Api-Version: 2022-11-28" \\
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" \\
+              --data '{"ref":"main"}')"
+            if [[ "$status" != "204" ]]; then
+              echo "Workflow dispatch failed for $workflow (HTTP $status):"
+              cat /tmp/dispatch-response
+              exit 1
+            fi
+            echo "Dispatched $workflow on main."
+          done
