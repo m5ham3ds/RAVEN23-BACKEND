@@ -849,3 +849,14 @@
 - **لا تعديل runtime/API/schema أو app source.** D2 implementation تنتظر اعتماد D1 لرد invalid-cursor/full-resync وتوافق v1/v2. D-054 لا يزال يمنع مستودع التطبيق.
 - CI baseline على SHA `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc`: Docker #762 وSecurity #508 وAuthentication #384 وPint #506 — جميعها SUCCESS على SHA نفسه.
 - Phase12A تبقى IN_PROGRESS؛ 12B/12C/13B gated. لا تغيير في Neon production hold أو قرارات الهوية والمزودين.
+
+
+## 59. D3 — تدقيق احتفاظ RecentlyWatched بعلامات الحذف — 10 ديسمبر 2026
+
+- تم التحقق من الالتزام `3e9da07427ba5309fc4834988c9c3c3bf9dd509a` على `main`؛ بوابات Docker #766 وSecurity #512 وAuthentication #388 وPint #510 جميعها SUCCESS على SHA نفسه.
+- Docker #766 نجح في إعادة بناء هدف الرجوع المصحح `82efe5d`، واختبار التحويل المعزول 200 → 502 → 200، ثم توقيع أدلة الإصدار وSBOM وSLSA provenance للصورة الحالية وصورة الرجوع.
+- تقرير D3: `reports/PRELAUNCH-SECTION-D3-TOMBSTONE-RETENTION-READINESS-2026-12-10.md`.
+- التدقيق الساكن أثبت أن الخادم يحذف tombstones بعد 90 يوماً بعد دمج uploads وقبل pull، دون retention floor أو device ACK أو فحص checkpoint قديم؛ وبعد حذف العلامة قد يقبل طلب لاحق نسخة نشطة قديمة لأن صف الحذف لم يعد موجوداً. هذا مسار خطر مستنتج من الكود، وليس دليلاً على فقد بيانات حقيقية.
+- الاختبارات الحالية تغطي فوز tombstone أثناء وجوده، ولا تغطي إعادة الرفع بعد purge أو حدود 90 يوماً أو expired-checkpoint recovery.
+- **D3 audit COMPLETE؛ D3 implementation WAITING_DECISION.** لا controller/API/schema/migration change قبل اعتماد D1 لسياسة الأجهزة النشطة والمنقطعة، وACK/retention، واستجابة Full Resync، وقاعدة حفظ/replay للعمليات المعلقة.
+- لم يتم الوصول إلى بيانات production، ولم يتم تعديل مستودع التطبيق. D-054 وmain-only وD-050/D-051 وHOLD الخاص بـNeon ما زالت نافذة.
