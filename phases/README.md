@@ -2,9 +2,9 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified repository SHA: `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e` — Docker #759, Security #505, Authentication #381, Pint #503 all SUCCESS on the exact same SHA — 10 December 2026; trusted-main release evidence signing also succeeded
-> latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not API routes or migrations.
-> latest exact-main Docker evidence: [#745](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/47600039681) completed SQLite 181/2,017; PostgreSQL 34/605; S3Mock 2/15; PostgreSQL 18 legacy rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
+> latest fully CI-verified repository SHA at D2 audit baseline: `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` — Docker #762, Security #508, Authentication #384, Pint #506 all SUCCESS on the exact same SHA — 10 December 2026; trusted-main release evidence signing also succeeded
+> latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits through the D2 audit baseline add rehearsal/validation tooling and phase documentation, not API routes or migrations.
+> latest exact-main Docker evidence at D2 audit baseline: [#762](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48432397582) completed SQLite Feature 188/2,070; PostgreSQL 34/605; S3Mock 2/13; full-schema rehearsal 181/2,017; PostgreSQL 18 legacy rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -208,9 +208,16 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 
 - [Backend sync/snapshot contract audit — 10 December 2026](reports/PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md)
 - Audit status: current per-domain behavior verified; global snapshot/ACK, cursor consistency, recent tombstone retention floor, and bounded pull gaps remain.
-- Next step: D1 API/contract proposal before runtime or schema changes. Device-wide local barrier/manifest work remains app-owned under D-054.
+- D1 contract proposal exists as a draft only. D2 static audit found that foreign/high numeric cursors can silently skip current-owner changes even though row reads are owner-scoped. D2 tests/guard await approved cursor-invalid/full-resync semantics; device-wide local barrier/manifest remains app-owned under D-054.
 
 ## Section D1 — Draft sync contract
 
 - D1 sync contract proposal — draft only: reports/PRELAUNCH-SECTION-D1-SYNC-CONTRACT-PROPOSAL-2026-12-10.md
 - The proposal is not approved for implementation. Current v1 behavior remains unchanged until client compatibility and owner decisions are recorded.
+
+
+## Section D2 — Cursor safety readiness audit
+
+- [D2 Bookmark/Playlist cursor safety audit — 10 December 2026](reports/PRELAUNCH-SECTION-D2-CURSOR-SAFETY-READINESS-2026-12-10.md)
+- Static code-path review found a completeness risk in the unbound numeric v1 cursors. Owner-scoped queries prevented a demonstrated cross-owner data disclosure.
+- The adversarial regression tests and any controller guard remain pending D1 response/compatibility approval; no runtime or schema changes were made.

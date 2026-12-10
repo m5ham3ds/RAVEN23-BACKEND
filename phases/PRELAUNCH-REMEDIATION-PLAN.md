@@ -2,7 +2,7 @@
 
 **التاريخ:** 10 ديسمبر 2026  
 **المستودع:** `m5ham3ds/RAVEN23-BACKEND` — **الفرع:** `main` فقط  
-**آخر SHA اجتاز البوابات الأربع:** `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e`؛ Docker #759 وSecurity #505 وAuthentication #381 وPint #503 كلها SUCCESS على الالتزام نفسه (10 ديسمبر 2026).
+**آخر SHA اجتاز البوابات الأربع عند أساس تدقيق D2:** `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc`؛ Docker #762 وSecurity #508 وAuthentication #384 وPint #506 كلها SUCCESS على الالتزام نفسه (10 ديسمبر 2026).
 **النطاق:** Backend فقط، بموجب D-054.
 
 ## 1. الهدف وحدود الخطة
@@ -67,7 +67,7 @@
 | A — Private Media Safety & Streaming | P0 | streaming، adapter no-ACL، الخصوصية، owner-scope، checksum، expiry، compensation | Feature + PostgreSQL + S3Mock tests ثم بوابات CI الأربع على SHA واحد |
 | B — Identity & Account Recovery | P0/P1 | Backend-neutral auth recovery and Google verifier hardening accepted on `05f7af0`; Firebase project/UID/link policy and real mail/Android integrations remain deferred | Docker #759, Security #505, Authentication #381 and Pint #503 pass on one SHA for the neutral slice. Firebase exchange/UID mapping remains blocked until owner identity decisions; real mail delivery later. |
 | C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison، full-schema restore | **Synthetic CI rehearsal ACCEPTED** on `05f7af0` / Docker #759: ledger/schema/rows/sequences/constraints/indexes/fingerprints compared successfully in disposable targets. **Live Neon reconciliation remains OPEN / PRODUCTION HOLD** until real source/target, actual backup/restore and owner approval. |
-| D — Sync, Snapshot & Contracts | P0/P1 | Backend domain sync audit completed; global snapshot/ACK/device manifest, cursor consistency/owner binding, recent tombstone retention floor, and bounded pull remain open | D1 contract proposal first; then owner-scoped cursor/recovery tests, retention-floor/full-resync tests, bounded recent pull, and device-wide manifest/write-barrier/ACK acceptance only in its owning repository after D-054 is reopened |
+| D — Sync, Snapshot & Contracts | P0/P1 | Backend domain audit and D1 draft completed. D2 static review identified an unbound numeric-cursor completeness risk in Bookmark/Playlist; reads remain owner-scoped, with no proven data disclosure. | D2 adversarial tests and minimal cursor guard wait for approved invalid-cursor/full-resync semantics; D3 retention floor and D4 bounded pull remain contract-gated; D5 local barrier/manifest remains app-owned under D-054. |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox، Push remains disabled، قرارات Bootstrap/Announcements | لا sender حقيقي بلا provider approval؛ endpoints فقط بعد اعتماد العقد |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
 | G — Reliability, Capacity & Operations | P1/P2 | load profile، SLI/SLO، backup/restore، retention، alerts، runbooks | قياسات Staging موثقة، RPO/RTO مقاسان، واستعادة مجربة |
@@ -78,7 +78,7 @@
 1. القسم A أولاً لحماية ملفات المستخدم ومعالجة buffering وACL incompatibility.
 2. القسم B: شريحة Backend-neutral مقبولة؛ Firebase والسياسات/التكاملات الحقيقية تبقى fail-closed إلى قرار المالك.
 3. القسم C: rehearsal الاصطناعي مقبول على CI؛ P0-02 live Neon ما زال HOLD ولا توجد migration إنتاجية.
-4. القسم D قيد التنفيذ: اكتمل تدقيق سطح Backend وتوثقت الفجوات في `PRELAUNCH-SECTION-D-SYNC-SNAPSHOT-CONTRACT-AUDIT-2026-12-10.md`. الإجراء التالي D1 contract proposal؛ لا تغييرات runtime/API/schema قبل اعتماد التوافق. أي global six-store barrier/manifest في Flutter ينتظر D-054.
+4. القسم D قيد التنفيذ: اكتمل تدقيق سطح Backend، وأُعدت مسودة D1، ثم كشف تدقيق D2 الساكن أن cursor العددي غير المربوط قد يتجاوز تغييرات المالك الحالي بصمت دون كشف صفوف مالك آخر. لا تغييرات runtime/API/schema قبل اعتماد استجابة invalid-cursor/full-resync وتوافق v1/v2. أي global six-store barrier/manifest في Flutter ينتظر D-054.
 5. القسم E مع إبقاء mail/Push disabled حتى قرار provider.
 6. القسم G للقياس والتعافي واختبارات السعة.
 7. القسم F عند اعتماد أن monetization جزء من الإصدار.
@@ -140,4 +140,15 @@
 - Private-media snapshot/delta is independently guarded by its own journal/write lock; it does not create a cross-domain epoch.
 - Phase12A device manifest/global barrier remains app-owned and blocked by D-054.
 
-D1 is contract design and compatibility review. D2–D4 are Backend candidates after API semantics are approved. D5 remains app-owned unless D-054 is explicitly reopened.
+D1 is a non-approved contract draft. D2 static cursor-safety review is recorded; adversarial tests and any guard remain blocked until invalid-cursor/full-resync semantics are approved. D3 retention-floor and D4 bounded-pull work remain contract-gated. D5 remains app-owned unless D-054 is explicitly reopened.
+
+
+## 12. D2 — Cursor safety readiness audit — 10 December 2026
+
+The detailed review is recorded in `reports/PRELAUNCH-SECTION-D2-CURSOR-SAFETY-READINESS-2026-12-10.md`.
+
+- Bookmark and Playlist change queries remain scoped to the authenticated owner, so the audit did not establish a cross-owner data disclosure.
+- Their returned cursors are unbound auto-increment row IDs. A cursor from another owner or an arbitrary high value can move the current owner's `id > cursor` boundary past eligible changes. This is a potential silent omission/completeness defect.
+- Existing tests cover owner-scoped operations and normal high-water pagination, but not foreign-owner, high, unknown, wrong-domain, or out-of-window cursor reuse. Adversarial executable reproduction is NOT TESTED.
+- D2 implementation remains WAITING_DECISION until D1 defines the explicit invalid-cursor/full-resync response and compatibility semantics. No runtime/API/schema change was made.
+- D-054 continues to block the application repository; Phase12A remains IN_PROGRESS and 12B/12C/13B remain gated.

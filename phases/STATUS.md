@@ -2,9 +2,9 @@
 
 **آخر تحديث:** 10 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository SHA:** `05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e` — Docker #759, Security #505, Authentication #381 and Pint #503 all SUCCESS on the exact same SHA (10 December 2026); Docker #759 also completed trusted-main release-evidence signing, including signed SLSA provenance, SBOMs and immutable release manifest.
-**Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `3511b279a1f39a3adc4901e018fae5c819f8172d` add rehearsal/validation tooling and phase documentation, not routes or migrations.
-**Verified release evidence:** Docker #745 on `3511b279a1f39a3adc4901e018fae5c819f8172d` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
+**Latest fully CI-verified repository SHA at D2 audit baseline:** `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` — Docker #762, Security #508, Authentication #384 and Pint #506 all SUCCESS on the exact same SHA (10 December 2026); Docker #762 completed trusted-main signing with SLSA provenance, SBOMs and immutable release manifest.
+**Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` add rehearsal/validation tooling and phase documentation, not routes or migrations.
+**Verified release evidence:** Docker #762 on `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 
@@ -838,3 +838,14 @@
 - المسودة: phases/reports/PRELAUNCH-SECTION-D1-SYNC-CONTRACT-PROPOSAL-2026-12-10.md.
 - تقترح v2 اختيارياً للـsigned owner/domain/snapshot cursor، per-device ACK، retention floor/full-resync، وbounded RecentlyWatched pull مع إبقاء v1 كما هو خلال الانتقال.
 - المسودة NOT APPROVED FOR IMPLEMENTATION؛ تحتاج قرارات owner حول device identity، expiry/retention، ACK/full-resync semantics، وD-054 قبل أي تعديل runtime/schema/routes.
+
+
+## 58. D2 — تدقيق سلامة مؤشرات Bookmarks وPlaylist — 10 ديسمبر 2026
+
+- تقرير التدقيق: `reports/PRELAUNCH-SECTION-D2-CURSOR-SAFETY-READINESS-2026-12-10.md`.
+- التحقق الساكن كشف أن cursor العددي في Bookmarks وPlaylist غير مربوط بالمالك/النطاق/نافذة revisions. استعلامات القراءة نفسها ما زالت owner-scoped، لذلك لم يُثبت تسريب بيانات؛ لكن إعادة استخدام cursor مرتفع من حساب آخر قد تتجاوز تغييرات المالك الحالي بصمت.
+- الجداول تستخدم auto-increment IDs؛ Bookmark query يطبق owner + revision window + `id > cursor`. Playlist item query يطبق owner + item entity + revision window + `id > cursor`.
+- اختبارات المالك والصفحات الحالية ناجحة، لكنها لا تغطي foreign/high/unknown/wrong-domain cursor. إعادة الإنتاج الاختبارية adversarial لم تُنفذ بعد.
+- **لا تعديل runtime/API/schema أو app source.** D2 implementation تنتظر اعتماد D1 لرد invalid-cursor/full-resync وتوافق v1/v2. D-054 لا يزال يمنع مستودع التطبيق.
+- CI baseline على SHA `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc`: Docker #762 وSecurity #508 وAuthentication #384 وPint #506 — جميعها SUCCESS على SHA نفسه.
+- Phase12A تبقى IN_PROGRESS؛ 12B/12C/13B gated. لا تغيير في Neon production hold أو قرارات الهوية والمزودين.
