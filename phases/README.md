@@ -221,3 +221,10 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [D2 Bookmark/Playlist cursor safety audit — 10 December 2026](reports/PRELAUNCH-SECTION-D2-CURSOR-SAFETY-READINESS-2026-12-10.md)
 - Static code-path review found a completeness risk in the unbound numeric v1 cursors. Owner-scoped queries prevented a demonstrated cross-owner data disclosure.
 - The adversarial regression tests and any controller guard remain pending D1 response/compatibility approval; no runtime or schema changes were made.
+
+
+## Section G2 — Worker heartbeat and latency readiness
+
+- [G2 static readiness audit — 10 December 2026](reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md)
+- Laravel 13.46 provides provider-neutral worker lifecycle/job-attempt hooks, but the Backend does not yet persist a per-process heartbeat or queue latency aggregates.
+- Runtime implementation awaits approval of heartbeat cadence, record retention/cleanup and stale classification. No runtime code/schema/monitoring destination was changed by the audit.

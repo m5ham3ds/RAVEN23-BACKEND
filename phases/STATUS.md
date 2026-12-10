@@ -908,3 +908,15 @@
 - Docker: SQLite 188/2,072؛ PostgreSQL 34/605 (اختباران اختياريان S3 skipped)؛ S3Mock 2/13. Rollback rehearsal والتوقيع الموثوق لـSLSA/SBOM/manifest ناجحة.
 - **G1 queue-depth metric IMPLEMENTED/CI ACCEPTED؛ Phase13A تستمر كتصميم/قياس محايد، وPhase13 الكلية IN_PROGRESS.** لا worker heartbeat أو oldest queued-job age أو queue latency أو thresholds/destinations أو monitoring provider. `/ready` يبقى فحص قاعدة البيانات والمخطط فقط.
 - لا provider/monitoring resources أو deployment أو registry push أو production data/secret access. `main` هو الفرع الوحيد ولا توجد PRs مفتوحة.
+
+
+## 64. G2 — تدقيق جاهزية نبض العامل وزمن الوظائف — 10 ديسمبر 2026
+
+- التقرير: `reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md`.
+- مراجعة Laravel 13.46 المثبت تؤكد أحداث `WorkerStarting` و`Looping` و`WorkerStopping` و`JobProcessing` و`JobAttempted` المناسبة لتصميم telemetry محايد للمزود.
+- لا يمرر `docker/queue-worker.sh` خيار `--name`؛ اسم Laravel الافتراضي `default` ليس معرفاً فريداً للعمليات المتزامنة. يلزم UUID خاص بكل process.
+- حدث `WorkerStopping` لا يضمن التنفيذ عند kill/OOM/crash. يجب إظهار عمر آخر heartbeat خام وعدم الادعاء بأن العامل healthy/online قبل اعتماد stale threshold.
+- listener لـ`Looping` يجب أن يعيد `null`؛ إرجاع `false` قد يوقف حلقة العامل. ويلزم throttling وفشل telemetry مفتوحاً حتى لا تتعطل معالجة الوظائف عند فشل التخزين.
+- `JobAttempted` يعطي مدة التنفيذ؛ أما `createdAt` في payload فهو enqueue-to-attempt age ويشمل scheduled delay/retry، وليس pure queue wait.
+- قاعدة heartbeat SQL مخصصة هي المرشح المحايد، لأن default cache قد يكون database أو file/array وغيرها؛ لكن جدولاً لكل process يحتاج retention/cleanup policy معتمدة.
+- **G2 static audit COMPLETE؛ runtime implementation WAITING_OWNER** لقرار cadence وretention وstale classification. لا migration أو runtime listener أو alert/provider change في هذه الشريحة.

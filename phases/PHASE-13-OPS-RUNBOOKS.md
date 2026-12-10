@@ -218,3 +218,15 @@ The provider-neutral status command now reports both outbox lifecycle counts and
 - `/ready` continues to verify PostgreSQL/schema readiness only; it does not validate queue consumption or worker liveness.
 
 The implementation and exact-SHA evidence are recorded in `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`. No thresholds, alert destinations, worker heartbeat, live monitoring service, or provider-specific adapter were added.
+
+## 16. G2 — Worker heartbeat and queue-latency readiness — 10 December 2026
+
+The static audit is recorded in `reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md`.
+
+- Laravel 13.46 exposes `WorkerStarting`, `Looping`, `WorkerStopping`, `JobProcessing`, `JobProcessed` and `JobAttempted` events. These provide provider-neutral hooks for process heartbeat and attempt-duration telemetry.
+- The current launcher does not pass `--name`; Laravel's default worker name is `default`, so that label cannot uniquely identify concurrent workers. A runtime implementation needs a random process-instance UUID.
+- `WorkerStopping` records graceful shutdown only; hard termination may leave an unclosed instance. Status must expose raw last-seen age and avoid healthy/online classification until an owner-approved stale threshold exists.
+- Laravel dispatches `Looping` with an `until()` check. A listener returning `false` can stop the worker; heartbeat listeners must return `null`, be rate-limited and fail open if telemetry storage is unavailable.
+- `JobProcessed`/`JobAttempted` provide execution duration. The payload `createdAt` is not pure ready-queue wait because scheduled delay and retries can be included. Raw payloads/IDs/exception messages remain excluded.
+- A dedicated SQL heartbeat table is the provider-neutral candidate; the default cache is not guaranteed to be shared under every supported cache configuration. A per-process row also needs an approved retention/cleanup horizon.
+- **G2 static audit COMPLETE; runtime heartbeat/latency implementation WAITING_OWNER** for heartbeat cadence, worker-record retention and stale classification. No runtime/schema/route/alert/provider change was made.

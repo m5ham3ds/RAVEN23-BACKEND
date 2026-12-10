@@ -37,7 +37,7 @@ GitHub هو مصدر الكود والمخططات والاختبارات وتع
 | 10 | الجودة والاختبارات والإصدارات — IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER إلى ما بعد اكتمال خطة تطوير Backend) | 01–09 تدريجيًا؛ تستمر بوابات CI الآن، وتنفذ حماية main قبل 11B2 والنشر |
 | 11 | البنية التحتية المحمولة والنشر — IN_PROGRESS / PAUSED عند التكامل الخارجي. D-056 يحدد Render + Neon + Cloudflare R2 مرشحاً اقتصادياً للتقييم، لا حزمة إلزامية؛ D-057 يفرض استقلال كل طبقة وقابلية تغيير أي مزود منفرداً أو الجميع. Stage1/2 portable evidence تبقى أساساً محايداً؛ AWS-first Stage3 وما بعدها متوقفة كمسار نشط. | لا موارد أو أسرار أو ترقية أو Deploy حالياً. أي adapter حقيقي أو Staging أو cutover يحتاج اختباراً وموافقة منفصلة، مع بقاء Phase10B و11B2 وبوابات 11D–11F. لا إعلان COMPLETE قبل إثبات الخروج إلى بديل. |
 | 12 | نقل البيانات والتحويل الإنتاجي — IN_PROGRESS؛ D1 draft وD2–D4 static audits موثقة؛ private-media/playlist sharing وsynthetic PostgreSQL rehearsal مقبولة. | D2/D3/D4 runtime gated بقرارات D1؛ 12A device barrier/manifest وowner re-key تبقى blocked بـD-054؛ 12B/12C و13B WAITING_EXTERNAL/OWNER_APPROVAL. |
-| 13 | تشغيل الإنتاج والتعافي وإدارة التكلفة — IN_PROGRESS؛ 13A provider-neutral baseline accepted وG1 queue-depth status metric implemented/CI accepted. | worker heartbeat/queue latency/alerts thresholds/destinations وmonitoring الحي مفتوحة؛ 13B WAITING_DEPENDENCY حتى Phase12 COMPLETE وموافقات التشغيل. |
+| 13 | تشغيل الإنتاج والتعافي وإدارة التكلفة — IN_PROGRESS؛ 13A provider-neutral baseline وG1 driver-reported queue-size metric accepted؛ G2 worker heartbeat/latency static audit complete. | runtime heartbeat ينتظر cadence/retention/stale policy؛ alerts/monitoring destinations مفتوحة؛ 13B WAITING_DEPENDENCY حتى Phase12 COMPLETE وموافقات التشغيل. |
 | 14 | إعدادات تشغيل RAVEN23 وواجهة Bootstrap عامة — PROPOSED / ENTRY BLOCKED at 14A. Flutter PHASE65A needs a Laravel-owned public configuration snapshot with ETag/304, but `GET /api/v1/config/bootstrap` is absent and no runtime-settings store/operator publication surface exists. | Flutter PHASE65A owner direction; Phase05 API/data foundations. Select the operator publication workflow and approve the complete public key matrix before storage/API implementation. No admin panel, storage migration or write endpoint is assumed. |
 | 15 | إعلانات عامة ومحتوى رسائل داخل التطبيق — PROPOSED / ENTRY BLOCKED at 15A. Flutter PHASE65B needs `GET /api/v1/messages/active` and `GET /api/v1/push/messages/{id}`, neither exists in Backend. | Phase08 storage/outbox foundations; owner approval for announcement source-of-truth, operator publication workflow, DTO/privacy/ETag/ownership contract. No Push provider selection or sender; D-050/D-051 remain active. |
 
@@ -536,3 +536,13 @@ The D2 static audit is documented in `phases/reports/PRELAUNCH-SECTION-D2-CURSOR
 - G1 implementation adds configured driver-reported queue sizes to `notifications:outbox-status --json` through Laravel's queue abstraction and tests mail/push/default aggregation plus redaction. The `reported_size` field follows each queue driver's size semantics; database queue size includes reserved rows.
 - Exact code SHA `d784b1dffc5240d2d3ced8c776a133221789610d`: Docker #785, Security #531, Authentication #407 and Pint #529 all SUCCESS; signed rollback/release evidence completed.
 - Phase13A remains a provider-neutral design/measurement slice; worker heartbeat, queue latency, alert destinations/thresholds and Phase13B production operations are not accepted.
+
+
+## 17. Section G2 — Worker heartbeat and queue-latency readiness — 10 December 2026
+
+- Static audit report: `reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md`.
+- Laravel 13.46 lifecycle events support provider-neutral worker and job-attempt instrumentation; the current worker launcher has no unique per-process identity.
+- Heartbeat listeners must fail open and return `null` from `Looping`; graceful-stop events do not cover forced termination.
+- The current status command reports driver-reported queue size only. Job attempt duration is measurable; enqueue-to-attempt age is not pure ready-queue wait when delays/retries apply.
+- G2 runtime implementation remains WAITING_OWNER pending heartbeat cadence, worker-record retention/cleanup and stale classification. No runtime/schema change in the audit.
+- Phase13A remains design/measurement only; Phase13B remains gated by Phase12 and owner/provider decisions.

@@ -211,3 +211,16 @@ Implementation report: `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION
 - Docker completed rollback rehearsal and trusted-main signed SLSA provenance/SBOM for current and rollback images plus signed immutable release manifest. Artifact `16454700676` is the release bundle.
 - **Still open:** worker heartbeat, oldest queued-job age, enqueue/consumption latency, failed queue-job aggregates across non-database drivers, alert thresholds/destinations and live monitoring. Do not turn this aggregate status command into a false readiness or delivery claim.
 - Phase13A remains design-only/measurement preparation; Phase13B remains WAITING_DEPENDENCY. No monitoring provider, alert destination, threshold, secret or production resource was configured.
+
+
+## 20. G2 — Worker heartbeat and queue-latency readiness — 10 December 2026
+
+The Backend-only source review is recorded in `reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md`.
+
+- Pinned Laravel 13.46 lifecycle events provide process-start/loop/stop and job-attempt hooks.
+- A worker display name is not a unique identity; each process needs its own random instance UUID.
+- Graceful stop is not emitted on every crash/forced termination. Report raw last-seen age until an owner-approved stale threshold exists.
+- The `Looping` listener must return `null` or it can stop the worker loop; telemetry persistence must be throttled and fail open.
+- Execution duration can be collected from `JobAttempted`; the payload's `createdAt` is enqueue-to-attempt age, not pure ready-queue wait when delay/retry is present.
+- A durable SQL heartbeat registry is a provider-neutral candidate; the cache default is not guaranteed to be cross-process/shared under all supported settings. A per-process table requires an approved retention/cleanup horizon.
+- **G2 static audit COMPLETE; runtime instrumentation WAITING_OWNER** for heartbeat cadence, record retention and stale classification. No schema/code/alert/provider change was made.

@@ -75,3 +75,12 @@
 - SQLite Feature, PostgreSQL Integration, S3Mock, Pint, Authentication and Security gates passed on the same code SHA `d784b1dffc5240d2d3ced8c776a133221789610d`. Docker #785 also completed rollback rehearsal and trusted-main signed release evidence.
 - This is operator-readable aggregate status, not live monitoring or proof of worker liveness. Worker heartbeat, oldest queued-job age, queue latency, alert thresholds/destinations and 13B operations remain open.
 - See `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
+
+## G2 worker heartbeat and queue latency readiness — 10 December 2026
+
+- G2 static readiness audit complete; see `reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md`.
+- Laravel 13.46 lifecycle hooks enable provider-neutral worker-start/loop/stop and job-attempt instrumentation. A random per-process identity is needed because the current launcher leaves `--name` at Laravel's shared default `default`.
+- Hard process termination cannot be assumed to emit `WorkerStopping`; stale heartbeat must be presented as raw age until a stale threshold is approved. Looping listeners must return `null` to avoid stopping the worker.
+- Job execution duration is available from attempt events. Payload `createdAt` measures enqueue-to-attempt age, not pure ready-queue wait under delay/retry.
+- Worker history persistence requires an explicit cadence and retention/cleanup policy. No heartbeat schema, runtime instrumentation, thresholds, alerts or monitoring provider were added.
+- Phase13A remains provider-neutral design/measurement; Phase13B remains WAITING_DEPENDENCY.
