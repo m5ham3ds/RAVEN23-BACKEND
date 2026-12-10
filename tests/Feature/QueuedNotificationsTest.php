@@ -542,9 +542,9 @@ class QueuedNotificationsTest extends TestCase
 
         $this->assertSame('database', $summary['queue_connection']);
         $this->assertSame([
-            ['queue' => 'mail', 'pending_count' => 6],
-            ['queue' => 'push', 'pending_count' => 1],
-            ['queue' => 'default', 'pending_count' => 0],
+            ['queue' => 'mail', 'reported_size' => 6],
+            ['queue' => 'push', 'reported_size' => 1],
+            ['queue' => 'default', 'reported_size' => 0],
         ], $summary['queue_depth_by_queue']);
         $this->assertSame(1, $summary['pending_due_count']);
         $this->assertSame(1, $summary['pending_scheduled_count']);

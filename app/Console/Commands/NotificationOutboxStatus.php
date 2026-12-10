@@ -29,7 +29,7 @@ class NotificationOutboxStatus extends Command
         foreach ($workerQueues as $queueName) {
             $queueDepthByQueue[] = [
                 'queue' => $queueName,
-                'pending_count' => (int) $queueConnection->size($queueName),
+                'reported_size' => (int) $queueConnection->size($queueName),
             ];
         }
 

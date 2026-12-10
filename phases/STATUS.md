@@ -901,7 +901,8 @@
 
 - تقرير التنفيذ: `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
 - أضيف `worker_queues` إلى `config/notifications.php` ويُشتق من `QUEUE_WORKER_QUEUES` مع إزالة القيم الفارغة والتكرار؛ الافتراضي `mail,push,default`.
-- يضيف `notifications:outbox-status --json` الحقلين `queue_connection` و`queue_depth_by_queue` باستخدام واجهة Laravel Queue. تُعرض أحجام الطوابير منفصلة عن `pending_due_count` ومؤشرات Outbox الأخرى.
+- يضيف `notifications:outbox-status --json` الحقلين `queue_connection` و`queue_depth_by_queue`، ويعرض كل عنصر `reported_size` الذي ترجعه واجهة Laravel Queue. هذا الحجم منفصل عن `pending_due_count` ومؤشرات Outbox الأخرى.
+- في Laravel 13.46، تنفيذ database queue لـ`size()` يعدّ كل صفوف الطابور، بما فيها الصفوف المحجوزة؛ لذلك لا يُسمى الحقل `pending_count` ولا يُعامل بوصفه ready backlog موحداً بين جميع drivers. معنى `reported_size` يتبع driver المهيأ.
 - اختبار Feature الاصطناعي يثبت mail=6 وpush=1 وdefault=0 ويحافظ على اختبارات عدم كشف البريد والمعرفات والرموز والـpayload.
 - على SHA `d784b1dffc5240d2d3ced8c776a133221789610d`: Docker #785 وSecurity #531 وAuthentication #407 وPint #529 جميعها SUCCESS.
 - Docker: SQLite 188/2,072؛ PostgreSQL 34/605 (اختباران اختياريان S3 skipped)؛ S3Mock 2/13. Rollback rehearsal والتوقيع الموثوق لـSLSA/SBOM/manifest ناجحة.

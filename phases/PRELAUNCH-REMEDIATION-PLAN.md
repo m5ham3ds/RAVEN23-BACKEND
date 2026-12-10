@@ -206,7 +206,7 @@ The detailed static review is recorded in `reports/PRELAUNCH-SECTION-D4-BOUNDED-
 
 Implementation report: `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
 
-- **Accepted:** `notifications:outbox-status --json` now includes `queue_connection` and `queue_depth_by_queue` through Laravel's queue abstraction. Queue depth is separate from outbox lifecycle counts; configured queues are derived from `QUEUE_WORKER_QUEUES`.
+- **Accepted:** `notifications:outbox-status --json` now includes `queue_connection` and `queue_depth_by_queue` through Laravel's queue abstraction, as driver-reported `reported_size`. This value is separate from outbox lifecycle counts; configured queues are derived from `QUEUE_WORKER_QUEUES`. For Laravel 13.46 database queues, `size()` includes reserved rows, so this metric is not a normalized ready-job count.
 - SQLite Feature: 188 passed / 2,072 assertions; PostgreSQL Integration: 34 passed / 605 assertions (two optional S3-only skips); S3Mock: 2 / 13. Docker #785, Security #531, Authentication #407 and Pint #529 all SUCCESS on SHA `d784b1dffc5240d2d3ced8c776a133221789610d`.
 - Docker completed rollback rehearsal and trusted-main signed SLSA provenance/SBOM for current and rollback images plus signed immutable release manifest. Artifact `16454700676` is the release bundle.
 - **Still open:** worker heartbeat, oldest queued-job age, enqueue/consumption latency, failed queue-job aggregates across non-database drivers, alert thresholds/destinations and live monitoring. Do not turn this aggregate status command into a false readiness or delivery claim.

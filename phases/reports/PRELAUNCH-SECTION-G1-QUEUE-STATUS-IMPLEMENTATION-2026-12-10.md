@@ -8,7 +8,7 @@
 
 ## 1. Scope delivered
 
-Following the G1 readiness audit, the operator-only command `notifications:outbox-status --json` now reports queue depth per configured worker queue through Laravel's queue abstraction.
+Following the G1 readiness audit, the operator-only command `notifications:outbox-status --json` now reports driver-reported queue size per configured worker queue through Laravel's queue abstraction.
 
 Changed files:
 
@@ -22,7 +22,7 @@ No route, API response, database migration, schema, provider-specific SDK, alert
 
 The feature test queues six synthetic mail jobs through the existing password-reset outbox path, one synthetic job on `push`, and leaves `default` empty. It verifies this status shape:
 
-| Queue | Expected pending count |
+| Queue | Expected driver-reported size |
 |---|---:|
 | mail | 6 |
 | push | 1 |
@@ -68,7 +68,7 @@ Release bundle artifact:
 
 ## 4. G1 boundary after implementation
 
-**Now available:** aggregate queue depth for each configured queue through the Laravel queue contract, alongside the existing outbox counts. This is a snapshot command, not a monitoring service.
+**Now available:** an instantaneous queue-size value reported by each configured Laravel queue driver, alongside the existing outbox counts. This value is deliberately named `reported_size`, not `pending_count`: for the database driver Laravel 13.46 counts every row for that queue, including reserved jobs. Other drivers may expose a different approximation/visibility semantic. This is not a normalized ready-to-run backlog or a monitoring service.
 
 **Still not implemented or proven:**
 
