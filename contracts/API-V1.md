@@ -51,7 +51,8 @@ The machine-readable route/method/authentication list is \`contracts/api-v1.json
 | GET | \`/wallet\` | Bearer | Read-only wallet state |
 | GET | \`/wallet/transactions\` | Bearer | Owner-scoped transaction history |
 | POST | \`/sync/bookmarks\` | Bearer | Bookmark synchronization |
-| POST | \`/sync/recently-watched\` | Bearer | Playback progress synchronization |
+| POST | \`/sync/recently-watched\` | Bearer | Playback progress synchronization; v2 is opt-in and requires device ACKs |
+| POST | \`/sync/recently-watched/ack\` | Bearer | Acknowledge a durably applied v2 snapshot/delta revision |
 | POST | \`/sync/playlists\` | Bearer | Playlist synchronization |
 | PUT | \`/playlists/{playlist}/sharing\` | Bearer | Owner enables/revokes public playlist access |
 | POST | \`/sync/preferences\` | Bearer | Preference revision synchronization |
@@ -165,6 +166,16 @@ Visibility changes are appended to the user's playlist revision/change stream, s
 The response omits account IDs and the private playlist UUID. Unknown and private share codes are indistinguishable and both return HTTP 404 with \`code: list_not_found\`. Responses are \`Cache-Control: no-store\` so revocation takes effect without an intermediary retaining a cached public copy.
 
 Playlist import routes are separate and remain unimplemented: \`POST /playlist-imports\`, \`GET /playlist-imports/{id}\`, \`DELETE /playlist-imports/{id}\`, and \`POST /playlist-imports/{id}/commit\`. TMDB/IMDb source resolution is not enabled by the sharing feature.
+
+## Recently watched sync contract v2
+
+- Existing requests without `sync_contract_version` remain v1 while the retained-revision floor is zero.
+- v2 requires a registered device-bound Sanctum token; device identity is read from token metadata, never trusted from request JSON.
+- The first v2 exchange, or any checkpoint below the retained floor, is pull-only: upload batches are rejected with `409 full_sync_required` until the device receives a full snapshot and posts its exact `snapshot_revision` to `POST /sync/recently-watched/ack`.
+- The ACK is accepted only for a server-issued revision, is monotonic and idempotent, and records that the client applied the snapshot/delta durably. Clients must keep local pending operations intact through full reconciliation and replay them only after ACK.
+- Devices are active while an unrevoked, unexpired Sanctum token for the registered device has been used within the previous 90 days. A revoked token is no longer active; a device returning after expiry must complete a new full snapshot/ACK before its old incremental uploads are accepted.
+- Tombstones older than 90 days are compacted only after every active device has acknowledged the tombstone revision. Compaction advances `minimum_retained_revision`; v1 sync is then rejected with `sync_contract_upgrade_required` so a legacy client cannot replay stale rows after the deletion marker has been removed.
+- v1 response fields remain unchanged before the floor advances. This Backend contract is opt-in and does not imply that the Flutter client has integrated v2; D-054 continues to keep that repository outside the current scope.
 
 ## Synchronization compatibility
 

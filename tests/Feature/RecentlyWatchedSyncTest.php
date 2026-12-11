@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
 class RecentlyWatchedSyncTest extends TestCase
@@ -379,4 +380,230 @@ class RecentlyWatchedSyncTest extends TestCase
         $this->assertArrayNotHasKey('password', $export->json('data.account'));
         $this->assertArrayNotHasKey('google_id', $export->json('data.account'));
     }
+
+    private function attachSyncDevice(array $account, string $deviceId): int
+    {
+        $token = PersonalAccessToken::findToken($account['token']);
+        $this->assertNotNull($token);
+        $token->forceFill([
+            'device_id' => $deviceId,
+            'device_name' => 'RAVEN23 sync test device',
+            'platform' => 'android',
+            'last_used_at' => now(),
+        ])->save();
+
+        return (int) DB::table('user_devices')->insertGetId([
+            'user_id' => $account['id'],
+            'device_id' => $deviceId,
+            'device_name' => 'RAVEN23 sync test device',
+            'platform' => 'android',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_v2_requires_a_device_bound_full_snapshot_and_ack_before_uploads(): void
+    {
+        $account = $this->registerAccount();
+        $this->attachSyncDevice($account, '11111111-1111-4111-8111-111111111111');
+
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->clientTime(),
+                'movies' => [$this->movie(1000)],
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'full_sync_required')
+            ->assertJsonPath('requires_full_sync', true);
+
+        $this->assertDatabaseCount('user_recent_media', 0);
+
+        Auth::forgetGuards();
+        $snapshot = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->clientTime(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('sync_contract_version', 2)
+            ->assertJsonPath('requires_full_sync', true)
+            ->assertJsonPath('ack_required', true)
+            ->assertJsonPath('snapshot_revision', 0);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched/ack', [
+                'sync_contract_version' => 2,
+                'snapshot_revision' => $snapshot->json('snapshot_revision'),
+            ])
+            ->assertOk()
+            ->assertJsonPath('acknowledged_revision', 0);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->clientTime(),
+                'movies' => [$this->movie(1000)],
+            ])
+            ->assertOk()
+            ->assertJsonPath('sync_contract_version', 2)
+            ->assertJsonCount(1, 'uploads.movies');
+
+        $this->assertDatabaseCount('user_recent_media', 1);
+    }
+
+    public function test_tombstone_retention_waits_for_active_device_ack_then_advances_the_floor(): void
+    {
+        $account = $this->registerAccount();
+        $deviceId = '22222222-2222-4222-8222-222222222222';
+        $deviceRowId = $this->attachSyncDevice($account, $deviceId);
+        $now = $this->clientTime();
+        $oldTombstoneTime = $now - 7_776_000_000 - 60_000;
+
+        DB::table('user_sync_revisions')->insert([
+            'user_id' => $account['id'],
+            'domain' => 'recent',
+            'revision' => 7,
+            'minimum_retained_revision' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_recent_media')->insert([
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 550,
+            'metadata' => '{}',
+            'elapsed' => 0,
+            'remaining' => 0,
+            'updated_at_utc' => $oldTombstoneTime,
+            'deleted_at_utc' => $oldTombstoneTime,
+            'revision' => 7,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_device_sync_checkpoints')->insert([
+            'user_id' => $account['id'],
+            'user_device_id' => $deviceRowId,
+            'domain' => 'recent',
+            'acknowledged_revision' => 0,
+            'issued_revision' => null,
+            'issued_is_full_snapshot' => false,
+            'last_full_snapshot_revision' => 0,
+            'last_acknowledged_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $firstSnapshot = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->clientTime(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('movies.0.deleted_at_utc', $oldTombstoneTime);
+
+        $this->assertDatabaseHas('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 550,
+        ]);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched/ack', [
+                'sync_contract_version' => 2,
+                'snapshot_revision' => $firstSnapshot->json('snapshot_revision'),
+            ])
+            ->assertOk()
+            ->assertJsonPath('acknowledged_revision', 7);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 7,
+                'client_time_utc' => $this->clientTime(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('minimum_retained_revision', 7);
+
+        $this->assertDatabaseMissing('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 550,
+        ]);
+        $this->assertDatabaseHas('user_sync_revisions', [
+            'user_id' => $account['id'],
+            'domain' => 'recent',
+            'minimum_retained_revision' => 7,
+        ]);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'since_revision' => 0,
+                'client_time_utc' => $this->clientTime(),
+                'movies' => [$this->movie(500)],
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'sync_contract_upgrade_required');
+    }
+
+
+
+    public function test_active_legacy_token_without_device_identity_prevents_tombstone_compaction(): void
+    {
+        $account = $this->registerAccount();
+        $oldTombstoneTime = $this->clientTime() - 7_776_000_000 - 60_000;
+
+        DB::table('user_sync_revisions')->insert([
+            'user_id' => $account['id'],
+            'domain' => 'recent',
+            'revision' => 3,
+            'minimum_retained_revision' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_recent_media')->insert([
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 551,
+            'metadata' => '{}',
+            'elapsed' => 0,
+            'remaining' => 0,
+            'updated_at_utc' => $oldTombstoneTime,
+            'deleted_at_utc' => $oldTombstoneTime,
+            'revision' => 3,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'since_revision' => 0,
+                'client_time_utc' => $this->clientTime(),
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 551,
+        ]);
+        $this->assertDatabaseHas('user_sync_revisions', [
+            'user_id' => $account['id'],
+            'domain' => 'recent',
+            'minimum_retained_revision' => 0,
+        ]);
+    }
+
+
 }

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 use JsonException;
 
 class RecentlyWatchedSyncController extends Controller
@@ -22,6 +24,7 @@ class RecentlyWatchedSyncController extends Controller
     {
         $validated = $request->validate([
             'since_revision' => ['sometimes', 'integer', 'min:0'],
+            'sync_contract_version' => ['sometimes', 'integer', 'in:1,2'],
             'client_time_utc' => ['required', 'integer', 'min:1'],
 
             'movies' => ['sometimes', 'array', 'max:'.self::MAX_BATCH],
@@ -58,10 +61,22 @@ class RecentlyWatchedSyncController extends Controller
 
         $userId = (int) $request->user()->getAuthIdentifier();
         $serverTime = $this->nowUtcMilliseconds();
+        $contractVersion = (int) ($validated['sync_contract_version'] ?? 1);
         $sinceRevision = array_key_exists('since_revision', $validated)
             ? (int) $validated['since_revision']
             : 0;
         $full = $sinceRevision === 0;
+        $deviceContext = $contractVersion === 2
+            ? $this->authenticatedDeviceContext($request, $userId)
+            : null;
+
+        if ($contractVersion === 2 && $deviceContext === null) {
+            return response()->json([
+                'success' => false,
+                'code' => 'device_identity_required',
+                'message' => 'A registered device-bound Sanctum session is required for sync contract v2.',
+            ], 422);
+        }
 
         if ($this->hasFutureTimestamp($validated, $serverTime)) {
             return response()->json([
@@ -77,12 +92,15 @@ class RecentlyWatchedSyncController extends Controller
             $serverTime,
             $sinceRevision,
             $full,
+            $contractVersion,
+            $deviceContext,
         ): array {
             $connection = DB::connection();
             $connection->table('user_sync_revisions')->insertOrIgnore([
                 'user_id' => $userId,
                 'domain' => 'recent',
                 'revision' => 0,
+                'minimum_retained_revision' => 0,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -93,9 +111,84 @@ class RecentlyWatchedSyncController extends Controller
                 ->lockForUpdate()
                 ->first();
             $revision = (int) $state->revision;
+            $minimumRetainedRevision = (int) $state->minimum_retained_revision;
+
+            if ($contractVersion === 1 && $minimumRetainedRevision > 0) {
+                return [
+                    'sync_contract_upgrade_required' => true,
+                    'minimum_retained_revision' => $minimumRetainedRevision,
+                    'revision' => $revision,
+                ];
+            }
 
             if ($sinceRevision > $revision) {
                 return ['revision_ahead' => true, 'revision' => $revision];
+            }
+
+            $effectiveSinceRevision = $sinceRevision;
+            $effectiveFull = $full;
+            $requiresFullSync = false;
+            $checkpointId = null;
+
+            if ($contractVersion === 2) {
+                $checkpoint = $connection->table('user_device_sync_checkpoints')
+                    ->where('user_id', $userId)
+                    ->where('user_device_id', $deviceContext['user_device_id'])
+                    ->where('domain', 'recent')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($checkpoint === null) {
+                    $checkpointId = $connection->table('user_device_sync_checkpoints')->insertGetId([
+                        'user_id' => $userId,
+                        'user_device_id' => $deviceContext['user_device_id'],
+                        'domain' => 'recent',
+                        'acknowledged_revision' => 0,
+                        'issued_revision' => null,
+                        'issued_is_full_snapshot' => false,
+                        'last_full_snapshot_revision' => null,
+                        'last_acknowledged_at' => null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $checkpoint = $connection->table('user_device_sync_checkpoints')
+                        ->where('id', $checkpointId)
+                        ->lockForUpdate()
+                        ->first();
+                } else {
+                    $checkpointId = (int) $checkpoint->id;
+                }
+
+                $acknowledgedRevision = (int) $checkpoint->acknowledged_revision;
+                $hasFullSnapshot = $checkpoint->last_full_snapshot_revision !== null;
+                $requiresFullSync = ! $hasFullSnapshot
+                    || $acknowledgedRevision < $minimumRetainedRevision
+                    || $sinceRevision < $minimumRetainedRevision
+                    || $sinceRevision < $acknowledgedRevision;
+
+                if (! $requiresFullSync && $sinceRevision > $acknowledgedRevision) {
+                    return [
+                        'ack_required' => true,
+                        'acknowledged_revision' => $acknowledgedRevision,
+                        'revision' => $revision,
+                    ];
+                }
+
+                $hasUploads = ($validated['movies'] ?? []) !== []
+                    || ($validated['episodes'] ?? []) !== [];
+
+                if ($requiresFullSync && $hasUploads) {
+                    return [
+                        'full_sync_required' => true,
+                        'minimum_retained_revision' => $minimumRetainedRevision,
+                        'revision' => $revision,
+                    ];
+                }
+
+                if ($requiresFullSync) {
+                    $effectiveSinceRevision = 0;
+                    $effectiveFull = true;
+                }
             }
 
             $uploads = ['movies' => [], 'episodes' => []];
@@ -133,16 +226,26 @@ class RecentlyWatchedSyncController extends Controller
                 ->where('id', $state->id)
                 ->update(['revision' => $revision, 'updated_at' => now()]);
 
-            // The Flutter client prunes its own synced tombstones after 90 days
-            // and forces a full pull at least every seven days.
-            $connection->table('user_recent_media')
-                ->where('user_id', $userId)
-                ->whereNotNull('deleted_at_utc')
-                ->where('deleted_at_utc', '<', $serverTime - self::TOMBSTONE_RETENTION_MS)
-                ->delete();
+            $minimumRetainedRevision = $this->pruneExpiredTombstones(
+                $connection,
+                $userId,
+                (int) $state->id,
+                $minimumRetainedRevision,
+                $serverTime,
+            );
 
-            $movies = $this->pullRows($connection, $userId, 'movie', $sinceRevision, $full, $conflicts['movie'], $serverTime);
-            $episodes = $this->pullRows($connection, $userId, 'episode', $sinceRevision, $full, $conflicts['episode'], $serverTime);
+            $movies = $this->pullRows($connection, $userId, 'movie', $effectiveSinceRevision, $effectiveFull, $conflicts['movie'], $serverTime);
+            $episodes = $this->pullRows($connection, $userId, 'episode', $effectiveSinceRevision, $effectiveFull, $conflicts['episode'], $serverTime);
+
+            if ($contractVersion === 2) {
+                $connection->table('user_device_sync_checkpoints')
+                    ->where('id', $checkpointId)
+                    ->update([
+                        'issued_revision' => $revision,
+                        'issued_is_full_snapshot' => $effectiveFull,
+                        'updated_at' => now(),
+                    ]);
+            }
 
             return [
                 'revision_ahead' => false,
@@ -150,10 +253,39 @@ class RecentlyWatchedSyncController extends Controller
                 'movies' => $movies,
                 'episodes' => $episodes,
                 'uploads' => $uploads,
+                'requires_full_sync' => $requiresFullSync,
+                'minimum_retained_revision' => $minimumRetainedRevision,
             ];
         });
 
-        if ($result['revision_ahead']) {
+        if (! empty($result['sync_contract_upgrade_required'])) {
+            return response()->json([
+                'success' => false,
+                'code' => 'sync_contract_upgrade_required',
+                'requires_full_sync' => true,
+                'minimum_retained_revision' => (int) $result['minimum_retained_revision'],
+            ], 409);
+        }
+
+        if (! empty($result['full_sync_required'])) {
+            return response()->json([
+                'success' => false,
+                'code' => 'full_sync_required',
+                'requires_full_sync' => true,
+                'server_revision' => (int) $result['revision'],
+                'minimum_retained_revision' => (int) $result['minimum_retained_revision'],
+            ], 409);
+        }
+
+        if (! empty($result['ack_required'])) {
+            return response()->json([
+                'success' => false,
+                'code' => 'ack_required',
+                'acknowledged_revision' => (int) $result['acknowledged_revision'],
+            ], 409);
+        }
+
+        if (! empty($result['revision_ahead'])) {
             return response()->json([
                 'success' => false,
                 'errors' => [
@@ -162,16 +294,247 @@ class RecentlyWatchedSyncController extends Controller
             ], 422);
         }
 
-        return response()->json([
+        $response = [
             'success' => true,
             'server_revision' => (int) $result['server_revision'],
             'server_time_utc' => $serverTime,
             'movies' => $result['movies'],
             'episodes' => $result['episodes'],
             'uploads' => $result['uploads'],
-            'full' => $full,
-            'requires_full_sync' => false,
+            'full' => $contractVersion === 2 && ! empty($result['requires_full_sync'])
+                ? true
+                : $full,
+            'requires_full_sync' => $contractVersion === 2
+                ? (bool) $result['requires_full_sync']
+                : false,
+        ];
+
+        if ($contractVersion === 2) {
+            $response['sync_contract_version'] = 2;
+            $response['snapshot_revision'] = (int) $result['server_revision'];
+            $response['minimum_retained_revision'] = (int) $result['minimum_retained_revision'];
+            $response['ack_required'] = true;
+        }
+
+        return response()->json($response);
+    }
+
+    public function acknowledge(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'sync_contract_version' => ['required', 'integer', 'in:2'],
+            'snapshot_revision' => ['required', 'integer', 'min:0'],
         ]);
+
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $deviceContext = $this->authenticatedDeviceContext($request, $userId);
+
+        if ($deviceContext === null) {
+            return response()->json([
+                'success' => false,
+                'code' => 'device_identity_required',
+            ], 422);
+        }
+
+        $snapshotRevision = (int) $validated['snapshot_revision'];
+
+        $result = DB::transaction(function () use (
+            $userId,
+            $deviceContext,
+            $snapshotRevision,
+        ): array {
+            $connection = DB::connection();
+            $state = $connection->table('user_sync_revisions')
+                ->where('user_id', $userId)
+                ->where('domain', 'recent')
+                ->lockForUpdate()
+                ->first();
+
+            $checkpoint = $connection->table('user_device_sync_checkpoints')
+                ->where('user_id', $userId)
+                ->where('user_device_id', $deviceContext['user_device_id'])
+                ->where('domain', 'recent')
+                ->lockForUpdate()
+                ->first();
+
+            if ($state === null || $checkpoint === null) {
+                return ['valid' => false, 'code' => 'full_sync_required'];
+            }
+
+            $acknowledgedRevision = (int) $checkpoint->acknowledged_revision;
+            if (
+                $snapshotRevision === $acknowledgedRevision
+                && $checkpoint->last_full_snapshot_revision !== null
+            ) {
+                return ['valid' => true, 'revision' => $acknowledgedRevision];
+            }
+
+            if (
+                $snapshotRevision < $acknowledgedRevision
+                || $checkpoint->issued_revision === null
+                || $snapshotRevision !== (int) $checkpoint->issued_revision
+                || $snapshotRevision > (int) $state->revision
+            ) {
+                return ['valid' => false, 'code' => 'invalid_sync_ack'];
+            }
+
+            $updates = [
+                'acknowledged_revision' => $snapshotRevision,
+                'last_acknowledged_at' => now(),
+                'issued_revision' => null,
+                'issued_is_full_snapshot' => false,
+                'updated_at' => now(),
+            ];
+
+            if ((bool) $checkpoint->issued_is_full_snapshot) {
+                $updates['last_full_snapshot_revision'] = $snapshotRevision;
+            }
+
+            $connection->table('user_device_sync_checkpoints')
+                ->where('id', $checkpoint->id)
+                ->update($updates);
+
+            return ['valid' => true, 'revision' => $snapshotRevision];
+        });
+
+        if (! $result['valid']) {
+            return response()->json([
+                'success' => false,
+                'code' => $result['code'],
+            ], 409);
+        }
+
+        return response()->json([
+            'success' => true,
+            'sync_contract_version' => 2,
+            'acknowledged_revision' => (int) $result['revision'],
+        ]);
+    }
+
+    private function authenticatedDeviceContext(Request $request, int $userId): ?array
+    {
+        $token = $request->user()->currentAccessToken();
+        if (! $token instanceof PersonalAccessToken) {
+            return null;
+        }
+
+        $deviceId = trim((string) $token->device_id);
+        if ($deviceId === '') {
+            return null;
+        }
+
+        $device = DB::table('user_devices')
+            ->where('user_id', $userId)
+            ->where('device_id', $deviceId)
+            ->first();
+
+        if ($device === null) {
+            return null;
+        }
+
+        return [
+            'device_id' => $deviceId,
+            'user_device_id' => (int) $device->id,
+        ];
+    }
+
+    private function pruneExpiredTombstones(
+        $connection,
+        int $userId,
+        int $revisionStateId,
+        int $minimumRetainedRevision,
+        int $serverTime,
+    ): int {
+        $cutoffMilliseconds = $serverTime - self::TOMBSTONE_RETENTION_MS;
+        $cutoffTimestamp = gmdate('Y-m-d H:i:s', intdiv($cutoffMilliseconds, 1000));
+
+        $tombstones = $connection->table('user_recent_media')
+            ->where('user_id', $userId)
+            ->whereNotNull('deleted_at_utc')
+            ->where('deleted_at_utc', '<', $cutoffMilliseconds)
+            ->get(['id', 'revision']);
+
+        if ($tombstones->isEmpty()) {
+            return $minimumRetainedRevision;
+        }
+
+        $activeTokens = $connection->table('personal_access_tokens')
+            ->where('tokenable_type', User::class)
+            ->where('tokenable_id', $userId)
+            ->whereNotNull('last_used_at')
+            ->where('last_used_at', '>=', $cutoffTimestamp)
+            ->where(static function ($query): void {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->get(['device_id']);
+
+        // An active legacy token without a stable device identity cannot ACK.
+        // Keep every aged tombstone until that token expires or is revoked.
+        $hasActiveUnboundToken = $activeTokens->contains(
+            static fn ($token): bool => trim((string) $token->device_id) === '',
+        );
+        if ($hasActiveUnboundToken) {
+            return $minimumRetainedRevision;
+        }
+
+        $activeDeviceIds = $activeTokens
+            ->pluck('device_id')
+            ->map(static fn ($id): string => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $acknowledgedByDevice = [];
+        if ($activeDeviceIds !== []) {
+            $acknowledgedByDevice = $connection->table('user_device_sync_checkpoints as checkpoints')
+                ->join('user_devices as devices', 'devices.id', '=', 'checkpoints.user_device_id')
+                ->where('checkpoints.user_id', $userId)
+                ->where('devices.user_id', $userId)
+                ->where('checkpoints.domain', 'recent')
+                ->whereIn('devices.device_id', $activeDeviceIds)
+                ->pluck('checkpoints.acknowledged_revision', 'devices.device_id')
+                ->all();
+        }
+
+        $prunableIds = [];
+        $highestPrunedRevision = $minimumRetainedRevision;
+
+        foreach ($tombstones as $tombstone) {
+            $safeToPrune = true;
+            foreach ($activeDeviceIds as $activeDeviceId) {
+                if (
+                    ! array_key_exists($activeDeviceId, $acknowledgedByDevice)
+                    || (int) $acknowledgedByDevice[$activeDeviceId] < (int) $tombstone->revision
+                ) {
+                    $safeToPrune = false;
+                    break;
+                }
+            }
+
+            if ($safeToPrune) {
+                $prunableIds[] = (int) $tombstone->id;
+                $highestPrunedRevision = max($highestPrunedRevision, (int) $tombstone->revision);
+            }
+        }
+
+        if ($prunableIds !== []) {
+            $connection->table('user_recent_media')
+                ->where('user_id', $userId)
+                ->whereIn('id', $prunableIds)
+                ->delete();
+
+            if ($highestPrunedRevision > $minimumRetainedRevision) {
+                $connection->table('user_sync_revisions')
+                    ->where('id', $revisionStateId)
+                    ->update([
+                        'minimum_retained_revision' => $highestPrunedRevision,
+                        'updated_at' => now(),
+                    ]);
+            }
+        }
+
+        return $highestPrunedRevision;
     }
 
     private function mergeUpload(

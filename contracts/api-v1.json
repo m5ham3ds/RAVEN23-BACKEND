@@ -237,6 +237,12 @@
       "purpose": "Recently-watched synchronization"
     },
     {
+      "method": "POST",
+      "path": "api/v1/sync/recently-watched/ack",
+      "auth": true,
+      "purpose": "Acknowledge a device-applied RecentlyWatched v2 snapshot or delta revision"
+    },
+    {
       "method": "PUT",
       "path": "api/v1/playlists/{playlist}/sharing",
       "auth": true,

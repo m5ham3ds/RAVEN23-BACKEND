@@ -131,6 +131,100 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
         ]);
     }
 
+
+    public function test_postgresql_v2_requires_snapshot_ack_before_accepting_pending_uploads(): void
+    {
+        $account = $this->createAccount();
+        $deviceId = '33333333-3333-4333-8333-333333333333';
+        $token = PersonalAccessToken::findToken($account['token']);
+        $this->assertNotNull($token);
+        $token->forceFill([
+            'device_id' => $deviceId,
+            'device_name' => 'PostgreSQL sync test device',
+            'platform' => 'android',
+            'last_used_at' => now(),
+        ])->save();
+
+        DB::table('user_devices')->insert([
+            'user_id' => $account['id'],
+            'device_id' => $deviceId,
+            'device_name' => 'PostgreSQL sync test device',
+            'platform' => 'android',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->nowMs(),
+                'movies' => [[
+                    'id' => 550,
+                    'movie_id' => 550,
+                    'title' => 'Pending PostgreSQL movie',
+                    'elapsed' => 600,
+                    'remaining' => 300,
+                    'updated_at_utc' => $this->nowMs(),
+                    'deleted_at_utc' => null,
+                ]],
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'full_sync_required');
+
+        $this->assertDatabaseMissing('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 550,
+        ]);
+
+        Auth::forgetGuards();
+        $snapshot = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched/ack', [
+                'sync_contract_version' => 2,
+                'snapshot_revision' => $snapshot->json('snapshot_revision'),
+            ])
+            ->assertOk();
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->nowMs(),
+                'movies' => [[
+                    'id' => 550,
+                    'movie_id' => 550,
+                    'title' => 'Pending PostgreSQL movie',
+                    'elapsed' => 600,
+                    'remaining' => 300,
+                    'updated_at_utc' => $this->nowMs(),
+                    'deleted_at_utc' => null,
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonCount(1, 'uploads.movies');
+
+        $this->assertDatabaseHas('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 550,
+        ]);
+    }
+
+
     protected function tearDown(): void
     {
         foreach (array_reverse($this->createdTokens) as $tokenId) {

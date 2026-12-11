@@ -77,6 +77,7 @@ Route::prefix('v1')->group(function (): void {
             ->where('type', 'movie|tv')
             ->whereNumber('id');
         Route::post('/sync/recently-watched', [RecentlyWatchedSyncController::class, 'sync']);
+        Route::post('/sync/recently-watched/ack', [RecentlyWatchedSyncController::class, 'acknowledge']);
         Route::post('/sync/playlists', [PlaylistSyncController::class, 'sync']);
         Route::put('/playlists/{playlist}/sharing', [PlaylistSharingController::class, 'update'])
             ->whereUuid('playlist')
