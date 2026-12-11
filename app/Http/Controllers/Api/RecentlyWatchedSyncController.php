@@ -163,12 +163,12 @@ class RecentlyWatchedSyncController extends Controller
 
                 $acknowledgedRevision = (int) $checkpoint->acknowledged_revision;
                 $hasFullSnapshot = $checkpoint->last_full_snapshot_revision !== null;
-                $requiresFullSync = ! $hasFullSnapshot
+                $requiresFullSync = !$hasFullSnapshot
                     || $acknowledgedRevision < $minimumRetainedRevision
                     || $sinceRevision < $minimumRetainedRevision
                     || $sinceRevision < $acknowledgedRevision;
 
-                if (! $requiresFullSync && $sinceRevision > $acknowledgedRevision) {
+                if (!$requiresFullSync && $sinceRevision > $acknowledgedRevision) {
                     return [
                         'ack_required' => true,
                         'acknowledged_revision' => $acknowledgedRevision,
@@ -260,7 +260,7 @@ class RecentlyWatchedSyncController extends Controller
             ];
         });
 
-        if (! empty($result['sync_contract_upgrade_required'])) {
+        if (!empty($result['sync_contract_upgrade_required'])) {
             return response()->json([
                 'success' => false,
                 'code' => 'sync_contract_upgrade_required',
@@ -269,7 +269,7 @@ class RecentlyWatchedSyncController extends Controller
             ], 409);
         }
 
-        if (! empty($result['full_sync_required'])) {
+        if (!empty($result['full_sync_required'])) {
             return response()->json([
                 'success' => false,
                 'code' => 'full_sync_required',
@@ -279,7 +279,7 @@ class RecentlyWatchedSyncController extends Controller
             ], 409);
         }
 
-        if (! empty($result['ack_required'])) {
+        if (!empty($result['ack_required'])) {
             return response()->json([
                 'success' => false,
                 'code' => 'ack_required',
@@ -287,7 +287,7 @@ class RecentlyWatchedSyncController extends Controller
             ], 409);
         }
 
-        if (! empty($result['revision_ahead'])) {
+        if (!empty($result['revision_ahead'])) {
             return response()->json([
                 'success' => false,
                 'errors' => [
@@ -303,7 +303,7 @@ class RecentlyWatchedSyncController extends Controller
             'movies' => $result['movies'],
             'episodes' => $result['episodes'],
             'uploads' => $result['uploads'],
-            'full' => $contractVersion === 2 && ! empty($result['requires_full_sync'])
+            'full' => $contractVersion === 2 && !empty($result['requires_full_sync'])
                 ? true
                 : $full,
             'requires_full_sync' => $contractVersion === 2
@@ -399,7 +399,7 @@ class RecentlyWatchedSyncController extends Controller
             return ['valid' => true, 'revision' => $snapshotRevision];
         });
 
-        if (! $result['valid']) {
+        if (!$result['valid']) {
             return response()->json([
                 'success' => false,
                 'code' => $result['code'],
@@ -416,7 +416,7 @@ class RecentlyWatchedSyncController extends Controller
     private function authenticatedDeviceContext(Request $request, int $userId): ?array
     {
         $token = $request->user()->currentAccessToken();
-        if (! $token instanceof PersonalAccessToken) {
+        if (!$token instanceof PersonalAccessToken) {
             return null;
         }
 
@@ -506,7 +506,7 @@ class RecentlyWatchedSyncController extends Controller
             $safeToPrune = true;
             foreach ($activeDeviceIds as $activeDeviceId) {
                 if (
-                    ! array_key_exists($activeDeviceId, $acknowledgedByDevice)
+                    !array_key_exists($activeDeviceId, $acknowledgedByDevice)
                     || (int) $acknowledgedByDevice[$activeDeviceId] < (int) $tombstone->revision
                 ) {
                     $safeToPrune = false;
@@ -595,7 +595,7 @@ class RecentlyWatchedSyncController extends Controller
             'remaining' => (int) $input['remaining'],
             'updated_at_utc' => $effectiveStamp,
             'deleted_at_utc' => $deletedAt,
-            'revision' => $revision++,
+            'revision' => ++$revision,
             'updated_at' => now(),
         ];
 
@@ -623,7 +623,7 @@ class RecentlyWatchedSyncController extends Controller
             ->where('user_id', $userId)
             ->where('media_type', $type);
 
-        if (! $full) {
+        if (!$full) {
             $query->where(function ($builder) use ($sinceRevision, $conflicts): void {
                 $builder->where('revision', '>', $sinceRevision);
                 if ($conflicts !== []) {
