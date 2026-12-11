@@ -602,6 +602,4 @@ class RecentlyWatchedSyncTest extends TestCase
             'minimum_retained_revision' => 0,
         ]);
     }
-
-
 }

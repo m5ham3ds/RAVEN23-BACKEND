@@ -595,7 +595,7 @@ class RecentlyWatchedSyncController extends Controller
             'remaining' => (int) $input['remaining'],
             'updated_at_utc' => $effectiveStamp,
             'deleted_at_utc' => $deletedAt,
-            'revision' => ++$revision,
+            'revision' => $revision++,
             'updated_at' => now(),
         ];
 
