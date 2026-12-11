@@ -131,7 +131,6 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
         ]);
     }
 
-
     public function test_postgresql_v2_requires_snapshot_ack_before_accepting_pending_uploads(): void
     {
         $account = $this->createAccount();
@@ -223,7 +222,6 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
             'media_id' => 550,
         ]);
     }
-
 
     protected function tearDown(): void
     {

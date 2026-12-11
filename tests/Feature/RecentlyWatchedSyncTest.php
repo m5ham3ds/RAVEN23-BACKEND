@@ -557,8 +557,6 @@ class RecentlyWatchedSyncTest extends TestCase
             ->assertJsonPath('code', 'sync_contract_upgrade_required');
     }
 
-
-
     public function test_active_legacy_token_without_device_identity_prevents_tombstone_compaction(): void
     {
         $account = $this->registerAccount();

@@ -13,7 +13,9 @@ use JsonException;
 class RecentlyWatchedSyncController extends Controller
 {
     private const MAX_BATCH = 450;
+
     private const CLOCK_SKEW_LIMIT_MS = 86_400_000;
+
     private const TOMBSTONE_RETENTION_MS = 7_776_000_000;
 
     /**
