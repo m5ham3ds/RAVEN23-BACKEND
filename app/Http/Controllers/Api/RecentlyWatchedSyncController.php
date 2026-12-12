@@ -7,8 +7,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\PersonalAccessToken;
 use JsonException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class RecentlyWatchedSyncController extends Controller
 {
