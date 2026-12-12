@@ -589,13 +589,15 @@ class RecentlyWatchedSyncController extends Controller
         }
 
         $metadata = $this->metadata($input, $type);
+        $revision = $revision + 1;
+
         $values = [
             'metadata' => $this->encodeMetadata($metadata),
             'elapsed' => (int) $input['elapsed'],
             'remaining' => (int) $input['remaining'],
             'updated_at_utc' => $effectiveStamp,
             'deleted_at_utc' => $deletedAt,
-            'revision' => ++$revision,
+            'revision' => $revision,
             'updated_at' => now(),
         ];
 
