@@ -6,9 +6,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
-use Throwable;
 
 class PostgresPlaylistSyncTest extends TestCase
 {
@@ -173,12 +173,12 @@ class PostgresPlaylistSyncTest extends TestCase
     {
         $owner = $this->createAccount();
         $other = $this->createAccount();
-        $playlistId = (string) \Illuminate\Support\Str::uuid();
+        $playlistId = (string) Str::uuid();
 
         $this->withToken($owner['token'])
             ->postJson('/api/v1/sync/playlists', [
                 'operations' => [[
-                    'operation_id' => (string) \Illuminate\Support\Str::uuid(),
+                    'operation_id' => (string) Str::uuid(),
                     'action' => 'playlist.create',
                     'playlist_id' => $playlistId,
                     'name' => 'PostgreSQL shared list',
@@ -361,7 +361,7 @@ class PostgresPlaylistSyncTest extends TestCase
         foreach (array_reverse($this->createdTokens) as $tokenId) {
             try {
                 DB::table('personal_access_tokens')->where('id', $tokenId)->delete();
-            } catch (Throwable) {
+            } catch (\Throwable) {
                 // Preserve the original assertion failure.
             }
         }
@@ -369,7 +369,7 @@ class PostgresPlaylistSyncTest extends TestCase
         foreach (array_reverse($this->createdUsers) as $userId) {
             try {
                 DB::table('users')->where('id', $userId)->delete();
-            } catch (Throwable) {
+            } catch (\Throwable) {
                 // Foreign keys clean up the synthetic account's data.
             }
         }

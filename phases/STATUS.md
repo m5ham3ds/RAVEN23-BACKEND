@@ -964,6 +964,13 @@
 
 ## 69. إصلاح استيراد Throwable لتمرير Pint — 13 ديسمبر 2026
 
-- كشف التشغيل السابق مخالفة `fully_qualified_strict_types` في `PostgresPlaylistSyncTest.php`: استخدام `catch (\\Throwable)` دون import.
-- أضيف `use Throwable;` واستُبدلت الإشارتان بـ`catch (Throwable)`. هذا تعديل تنسيق/استيراد فقط ولا يغير سلوك الاختبارات.
+- أثبت سجل Pint أن مخالفة `fully_qualified_strict_types` كانت بسبب استدعاء `\\Illuminate\\Support\\Str::uuid()` مباشرة في موضعين من الاختبار، لا بسبب `\\Throwable`.
+- أضيف `use Illuminate\\Support\\Str;` واستُبدل المرجعان بـ`Str::uuid()`، وأُعيد استخدام `catch (\\Throwable)` بما يتوافق مع بقية اختبارات PostgreSQL. هذا تعديل تنسيق/استيراد فقط ولا يغير سلوك الاختبارات.
 - أُزيل قبل ذلك السطر الفارغ المضاعف في الملف. CI للـcommit الحالي هو فحص القبول النهائي بعد معالجة المخالفتين.
+
+
+## 70. تصحيح سبب Pint بدقة — 13 ديسمبر 2026
+
+- بعد مراجعة السجل الكامل، كان سبب `fully_qualified_strict_types` استدعاء `\\Illuminate\\Support\\Str::uuid()` مباشرة في موضعين من `PostgresPlaylistSyncTest.php`.
+- استورد الملف `Illuminate\\Support\\Str` واستعمل `Str::uuid()`. لم تكن `catch (\\Throwable)` هي سبب المخالفة؛ أعيدت كما في اختبارات PostgreSQL الأخرى.
+- CI على هذا الإصلاح لا يزال قيد التنفيذ/البدء، ولا تُعد مخالفة Pint مغلقة حتى ظهور نتيجة ناجحة.
