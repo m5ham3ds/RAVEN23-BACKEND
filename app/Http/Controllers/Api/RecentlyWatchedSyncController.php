@@ -495,7 +495,7 @@ class RecentlyWatchedSyncController extends Controller
 
         foreach (['movie', 'episode'] as $type) {
             $source = $connection->table('user_recent_media')->where('user_id', $userId)->where('media_type', $type);
-            if (! $full) {
+            if (!$full) {
                 $typeConflicts = array_values(array_unique(array_map(static fn ($id): int => (int) $id, $conflicts[$type] ?? [])));
                 $source->where(static function ($query) use ($sinceRevision, $typeConflicts): void {
                     $query->where('revision', '>', $sinceRevision);
@@ -517,7 +517,7 @@ class RecentlyWatchedSyncController extends Controller
         $rows = $this->snapshotRowsPage($connection, $snapshotId, null, $limit);
         $hasMore = $rows->count() > $limit;
         $visibleRows = $rows->take($limit);
-        if (! $hasMore) {
+        if (!$hasMore) {
             $connection->table('user_recent_media_sync_snapshots')->where('id', $snapshotId)
                 ->update(['completed_at' => now(), 'updated_at' => now()]);
         }
@@ -557,9 +557,9 @@ class RecentlyWatchedSyncController extends Controller
             || ($claims['domain'] ?? null) !== 'recent' || (int) ($claims['user_id'] ?? -1) !== $userId
             || (string) ($claims['device_id'] ?? '') !== $device['device_id']
             || (int) ($claims['limit'] ?? 0) < 1 || (int) ($claims['limit'] ?? 0) > 200
-            || ! isset($claims['snapshot_id'], $claims['snapshot_revision'], $claims['since_revision'],
+            || !isset($claims['snapshot_id'], $claims['snapshot_revision'], $claims['since_revision'],
                 $claims['last_revision'], $claims['last_type'], $claims['last_media_id'], $claims['issued_at'])
-            || ! in_array($claims['last_type'], ['movie', 'episode'], true)) {
+            || !in_array($claims['last_type'], ['movie', 'episode'], true)) {
             return $this->invalidCursorResponse();
         }
 
@@ -597,7 +597,7 @@ class RecentlyWatchedSyncController extends Controller
         ], (int) $claims['limit']);
         $hasMore = $rows->count() > (int) $claims['limit'];
         $visibleRows = $rows->take((int) $claims['limit']);
-        if (! $hasMore) {
+        if (!$hasMore) {
             DB::table('user_recent_media_sync_snapshots')->where('id', $snapshot->id)->whereNull('completed_at')
                 ->update(['completed_at' => now(), 'updated_at' => now()]);
         }
@@ -690,7 +690,7 @@ class RecentlyWatchedSyncController extends Controller
             return null;
         }
         $expected = hash_hmac('sha256', $parts[0], (string) config('app.key'));
-        if (! hash_equals($expected, $parts[1])) {
+        if (!hash_equals($expected, $parts[1])) {
             return null;
         }
         $normalized = strtr($parts[0], '-_', '+/');

@@ -782,5 +782,4 @@ class RecentlyWatchedSyncTest extends TestCase
         $this->assertDatabaseMissing('user_recent_media_sync_snapshots', ['id' => $snapshotId]);
         $this->assertDatabaseMissing('user_recent_media_sync_snapshot_rows', ['snapshot_id' => $snapshotId]);
     }
-
 }

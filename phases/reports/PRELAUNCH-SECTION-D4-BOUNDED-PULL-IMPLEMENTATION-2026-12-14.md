@@ -41,3 +41,8 @@ No app repo was read or changed; no production database, secrets, provider setti
 ## Pint formatting correction
 
 The first exact-SHA Pint attempt (`49179864765`) found formatting-only findings in class-attribute separation, compact control structures and extra blank lines. PHP syntax checks passed for all six changed PHP files. These findings are being corrected in a follow-up main commit; the implementation is not marked CI-accepted until all four gates pass on one exact final SHA.
+
+
+## Second Pint attempt and final formatting scope
+
+Pint run `49180456855` on `31b30ef7a44cb206c6838928df960b42493f4238` still reported `unary_operator_spaces` in the command and controller files. The SQLite Feature file was not included in that formatting-only commit, so this follow-up explicitly touches and normalizes its class ending to include it in the next exact-SHA Pint validation. D4 remains pending exact-SHA four-gate acceptance.
