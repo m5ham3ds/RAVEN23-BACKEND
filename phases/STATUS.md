@@ -945,3 +945,10 @@
 - قيد موثق: integer v1 cursor لا يحمل توقيعاً ولا يمكنه إثبات مصدر الرقم إذا صادف أنه يطابق صفاً صالحاً آخر في نفس stream للمالك؛ لا ندعي أنه يعادل signed opaque v2. D4 bounded-pull وHMAC cursor v2 لم ينفذا في هذه الشريحة.
 - CI على commit السابق 7c1f1b868a5122215e2ee9d9347d4b56a763a56b اجتاز البوابات الأربع: Pint run 49057497221, Security 49057497222, Authentication 49057497249, Docker 49057497207. Docker أكد 192 Feature tests/2,120 assertions، و36 PostgreSQL integration tests/628 assertions (اختباران اختياريان skipped)، بما فيها اختبارات D3 الجديدة.
 - CI على commit حارس D2 الجديد يبقى PENDING حتى اكتمال التشغيلات الأربع؛ لا يُعلن D2 accepted قبل ذلك. لا production data, production DB, secrets, provider setup, deploy أو RAVEN23 app repository access.
+
+
+## 67. D2 test-fixture correction — 13 ديسمبر 2026
+
+- أول تشغيل Docker على commit حارس D2 كشف خللًا في fixture اختبار Playlist: تم استخدام UUID قائمة واحد للحسابين، مع تعارض operation_id لعملية create مع أول item. بسبب ذلك لم تُنشأ قائمة/عناصر الحساب الثاني، وكان عدد عناصر الصفحة الأولى صفرًا بدل 200.
+- تم تصحيح الاختبارين SQLite وPostgreSQL باستخدام playlist UUID منفصل للحساب الثاني وoperation ID مستقل لعملية create، مع 201 operation IDs فريدة للعناصر.
+- لا تغيير في كود الحماية أو عقد API؛ الإصلاح محصور في بيانات الاختبار والتوثيق. CI للـcommit المصحح هو معيار القبول الجديد.

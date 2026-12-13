@@ -275,17 +275,18 @@ class PostgresPlaylistSyncTest extends TestCase
             ->where('revision', 2)
             ->value('id');
 
+        $foreignPlaylistId = '22222222-2222-4222-8222-222222222222';
         $foreignOperations = [[
-            'operation_id' => '48000000-0000-4000-8000-000000000001',
+            'operation_id' => '48100000-0000-4000-8000-000000000001',
             'action' => 'playlist.create',
-            'playlist_id' => $playlistId,
+            'playlist_id' => $foreignPlaylistId,
             'name' => 'PostgreSQL foreign list',
         ]];
         for ($index = 1; $index <= 201; $index++) {
             $foreignOperations[] = [
                 'operation_id' => sprintf('48000000-0000-4000-8000-%012d', $index),
                 'action' => 'item.add',
-                'playlist_id' => $playlistId,
+                'playlist_id' => $foreignPlaylistId,
                 'media_type' => 'movie',
                 'media_id' => 1000 + $index,
                 'title' => 'Foreign item '.$index,

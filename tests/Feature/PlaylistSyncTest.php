@@ -433,11 +433,15 @@ class PlaylistSyncTest extends TestCase
             ->value('id');
 
         Auth::forgetGuards();
-        $foreignOperations = [$this->createOperation('44000000-0000-4000-8000-000000000001')];
+        $foreignPlaylistId = '22222222-2222-4222-8222-222222222222';
+        $foreignOperations = [
+            $this->createOperation('44100000-0000-4000-8000-000000000001', $foreignPlaylistId),
+        ];
         for ($index = 1; $index <= 201; $index++) {
             $foreignOperations[] = $this->addOperation(
                 sprintf('44000000-0000-4000-8000-%012d', $index),
                 1000 + $index,
+                $foreignPlaylistId,
             );
         }
         $foreignFirstPage = $this->withToken($foreign['token'])

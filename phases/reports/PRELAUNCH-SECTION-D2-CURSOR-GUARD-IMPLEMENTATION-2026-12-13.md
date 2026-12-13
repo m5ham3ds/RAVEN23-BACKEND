@@ -63,3 +63,8 @@ The parent baseline passed all four CI gates:
 Docker logs confirmed 192 SQLite Feature tests / 2,120 assertions and 36 PostgreSQL integration tests / 628 assertions (two optional tests skipped), including the D3 retention-boundary and PostgreSQL ACK/compaction tests.
 
 All four gates for the new D2 implementation commit are pending at report creation time. D2 is not CI-accepted until those exact-SHA results are green.
+
+
+## Test-fixture correction — 13 December 2026
+
+The first D2 CI attempt exposed a fixture issue in the new Playlist foreign-owner tests: the foreign account reused the current account's globally unique playlist UUID, so the foreign playlist/items were not created and the expected first-page size was zero. The runtime guards were not implicated. The fixture now uses a distinct playlist UUID and a distinct operation-ID prefix for the playlist-create operation, preserving 201 unique item operations so the real continuation cursor is exercised. The corrected commit is the new CI acceptance candidate.
