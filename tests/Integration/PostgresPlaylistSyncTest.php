@@ -168,7 +168,6 @@ class PostgresPlaylistSyncTest extends TestCase
         $this->assertDatabaseCount('user_playlist_changes', 3);
     }
 
-
     public function test_postgresql_playlist_sharing_is_owner_scoped_and_revocable(): void
     {
         $owner = $this->createAccount();

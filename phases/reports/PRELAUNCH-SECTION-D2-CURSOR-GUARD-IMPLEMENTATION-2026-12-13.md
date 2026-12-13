@@ -68,3 +68,8 @@ All four gates for the new D2 implementation commit are pending at report creati
 ## Test-fixture correction — 13 December 2026
 
 The first D2 CI attempt exposed a fixture issue in the new Playlist foreign-owner tests: the foreign account reused the current account's globally unique playlist UUID, so the foreign playlist/items were not created and the expected first-page size was zero. The runtime guards were not implicated. The fixture now uses a distinct playlist UUID and a distinct operation-ID prefix for the playlist-create operation, preserving 201 unique item operations so the real continuation cursor is exercised. The corrected commit is the new CI acceptance candidate.
+
+
+## Pint formatting correction — 13 December 2026
+
+The corrected foreign Playlist fixture passed the full SQLite Feature suite (194 tests, 2,162 assertions). Pint then exposed one pre-existing extra blank line between methods in `PostgresPlaylistSyncTest.php`, because the file became part of the changed-PHP set. The extra blank line was removed; no test behavior or application logic changed. CI for this final formatting correction is pending.
