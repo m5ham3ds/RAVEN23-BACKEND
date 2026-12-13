@@ -546,3 +546,13 @@ The D2 static audit is documented in `phases/reports/PRELAUNCH-SECTION-D2-CURSOR
 - The current status command reports driver-reported queue size only. Job attempt duration is measurable; enqueue-to-attempt age is not pure ready-queue wait when delays/retries apply.
 - G2 runtime implementation remains WAITING_OWNER pending heartbeat cadence, worker-record retention/cleanup and stale classification. No runtime/schema change in the audit.
 - Phase13A remains design/measurement only; Phase13B remains gated by Phase12 and owner/provider decisions.
+
+
+## 18. Section D3 — deterministic retention-boundary and PostgreSQL compaction regression coverage — 13 December 2026
+
+- The D3 retention-floor/device-checkpoint implementation is present on the current Backend line. This change adds tests, not a new sync contract or migration.
+- Feature coverage freezes Laravel's millisecond clock and proves strict retention semantics: the tombstone survives at exactly 90 days and is eligible one millisecond later only when an active device has acknowledged its revision.
+- PostgreSQL integration coverage verifies a real full snapshot includes the aged tombstone, an explicit device ACK reaches revision 7, and a subsequent pull safely compacts the tombstone and advances `minimum_retained_revision` to 7 under the restricted application role.
+- The controller and both test clock helpers now use Carbon's epoch-millisecond value so the exact boundary can be tested deterministically. API payloads, route shapes, schema and retention constants are unchanged.
+- The four gates were green on the parent baseline `7eacf567fd736046e2d8c60c3443e504dd928c0c`; CI for the new test commit is pending and must be recorded after completion.
+- D3 is not declared fully closed: pending client-operation preservation, stale-device recovery and device lifecycle acceptance still require the approved D1 semantics. D1 remains draft/not approved; D2 and D4 contract-changing runtime work remain gated. D4's static audit is already complete.

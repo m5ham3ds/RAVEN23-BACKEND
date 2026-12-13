@@ -63,7 +63,7 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
 
     private function nowMs(): int
     {
-        return (int) floor(microtime(true) * 1000);
+        return (int) now()->valueOf();
     }
 
     public function test_postgresql_owner_scoped_recent_progress_and_tombstones_use_the_restricted_app_role(): void
@@ -220,6 +220,95 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
             'user_id' => $account['id'],
             'media_type' => 'movie',
             'media_id' => 550,
+        ]);
+    }
+
+    public function test_postgresql_tombstone_compaction_requires_full_snapshot_ack_and_advances_retained_floor(): void
+    {
+        $account = $this->createAccount();
+        $deviceId = '55555555-5555-4555-8555-555555555555';
+        $token = PersonalAccessToken::findToken($account['token']);
+        $this->assertNotNull($token);
+        $token->forceFill([
+            'device_id' => $deviceId,
+            'device_name' => 'PostgreSQL retention test device',
+            'platform' => 'android',
+            'last_used_at' => now(),
+        ])->save();
+
+        DB::table('user_devices')->insert([
+            'user_id' => $account['id'],
+            'device_id' => $deviceId,
+            'device_name' => 'PostgreSQL retention test device',
+            'platform' => 'android',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $tombstoneTime = $this->nowMs() - 7_776_000_000 - 60_000;
+        DB::table('user_sync_revisions')->insert([
+            'user_id' => $account['id'],
+            'domain' => 'recent',
+            'revision' => 7,
+            'minimum_retained_revision' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_recent_media')->insert([
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 553,
+            'metadata' => '{}',
+            'elapsed' => 0,
+            'remaining' => 0,
+            'updated_at_utc' => $tombstoneTime,
+            'deleted_at_utc' => $tombstoneTime,
+            'revision' => 7,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $snapshot = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 0,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('requires_full_sync', true)
+            ->assertJsonPath('movies.0.deleted_at_utc', $tombstoneTime)
+            ->assertJsonPath('snapshot_revision', 7);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched/ack', [
+                'sync_contract_version' => 2,
+                'snapshot_revision' => $snapshot->json('snapshot_revision'),
+            ])
+            ->assertOk()
+            ->assertJsonPath('acknowledged_revision', 7);
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'since_revision' => 7,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('minimum_retained_revision', 7);
+
+        $this->assertDatabaseMissing('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 553,
+        ]);
+        $this->assertDatabaseHas('user_sync_revisions', [
+            'user_id' => $account['id'],
+            'domain' => 'recent',
+            'minimum_retained_revision' => 7,
         ]);
     }
 

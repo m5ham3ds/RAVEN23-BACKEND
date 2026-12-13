@@ -228,3 +228,10 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [G2 static readiness audit — 10 December 2026](reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-LATENCY-READINESS-2026-12-10.md)
 - Laravel 13.46 provides provider-neutral worker lifecycle/job-attempt hooks, but the Backend does not yet persist a per-process heartbeat or queue latency aggregates.
 - Runtime implementation awaits approval of heartbeat cadence, record retention/cleanup and stale classification. No runtime code/schema/monitoring destination was changed by the audit.
+
+
+## Section D3 — retention-boundary regression verification — 13 December 2026
+
+- [D3 regression verification report](reports/PRELAUNCH-SECTION-D3-RETENTION-REGRESSION-VERIFICATION-2026-12-13.md).
+- Added an exact 90-day/90-days-plus-1ms Feature test and a PostgreSQL full-snapshot → ACK → tombstone-compaction parity test. CI for the new test commit is pending.
+- This does not approve D1 or close all D3 acceptance cases. D2 and D4 contract-changing runtime work remain gated; D4 static audit is already complete.

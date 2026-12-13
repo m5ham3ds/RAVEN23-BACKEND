@@ -1,8 +1,8 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 10 ديسمبر 2026
+**آخر تحديث:** 13 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository SHA at D2 audit baseline:** `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` — Docker #762, Security #508, Authentication #384 and Pint #506 all SUCCESS on the exact same SHA (10 December 2026); Docker #762 completed trusted-main signing with SLSA provenance, SBOMs and immutable release manifest.
+**Latest fully CI-verified repository SHA:** `7eacf567fd736046e2d8c60c3443e504dd928c0c` — Pint #543, Security #545, Authentication #421 and Docker #799 all SUCCESS on the exact same SHA (13 December 2026); Docker #799 completed trusted-main signing with SLSA provenance, SBOMs and immutable release manifest. The D3 regression-coverage commit now extends the exact 90-day boundary and PostgreSQL ACK/compaction tests; its own CI is pending.
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` add rehearsal/validation tooling and phase documentation, not routes or migrations.
 **Verified release evidence:** Docker #762 on `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
@@ -920,3 +920,15 @@
 - `JobAttempted` يعطي مدة التنفيذ؛ أما `createdAt` في payload فهو enqueue-to-attempt age ويشمل scheduled delay/retry، وليس pure queue wait.
 - قاعدة heartbeat SQL مخصصة هي المرشح المحايد، لأن default cache قد يكون database أو file/array وغيرها؛ لكن جدولاً لكل process يحتاج retention/cleanup policy معتمدة.
 - **G2 static audit COMPLETE؛ runtime implementation WAITING_OWNER** لقرار cadence وretention وstale classification. لا migration أو runtime listener أو alert/provider change في هذه الشريحة.
+
+
+## 65. D3 — توسيع اختبارات حد الاحتفاظ وتكافؤ PostgreSQL — 13 ديسمبر 2026
+
+- قبل هذا التغيير، تأكدنا من أن رأس `main` هو `7eacf567fd736046e2d8c60c3443e504dd928c0c`، وأن Pint #543 وSecurity #545 وAuthentication #421 وDocker #799 جميعها SUCCESS على SHA نفسه. Docker أكمل أيضاً PostgreSQL 18 rehearsal وbackup/restore وrollback وtrusted-main signing.
+- أضيف اختبار Feature يثبت أن tombstone لا تُحذف عند مرور 90 يوماً بالضبط، ثم تُضغط بعد تجاوز الحد بمقدار 1ms فقط عندما يكون ACK الجهاز النشط قد وصل إلى revision العلامة؛ ويتحقق من تقدم `minimum_retained_revision`.
+- أضيف اختبار PostgreSQL integration يغطي الدورة الفعلية: tombstone القديمة تظهر في full snapshot، ثم ACK إلى revision 7، ثم compaction في الطلب اللاحق وحذف الصف وتقدم retained floor إلى 7.
+- تحوّل مصدر الوقت في controller ومساعدات الاختبار من `microtime()` إلى Laravel/Carbon millisecond clock لتمكين `travelTo()` واختبار الحد الحرفي. لا تتغير وحدة الوقت أو مدة الاحتفاظ أو شرط المقارنة، ولا يتغير API/route/schema/migration.
+- تقرير التغطية: `phases/reports/PRELAUNCH-SECTION-D3-RETENTION-REGRESSION-VERIFICATION-2026-12-13.md`.
+- حالة CI على commit إضافة الاختبارات: **PENDING** حتى اكتمال التشغيلات؛ لا يُعلن PASS قبل نتائجها.
+- هذا لا يعني اعتماد مسودة D1 ولا إغلاق جميع حالات D3. ما زالت تغطية الاحتفاظ/الـACK الحالية محكومة بقرار الجهاز والسياسة، وتبقى عمليات D2/D4 التي تغيّر العقد محجوبة حتى اعتماد D1. D4 static audit مكتمل أصلاً؛ لا يبدأ تنفيذه من هذه الشريحة.
+- لا تغيير في مستودع `m5ham3ds/RAVEN23` أو في قواعد الإنتاج أو الأسرار أو مزودي الخدمات أو النشر. `main` هو الفرع الوحيد.

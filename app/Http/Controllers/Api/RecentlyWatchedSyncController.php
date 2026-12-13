@@ -695,7 +695,7 @@ class RecentlyWatchedSyncController extends Controller
 
     private function nowUtcMilliseconds(): int
     {
-        return (int) floor(microtime(true) * 1000);
+        return (int) now()->valueOf();
     }
 
     /**
