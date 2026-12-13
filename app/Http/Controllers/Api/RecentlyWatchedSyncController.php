@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use JsonException;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -18,6 +19,8 @@ class RecentlyWatchedSyncController extends Controller
 
     private const TOMBSTONE_RETENTION_MS = 7_776_000_000;
 
+    private const SYNC_CURSOR_TTL_SECONDS = 1_800;
+
     /**
      * Merge progress uploads and return the caller's changes since its cursor.
      * All identifiers and revisions are scoped to the authenticated account.
@@ -27,6 +30,8 @@ class RecentlyWatchedSyncController extends Controller
         $validated = $request->validate([
             'since_revision' => ['sometimes', 'integer', 'min:0'],
             'sync_contract_version' => ['sometimes', 'integer', 'in:1,2'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:200'],
+            'cursor' => ['sometimes', 'nullable', 'string', 'max:4096'],
             'client_time_utc' => ['required', 'integer', 'min:1'],
 
             'movies' => ['sometimes', 'array', 'max:'.self::MAX_BATCH],
@@ -88,6 +93,16 @@ class RecentlyWatchedSyncController extends Controller
             ], 422);
         }
 
+        if ($contractVersion !== 2 && (array_key_exists('limit', $validated) || array_key_exists('cursor', $validated))) {
+            return response()->json(['success' => false, 'code' => 'pagination_requires_v2'], 422);
+        }
+
+        if (isset($validated['cursor'])) {
+            return $this->continuePagedSync($request, $validated, $userId);
+        }
+
+        $pagedLimit = isset($validated['limit']) ? (int) $validated['limit'] : null;
+
         $result = DB::transaction(function () use (
             $validated,
             $userId,
@@ -96,6 +111,7 @@ class RecentlyWatchedSyncController extends Controller
             $full,
             $contractVersion,
             $deviceContext,
+            $pagedLimit,
         ): array {
             $connection = DB::connection();
             $connection->table('user_sync_revisions')->insertOrIgnore([
@@ -236,8 +252,19 @@ class RecentlyWatchedSyncController extends Controller
                 $serverTime,
             );
 
-            $movies = $this->pullRows($connection, $userId, 'movie', $effectiveSinceRevision, $effectiveFull, $conflicts['movie'], $serverTime);
-            $episodes = $this->pullRows($connection, $userId, 'episode', $effectiveSinceRevision, $effectiveFull, $conflicts['episode'], $serverTime);
+            $pagination = null;
+            if ($contractVersion === 2 && $pagedLimit !== null) {
+                $pagination = $this->createSnapshotPage(
+                    $connection, $userId, $deviceContext, $effectiveSinceRevision, $revision,
+                    $effectiveFull, $requiresFullSync, $minimumRetainedRevision,
+                    $pagedLimit, $conflicts, $serverTime,
+                );
+                $movies = $pagination['movies'];
+                $episodes = $pagination['episodes'];
+            } else {
+                $movies = $this->pullRows($connection, $userId, 'movie', $effectiveSinceRevision, $effectiveFull, $conflicts['movie'], $serverTime);
+                $episodes = $this->pullRows($connection, $userId, 'episode', $effectiveSinceRevision, $effectiveFull, $conflicts['episode'], $serverTime);
+            }
 
             if ($contractVersion === 2) {
                 $connection->table('user_device_sync_checkpoints')
@@ -245,6 +272,7 @@ class RecentlyWatchedSyncController extends Controller
                     ->update([
                         'issued_revision' => $revision,
                         'issued_is_full_snapshot' => $effectiveFull,
+                        'issued_snapshot_id' => $pagination['snapshot_id'] ?? null,
                         'updated_at' => now(),
                     ]);
             }
@@ -257,6 +285,11 @@ class RecentlyWatchedSyncController extends Controller
                 'uploads' => $uploads,
                 'requires_full_sync' => $requiresFullSync,
                 'minimum_retained_revision' => $minimumRetainedRevision,
+                'paged' => $pagination !== null,
+                'snapshot_id' => $pagination['snapshot_id'] ?? null,
+                'has_more' => $pagination['has_more'] ?? false,
+                'next_cursor' => $pagination['next_cursor'] ?? null,
+                'page_limit' => $pagination['page_limit'] ?? null,
             ];
         });
 
@@ -316,6 +349,12 @@ class RecentlyWatchedSyncController extends Controller
             $response['snapshot_revision'] = (int) $result['server_revision'];
             $response['minimum_retained_revision'] = (int) $result['minimum_retained_revision'];
             $response['ack_required'] = true;
+            if (($result['paged'] ?? false) === true) {
+                $response['snapshot_id'] = (string) $result['snapshot_id'];
+                $response['page_limit'] = (int) $result['page_limit'];
+                $response['has_more'] = (bool) $result['has_more'];
+                $response['next_cursor'] = $result['next_cursor'];
+            }
         }
 
         return response()->json($response);
@@ -363,6 +402,21 @@ class RecentlyWatchedSyncController extends Controller
                 return ['valid' => false, 'code' => 'full_sync_required'];
             }
 
+            $issuedSnapshotId = $checkpoint->issued_snapshot_id;
+            if ($issuedSnapshotId !== null) {
+                $issuedSnapshot = $connection->table('user_recent_media_sync_snapshots')
+                    ->where('id', $issuedSnapshotId)
+                    ->where('user_id', $userId)
+                    ->where('user_device_id', $deviceContext['user_device_id'])
+                    ->where('domain', 'recent')
+                    ->first();
+                if ($issuedSnapshot === null || $issuedSnapshot->completed_at === null
+                    || strtotime((string) $issuedSnapshot->expires_at) <= now()->timestamp
+                    || (int) $issuedSnapshot->snapshot_revision !== $snapshotRevision) {
+                    return ['valid' => false, 'code' => 'invalid_sync_ack'];
+                }
+            }
+
             $acknowledgedRevision = (int) $checkpoint->acknowledged_revision;
             if (
                 $snapshotRevision === $acknowledgedRevision
@@ -385,6 +439,7 @@ class RecentlyWatchedSyncController extends Controller
                 'last_acknowledged_at' => now(),
                 'issued_revision' => null,
                 'issued_is_full_snapshot' => false,
+                'issued_snapshot_id' => null,
                 'updated_at' => now(),
             ];
 
@@ -395,6 +450,9 @@ class RecentlyWatchedSyncController extends Controller
             $connection->table('user_device_sync_checkpoints')
                 ->where('id', $checkpoint->id)
                 ->update($updates);
+            if ($issuedSnapshotId !== null) {
+                $connection->table('user_recent_media_sync_snapshots')->where('id', $issuedSnapshotId)->delete();
+            }
 
             return ['valid' => true, 'revision' => $snapshotRevision];
         });
@@ -411,6 +469,226 @@ class RecentlyWatchedSyncController extends Controller
             'sync_contract_version' => 2,
             'acknowledged_revision' => (int) $result['revision'],
         ]);
+    }
+
+    private function createSnapshotPage($connection, int $userId, array $deviceContext, int $sinceRevision, int $snapshotRevision, bool $full, bool $requiresFullSync, int $minimumRetainedRevision, int $limit, array $conflicts, int $serverTime): array
+    {
+        $snapshotId = (string) Str::uuid();
+        $now = now();
+
+        $connection->table('user_recent_media_sync_snapshots')
+            ->where('user_id', $userId)->where('user_device_id', $deviceContext['user_device_id'])->where('domain', 'recent')->delete();
+
+        $expiredIds = $connection->table('user_recent_media_sync_snapshots')->where('expires_at', '<=', $now)
+            ->orderBy('expires_at')->limit(1000)->pluck('id')->all();
+        if ($expiredIds !== []) {
+            $connection->table('user_recent_media_sync_snapshots')->whereIn('id', $expiredIds)->delete();
+        }
+
+        $connection->table('user_recent_media_sync_snapshots')->insert([
+            'id' => $snapshotId, 'user_id' => $userId, 'user_device_id' => $deviceContext['user_device_id'],
+            'domain' => 'recent', 'since_revision' => $sinceRevision, 'snapshot_revision' => $snapshotRevision,
+            'server_time_utc' => $serverTime, 'is_full_snapshot' => $full, 'requires_full_sync' => $requiresFullSync,
+            'minimum_retained_revision' => $minimumRetainedRevision, 'page_limit' => $limit, 'completed_at' => null,
+            'expires_at' => $now->copy()->addSeconds(self::SYNC_CURSOR_TTL_SECONDS), 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        foreach (['movie', 'episode'] as $type) {
+            $source = $connection->table('user_recent_media')->where('user_id', $userId)->where('media_type', $type);
+            if (! $full) {
+                $typeConflicts = array_values(array_unique(array_map(static fn ($id): int => (int) $id, $conflicts[$type] ?? [])));
+                $source->where(static function ($query) use ($sinceRevision, $typeConflicts): void {
+                    $query->where('revision', '>', $sinceRevision);
+                    if ($typeConflicts !== []) {
+                        $query->orWhereIn('media_id', $typeConflicts);
+                    }
+                });
+            }
+            $selection = $source->selectRaw(
+                '? as snapshot_id, media_type, media_id, metadata, elapsed, remaining, updated_at_utc, deleted_at_utc, revision',
+                [$snapshotId],
+            );
+            $connection->table('user_recent_media_sync_snapshot_rows')->insertUsing(
+                ['snapshot_id','media_type','media_id','metadata','elapsed','remaining','updated_at_utc','deleted_at_utc','revision'],
+                $selection,
+            );
+        }
+
+        $rows = $this->snapshotRowsPage($connection, $snapshotId, null, $limit);
+        $hasMore = $rows->count() > $limit;
+        $visibleRows = $rows->take($limit);
+        if (! $hasMore) {
+            $connection->table('user_recent_media_sync_snapshots')->where('id', $snapshotId)
+                ->update(['completed_at' => now(), 'updated_at' => now()]);
+        }
+
+        $last = $visibleRows->last();
+        $next = $hasMore && $last !== null ? $this->encodeSyncCursor([
+            'v' => 2, 'domain' => 'recent', 'user_id' => $userId, 'device_id' => $deviceContext['device_id'],
+            'snapshot_id' => $snapshotId, 'since_revision' => $sinceRevision, 'snapshot_revision' => $snapshotRevision,
+            'last_revision' => (int) $last->revision, 'last_type' => (string) $last->media_type,
+            'last_media_id' => (int) $last->media_id, 'limit' => $limit, 'issued_at' => now()->timestamp,
+        ]) : null;
+
+        $movies = [];
+        $episodes = [];
+        foreach ($visibleRows as $row) {
+            $item = $this->serializeSnapshotRow($row, (string) $row->media_type, $serverTime);
+            if ($row->media_type === 'movie') { $movies[] = $item; } else { $episodes[] = $item; }
+        }
+
+        return ['snapshot_id' => $snapshotId, 'movies' => $movies, 'episodes' => $episodes,
+            'has_more' => $hasMore, 'next_cursor' => $next, 'page_limit' => $limit];
+    }
+
+    private function continuePagedSync(Request $request, array $validated, int $userId): JsonResponse
+    {
+        if (($validated['movies'] ?? []) !== [] || ($validated['episodes'] ?? []) !== []) {
+            return response()->json(['success' => false, 'code' => 'paged_pull_read_only', 'requires_full_sync' => false], 409);
+        }
+
+        $device = $this->authenticatedDeviceContext($request, $userId);
+        $claims = $this->decodeSyncCursor((string) $validated['cursor']);
+        if ($device === null || $claims === null || ($claims['v'] ?? null) !== 2
+            || ($claims['domain'] ?? null) !== 'recent' || (int) ($claims['user_id'] ?? -1) !== $userId
+            || (string) ($claims['device_id'] ?? '') !== $device['device_id']
+            || (int) ($claims['limit'] ?? 0) < 1 || (int) ($claims['limit'] ?? 0) > 200
+            || ! isset($claims['snapshot_id'], $claims['snapshot_revision'], $claims['since_revision'],
+                $claims['last_revision'], $claims['last_type'], $claims['last_media_id'], $claims['issued_at'])
+            || ! in_array($claims['last_type'], ['movie', 'episode'], true)) {
+            return $this->invalidCursorResponse();
+        }
+
+        $now = now()->timestamp;
+        if ((int) $claims['issued_at'] > $now + 60) { return $this->invalidCursorResponse(); }
+        if ($now - (int) $claims['issued_at'] > self::SYNC_CURSOR_TTL_SECONDS) {
+            return response()->json(['success' => false, 'code' => 'cursor_expired', 'requires_full_sync' => true], 409);
+        }
+        if ((array_key_exists('since_revision', $validated) && (int) $validated['since_revision'] !== (int) $claims['since_revision'])
+            || (array_key_exists('limit', $validated) && (int) $validated['limit'] !== (int) $claims['limit'])) {
+            return $this->invalidCursorResponse();
+        }
+
+        $snapshot = DB::table('user_recent_media_sync_snapshots')->where('id', $claims['snapshot_id'])
+            ->where('user_id', $userId)->where('user_device_id', $device['user_device_id'])->where('domain', 'recent')->first();
+        if ($snapshot === null || strtotime((string) $snapshot->expires_at) <= $now) {
+            return response()->json(['success' => false, 'code' => 'cursor_expired', 'requires_full_sync' => true], 409);
+        }
+
+        $checkpoint = DB::table('user_device_sync_checkpoints')->where('user_id', $userId)
+            ->where('user_device_id', $device['user_device_id'])->where('domain', 'recent')->first();
+        if ($checkpoint === null || $checkpoint->issued_snapshot_id === null
+            || (string) $checkpoint->issued_snapshot_id !== (string) $snapshot->id
+            || (int) $checkpoint->issued_revision !== (int) $snapshot->snapshot_revision
+            || (int) $claims['snapshot_revision'] !== (int) $snapshot->snapshot_revision
+            || (int) $claims['since_revision'] !== (int) $snapshot->since_revision) {
+            return $this->invalidCursorResponse();
+        }
+
+        $rows = $this->snapshotRowsPage(DB::connection(), (string) $snapshot->id, [
+            'revision' => (int) $claims['last_revision'], 'type' => (string) $claims['last_type'],
+            'media_id' => (int) $claims['last_media_id'],
+        ], (int) $claims['limit']);
+        $hasMore = $rows->count() > (int) $claims['limit'];
+        $visibleRows = $rows->take((int) $claims['limit']);
+        if (! $hasMore) {
+            DB::table('user_recent_media_sync_snapshots')->where('id', $snapshot->id)->whereNull('completed_at')
+                ->update(['completed_at' => now(), 'updated_at' => now()]);
+        }
+
+        $last = $visibleRows->last();
+        $next = $hasMore && $last !== null ? $this->encodeSyncCursor([
+            'v' => 2, 'domain' => 'recent', 'user_id' => $userId, 'device_id' => $device['device_id'],
+            'snapshot_id' => (string) $snapshot->id, 'since_revision' => (int) $snapshot->since_revision,
+            'snapshot_revision' => (int) $snapshot->snapshot_revision, 'last_revision' => (int) $last->revision,
+            'last_type' => (string) $last->media_type, 'last_media_id' => (int) $last->media_id,
+            'limit' => (int) $claims['limit'], 'issued_at' => now()->timestamp,
+        ]) : null;
+
+        $movies = [];
+        $episodes = [];
+        foreach ($visibleRows as $row) {
+            $item = $this->serializeSnapshotRow($row, (string) $row->media_type, (int) $snapshot->server_time_utc);
+            if ($row->media_type === 'movie') { $movies[] = $item; } else { $episodes[] = $item; }
+        }
+
+        return response()->json([
+            'success' => true, 'sync_contract_version' => 2,
+            'server_revision' => (int) $snapshot->snapshot_revision,
+            'snapshot_revision' => (int) $snapshot->snapshot_revision,
+            'server_time_utc' => (int) $snapshot->server_time_utc,
+            'movies' => $movies, 'episodes' => $episodes,
+            'uploads' => ['movies' => [], 'episodes' => []],
+            'full' => (bool) $snapshot->is_full_snapshot,
+            'requires_full_sync' => (bool) $snapshot->requires_full_sync,
+            'minimum_retained_revision' => (int) $snapshot->minimum_retained_revision,
+            'ack_required' => true, 'snapshot_id' => (string) $snapshot->id,
+            'page_limit' => (int) $snapshot->page_limit, 'has_more' => $hasMore, 'next_cursor' => $next,
+        ]);
+    }
+
+    private function invalidCursorResponse(): JsonResponse
+    {
+        return response()->json(['success' => false, 'code' => 'cursor_invalid', 'requires_full_sync' => true], 409);
+    }
+
+    private function snapshotRowsPage($connection, string $snapshotId, ?array $after, int $limit)
+    {
+        $query = $connection->table('user_recent_media_sync_snapshot_rows')->where('snapshot_id', $snapshotId);
+        if ($after !== null) {
+            $query->where(static function ($outer) use ($after): void {
+                $outer->where('revision', '>', $after['revision'])
+                    ->orWhere(static function ($sameRevision) use ($after): void {
+                        $sameRevision->where('revision', $after['revision'])
+                            ->where(static function ($sameType) use ($after): void {
+                                $sameType->where('media_type', '>', $after['type'])
+                                    ->orWhere(static function ($sameKey) use ($after): void {
+                                        $sameKey->where('media_type', $after['type'])->where('media_id', '>', $after['media_id']);
+                                    });
+                            });
+                    });
+            });
+        }
+        return $query->orderBy('revision')->orderBy('media_type')->orderBy('media_id')->limit($limit + 1)->get();
+    }
+
+    private function serializeSnapshotRow(object $row, string $type, int $serverTime): array
+    {
+        $metadata = json_decode((string) $row->metadata, true);
+        $metadata = is_array($metadata) ? $metadata : [];
+        $idField = $type === 'movie' ? 'movie_id' : 'episode_id';
+        return [
+            ...$metadata, 'id' => (int) $row->media_id, $idField => (int) $row->media_id,
+            'elapsed' => (int) $row->elapsed, 'remaining' => (int) $row->remaining,
+            'updated_at_utc' => (int) $row->updated_at_utc,
+            'deleted_at_utc' => $row->deleted_at_utc === null ? null : (int) $row->deleted_at_utc,
+            'sync_revision' => (int) $row->revision, 'synced_at_utc' => $serverTime,
+        ];
+    }
+
+    private function encodeSyncCursor(array $claims): string
+    {
+        $payload = rtrim(strtr(base64_encode(json_encode($claims, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        return $payload.'.'.hash_hmac('sha256', $payload, (string) config('app.key'));
+    }
+
+    private function decodeSyncCursor(string $cursor): ?array
+    {
+        $parts = explode('.', $cursor);
+        if (count($parts) !== 2 || preg_match('/^[A-Za-z0-9_-]+$/D', $parts[0]) !== 1
+            || preg_match('/^[a-f0-9]{64}$/D', $parts[1]) !== 1) {
+            return null;
+        }
+        $expected = hash_hmac('sha256', $parts[0], (string) config('app.key'));
+        if (! hash_equals($expected, $parts[1])) { return null; }
+        $normalized = strtr($parts[0], '-_', '+/');
+        $padding = strlen($normalized) % 4;
+        if ($padding !== 0) { $normalized .= str_repeat('=', 4 - $padding); }
+        $decoded = base64_decode($normalized, true);
+        if ($decoded === false) { return null; }
+        try { $claims = json_decode($decoded, true, 512, JSON_THROW_ON_ERROR); }
+        catch (JsonException) { return null; }
+        return is_array($claims) ? $claims : null;
     }
 
     private function authenticatedDeviceContext(Request $request, int $userId): ?array

@@ -2,9 +2,9 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified repository SHA at D2 audit baseline: `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` — Docker #762, Security #508, Authentication #384, Pint #506 all SUCCESS on the exact same SHA — 10 December 2026; trusted-main release evidence signing also succeeded
-> latest application/API code-contract SHA: `00f809bbad92c6a0709e159802cd8db0bd0c05b5` (public playlist sharing + API manifest/contract); later commits through the D2 audit baseline add rehearsal/validation tooling and phase documentation, not API routes or migrations.
-> latest exact-main Docker evidence at D2 audit baseline: [#762](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/48432397582) completed SQLite Feature 188/2,070; PostgreSQL 34/605; S3Mock 2/13; full-schema rehearsal 181/2,017; PostgreSQL 18 legacy rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
+> latest fully CI-verified repository SHA before D4: `690057a6b79c85bf89c450e8958e13c136d96ada` — Docker #805, Security, Authentication and Pint all SUCCESS on the exact same SHA — 14 December 2026
+> latest application/API code-contract SHA: use the current `main` HEAD; D4 adds the first additive v2 bounded-pull contract after the previously recorded API SHA.
+> latest exact-main Docker evidence before D4: [#805](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49060630836) completed SQLite Feature 194/2,162; PostgreSQL 38/668 (two optional skips); S3Mock 2/13; PostgreSQL 18 rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -41,7 +41,7 @@
 40. reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md — حالة فرع production واختلاف migrations في Neon.
 ## الحالة الحالية
 
-راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. آخر SHA اجتاز بوابات Backend الأربع بعد شريحة G1 هو `92aeb491b47e0b7dcd53f30b0e38691e7523374e` (Docker #787 / Security #533 / Authentication #409 / Pint #531؛ trusted-main signing وrollback ناجحان). Phase08/09/10/12/13 تبقى IN_PROGRESS وفق حدودها؛ Phase11 PAUSED/DEFERRED وPhase14/15 PROPOSED/ENTRY BLOCKED. E1 notification outbox audit مكتمل؛ G1 أضاف queue-depth aggregates إلى status command دون heartbeat أو alerts أو provider setup. D1 ما زال draft غير معتمد، لذلك D2–D4 runtime gated؛ D-054 يمنع مستودع التطبيق. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة. راجع `STATUS.md` و`PRELAUNCH-REMEDIATION-PLAN.md` و`DECISIONS.md`.
+راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. آخر SHA اجتاز بوابات Backend الأربع بعد شريحة G1 هو `92aeb491b47e0b7dcd53f30b0e38691e7523374e` (Docker #787 / Security #533 / Authentication #409 / Pint #531؛ trusted-main signing وrollback ناجحان). Phase08/09/10/12/13 تبقى IN_PROGRESS وفق حدودها؛ Phase11 PAUSED/DEFERRED وPhase14/15 PROPOSED/ENTRY BLOCKED. E1 notification outbox audit مكتمل؛ G1 أضاف queue-depth aggregates دون heartbeat أو alerts. D1 معتمد؛ D2/D3 مقبولان على CI؛ تنفيذ D4 bounded pull أضيف وينتظر CI. D-054 يمنع مستودع التطبيق. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة. راجع `STATUS.md` و`PRELAUNCH-REMEDIATION-PLAN.md` و`DECISIONS.md`.
 
 `main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
 
@@ -244,3 +244,10 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - Added adversarial SQLite and PostgreSQL integration tests for foreign-owner, unknown/high, wrong entity, out-of-window and valid initial cursors. The new commit's CI is pending.
 - Numeric v1 cursors remain transitional and are not cryptographically signed; D1's signed owner/domain/device-bound v2 cursor is the future-proof contract. D4 bounded-pull implementation is not part of D2.
 - No Flutter repository access; D-054 remains in force.
+
+
+## D1–D4 sync contract handoff — 14 December 2026
+
+- D1 was approved under D-058 on 13 December; v1 stays compatible and v2 remains opt-in.
+- D2 cursor guards and D3 retention regression coverage are CI-accepted on main SHA `690057a6b79c85bf89c450e8958e13c136d96ada` (Docker #805, Security, Authentication and Pint all successful).
+- D4 implementation report: `reports/PRELAUNCH-SECTION-D4-BOUNDED-PULL-IMPLEMENTATION-2026-12-14.md`; current implementation change awaits its own exact-SHA CI result.

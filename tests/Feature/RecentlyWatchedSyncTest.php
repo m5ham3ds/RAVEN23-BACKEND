@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
@@ -693,4 +694,93 @@ class RecentlyWatchedSyncTest extends TestCase
             'minimum_retained_revision' => 0,
         ]);
     }
+
+    public function test_v2_bounded_snapshot_is_stable_across_pages_and_ack_waits_for_the_final_page(): void
+    {
+        $account = $this->registerAccount();
+        $this->attachSyncDevice($account, '66666666-6666-4666-8666-666666666666');
+        DB::table('user_sync_revisions')->insert([
+            'user_id' => $account['id'], 'domain' => 'recent', 'revision' => 3,
+            'minimum_retained_revision' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([550, 551, 552] as $offset => $mediaId) {
+            DB::table('user_recent_media')->insert([
+                'user_id' => $account['id'], 'media_type' => 'movie', 'media_id' => $mediaId,
+                'metadata' => json_encode(['title' => 'Snapshot movie '.$mediaId]),
+                'elapsed' => 600, 'remaining' => 300, 'updated_at_utc' => 1000 + $offset,
+                'deleted_at_utc' => null, 'revision' => $offset + 1, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $first = $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', [
+            'sync_contract_version' => 2, 'since_revision' => 0, 'limit' => 1, 'client_time_utc' => $this->clientTime(),
+        ])->assertOk()->assertJsonPath('snapshot_revision', 3)->assertJsonPath('has_more', true)->assertJsonCount(1, 'movies');
+        $this->assertSame(550, $first->json('movies.0.movie_id'));
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched/ack', [
+            'sync_contract_version' => 2, 'snapshot_revision' => 3,
+        ])->assertStatus(409)->assertJsonPath('code', 'invalid_sync_ack');
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', [
+            'sync_contract_version' => 2, 'cursor' => $first->json('next_cursor').'x', 'client_time_utc' => $this->clientTime(),
+        ])->assertStatus(409)->assertJsonPath('code', 'cursor_invalid')->assertJsonPath('requires_full_sync', true);
+
+        DB::table('user_recent_media')->insert([
+            'user_id' => $account['id'], 'media_type' => 'movie', 'media_id' => 553,
+            'metadata' => json_encode(['title' => 'Later movie']), 'elapsed' => 100, 'remaining' => 200,
+            'updated_at_utc' => 2000, 'deleted_at_utc' => null, 'revision' => 4, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('user_sync_revisions')->where('user_id', $account['id'])->where('domain', 'recent')
+            ->update(['revision' => 4, 'updated_at' => now()]);
+
+        Auth::forgetGuards();
+        $secondRequest = ['sync_contract_version' => 2, 'cursor' => $first->json('next_cursor'), 'client_time_utc' => $this->clientTime()];
+        $second = $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', $secondRequest)
+            ->assertOk()->assertJsonPath('snapshot_revision', 3)->assertJsonPath('has_more', true)->assertJsonCount(1, 'movies');
+        $this->assertSame(551, $second->json('movies.0.movie_id'));
+        $this->assertSame($first->json('server_time_utc'), $second->json('server_time_utc'));
+
+        Auth::forgetGuards();
+        $replayed = $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', $secondRequest)->assertOk();
+        $this->assertSame($second->json('movies'), $replayed->json('movies'));
+        $this->assertSame($second->json('next_cursor'), $replayed->json('next_cursor'));
+        $this->assertSame($second->json('server_time_utc'), $replayed->json('server_time_utc'));
+
+        Auth::forgetGuards();
+        $third = $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', [
+            'sync_contract_version' => 2, 'cursor' => $second->json('next_cursor'), 'client_time_utc' => $this->clientTime(),
+        ])->assertOk()->assertJsonPath('snapshot_revision', 3)->assertJsonPath('has_more', false)
+            ->assertJsonPath('next_cursor', null)->assertJsonCount(1, 'movies');
+        $this->assertSame(552, $third->json('movies.0.movie_id'));
+        $this->assertNotSame(553, $third->json('movies.0.movie_id'));
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched/ack', [
+            'sync_contract_version' => 2, 'snapshot_revision' => 3,
+        ])->assertOk()->assertJsonPath('acknowledged_revision', 3);
+        $this->assertDatabaseMissing('user_recent_media_sync_snapshots', ['id' => $first->json('snapshot_id')]);
+    }
+
+    public function test_expired_recently_watched_snapshot_sessions_are_pruned_in_bounded_batches(): void
+    {
+        $account = $this->registerAccount();
+        $deviceRowId = $this->attachSyncDevice($account, '88888888-8888-4888-8888-888888888888');
+        $snapshotId = (string) Str::uuid();
+        DB::table('user_recent_media_sync_snapshots')->insert([
+            'id' => $snapshotId, 'user_id' => $account['id'], 'user_device_id' => $deviceRowId,
+            'domain' => 'recent', 'since_revision' => 0, 'snapshot_revision' => 0, 'server_time_utc' => $this->clientTime(),
+            'is_full_snapshot' => true, 'requires_full_sync' => true, 'minimum_retained_revision' => 0,
+            'page_limit' => 10, 'completed_at' => now()->subMinutes(31), 'expires_at' => now()->subMinute(),
+            'created_at' => now()->subMinutes(31), 'updated_at' => now()->subMinutes(31),
+        ]);
+        DB::table('user_recent_media_sync_snapshot_rows')->insert([
+            'snapshot_id' => $snapshotId, 'media_type' => 'movie', 'media_id' => 559, 'metadata' => '{}',
+            'elapsed' => 0, 'remaining' => 0, 'updated_at_utc' => $this->clientTime(), 'deleted_at_utc' => null, 'revision' => 0,
+        ]);
+        $this->artisan('sync:prune-recent-snapshots', ['--limit' => 1])->assertExitCode(0);
+        $this->assertDatabaseMissing('user_recent_media_sync_snapshots', ['id' => $snapshotId]);
+        $this->assertDatabaseMissing('user_recent_media_sync_snapshot_rows', ['snapshot_id' => $snapshotId]);
+    }
+
 }

@@ -516,3 +516,15 @@
 - **Cursor v2:** cursor opaque موقّع HMAC ومقيد بالversion/domain/owner/device/since/snapshot/last-change/issued-at. اختلاف المالك أو النطاق أو revision window أو التلاعب يعيد full-resync واضحاً. يبقى v1 integer cursor مؤقتاً مع حارس تحقق خادمي؛ لا ندعي أنه يمنع اكتشاف تصادم رقمي لرقم يطابق مصادفةً صفاً صالحاً آخر في stream نفسه، ويغلق هذا القيد في v2 الموقّع.
 - **حدود التفويض:** لا يعيد هذا القرار فتح D-054؛ لا قراءة أو تعديل أو اختبار لمستودع m5ham3ds/RAVEN23. لا مزود خارجي أو Neon production أو migration إنتاجية أو deploy/cutover أو secrets. main هو الفرع الوحيد.
 - **ترتيب التنفيذ:** D2 cursor guard واختبارات adversarial في Backend أولاً؛ D3 retention/ACK parity تُستكمل ضمن الحدود المتاحة؛ D4 bounded pull يظل منفصلاً ويحتاج stable snapshot mechanism قبل تنفيذه.
+
+
+## D-059 — تنفيذ snapshot materialization لصفحات RecentlyWatched
+
+- **التاريخ:** 14 ديسمبر 2026
+- **الحالة:** اختيار تنفيذ تقني داخل نطاق D1/D4 المعتمد؛ لا يفتح تغييراً في مستودع التطبيق أو أي تكامل خارجي.
+- **المشكلة:** جدول `user_recent_media` يحفظ الحالة الحالية ويستبدل الصف عند التحديث. لذلك لا يكفي قيد `snapshot_revision` وحده لإثبات صفحات ثابتة متعددة الطلبات.
+- **الآلية:** ينشئ Backend جلسة snapshot مؤقتة لكل owner/device/domain، ويثبت `since_revision` و`snapshot_revision` و`server_time_utc` وخصائص full-sync/retained-floor. تنسخ الصفوف المطابقة داخل المعاملة باستخدام `INSERT ... SELECT` إلى مخزن snapshot مستقل؛ وتقرأ الصفحات اللاحقة من هذه النسخة غير القابلة للتغيير.
+- **الترقيم:** v2 opt-in عبر `limit=1..200`، وترتيب keyset ثابت `revision, media_type, media_id`. cursor HMAC يربط المالك والجهاز والنطاق والجلسة والحدّين ومؤشر الصفحة ووقت الإصدار. إعادة cursor نفسه تعيد الصفحة نفسها.
+- **ACK:** لا يقبل ACK للجلسة حتى إصدار الصفحة الأخيرة؛ بعد ACK تُحذف نسخة الجلسة. جلسات غير مكتملة تنتهي بعد 30 دقيقة وتُحذف بأمر cleanup محدود الدفعة كل خمس دقائق.
+- **التوافق:** v1 لا يتغير، وv2 دون `limit` يحتفظ بسلوكه السابق. continuation للقراءة فقط؛ تظل العمليات المعلقة على العميل محفوظة حتى اكتمال snapshot وACK، ثم تُرفع في طلب لاحق.
+- **حدود العمل:** Backend `main` فقط وفق D-054. لا قراءة أو تعديل لمستودع RAVEN23، ولا بيانات/أسرار/قاعدة إنتاج أو provider/deploy/cutover.

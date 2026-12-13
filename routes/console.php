@@ -18,3 +18,8 @@ if ((bool) config('filesystems.private_media_orphan_cleanup_enabled', false)) {
         ->dailyAt('03:30')
         ->withoutOverlapping();
 }
+
+
+Schedule::command('sync:prune-recent-snapshots')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(5);

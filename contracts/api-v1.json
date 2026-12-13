@@ -234,7 +234,7 @@
       "method": "POST",
       "path": "api/v1/sync/recently-watched",
       "auth": true,
-      "purpose": "Recently-watched synchronization"
+      "purpose": "Recently-watched synchronization; opt-in v2 bounded materialized snapshot paging"
     },
     {
       "method": "POST",

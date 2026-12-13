@@ -974,3 +974,26 @@
 - بعد مراجعة السجل الكامل، كان سبب `fully_qualified_strict_types` استدعاء `\\Illuminate\\Support\\Str::uuid()` مباشرة في موضعين من `PostgresPlaylistSyncTest.php`.
 - استورد الملف `Illuminate\\Support\\Str` واستعمل `Str::uuid()`. لم تكن `catch (\\Throwable)` هي سبب المخالفة؛ أعيدت كما في اختبارات PostgreSQL الأخرى.
 - CI على هذا الإصلاح لا يزال قيد التنفيذ/البدء، ولا تُعد مخالفة Pint مغلقة حتى ظهور نتيجة ناجحة.
+
+
+## 71. تأكيد قبول D2 وD3 على رأس main — 14 ديسمبر 2026
+
+- تم التحقق من مرجع `refs/heads/main`: `690057a6b79c85bf89c450e8958e13c136d96ada`. لا فروع إضافية ولا PRs مفتوحة.
+- اجتازت بوابات CI الأربع على SHA نفسه:
+  - Docker #805 — [run 49060630836](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49060630836): SUCCESS؛ بناء runtime واختبار SQLite/PostgreSQL وS3Mock وPostgreSQL 18 rehearsal وbackup/restore وfull-schema restore وrollback.
+  - Pint — [run 49060630720](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49060630720): SUCCESS.
+  - Security — [run 49060630827](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49060630827): SUCCESS.
+  - Authentication — [run 49060630718](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49060630718): SUCCESS.
+- Docker logs: SQLite Feature 194 passed/2,162 assertions؛ PostgreSQL Integration 38 passed/668 assertions مع تخطي اختبارين اختياريين؛ S3Mock 2 passed/13 assertions. اختبارات المؤشرات adversarial وD3 retention boundary/ACK/compaction اجتازت.
+- trusted-main signing job اكتمل بتوقيع SLSA provenance وSBOM للصورة المختبرة وصورة الرجوع، وimmutable signed release manifest. Synthetic restore artifact `16653164683`. لا registry publication أو deployment.
+- D2 cursor guard وD3 regression slice أصبحا CI-ACCEPTED على هذا الرأس. هذه النتيجة لا تدعي اكتمال كل سيناريوهات الأجهزة المتأخرة أو دمج عميل Flutter.
+
+## 72. D4 — bounded RecentlyWatched pull
+
+- سبب بدء التنفيذ بعد التدقيق السابق: `user_recent_media` mutable current-state؛ إضافة revision ceiling وحده قد تُسقط صفوفاً معدلة بين صفحات HTTP مستقلة.
+- التنفيذ الجديد يضيف opt-in v2 عبر `limit=1..200`؛ يحتفظ v1 وv2 غير المقسم بالتوافق السابق.
+- التنفيذ يستخدم materialized snapshot لكل جهاز ونطاق داخل معاملة تثبيت revision؛ صفحات keyset مرتبة `revision/media_type/media_id`؛ cursor HMAC مربوط بالمالك والجهاز والنطاق والجلسة؛ ثبات `snapshot_revision` ووقت الخادم أثناء replay.
+- continuation للقراءة فقط؛ ACK لا يقبل حتى الصفحة الأخيرة؛ جلسة/مؤشر مدتهما 30 دقيقة، مع cleanup مجدول محدود الدفعة. الكتابات التي تحدث بعد تثبيت snapshot لا تدخل ضمن صفحاته.
+- أضيفت تغطية SQLite وPostgreSQL للصفحات المتعددة وثبات snapshot تحت كتابة لاحقة وcursor tampering/replay وACK النهائي وcleanup.
+- **حالة D4:** تنفيذ Backend أُضيف على main؛ CI للالتزام الجديد لم يُقبل بعد. لا تُسجل D4 COMPLETE قبل نجاح البوابات الأربع على SHA التنفيذ.
+- D-054 وmain-only مستمران؛ لا عمل على مستودع التطبيق ولا بيانات production أو أسرار أو خدمات خارجية.

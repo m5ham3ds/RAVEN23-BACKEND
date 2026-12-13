@@ -312,6 +312,48 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
         ]);
     }
 
+
+    public function test_postgresql_v2_materialized_recent_snapshot_pages_are_stable_and_ack_after_completion(): void
+    {
+        $account = $this->createAccount();
+        $deviceId = '77777777-7777-4777-8777-777777777777';
+        $token = PersonalAccessToken::findToken($account['token']);
+        $this->assertNotNull($token);
+        $token->forceFill(['device_id' => $deviceId, 'device_name' => 'PostgreSQL paging test device', 'platform' => 'android', 'last_used_at' => now()])->save();
+        DB::table('user_devices')->insert([
+            'user_id' => $account['id'], 'device_id' => $deviceId, 'device_name' => 'PostgreSQL paging test device',
+            'platform' => 'android', 'first_seen_at' => now(), 'last_seen_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('user_sync_revisions')->insert([
+            'user_id' => $account['id'], 'domain' => 'recent', 'revision' => 2,
+            'minimum_retained_revision' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([560, 561] as $offset => $mediaId) {
+            DB::table('user_recent_media')->insert([
+                'user_id' => $account['id'], 'media_type' => 'movie', 'media_id' => $mediaId,
+                'metadata' => json_encode(['title' => 'PostgreSQL snapshot movie '.$mediaId]),
+                'elapsed' => 300, 'remaining' => 400, 'updated_at_utc' => 3000 + $offset,
+                'deleted_at_utc' => null, 'revision' => $offset + 1, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $first = $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', [
+            'sync_contract_version' => 2, 'since_revision' => 0, 'limit' => 1, 'client_time_utc' => $this->nowMs(),
+        ])->assertOk()->assertJsonPath('has_more', true)->assertJsonPath('snapshot_revision', 2)->assertJsonCount(1, 'movies');
+        $this->assertSame(560, $first->json('movies.0.movie_id'));
+
+        Auth::forgetGuards();
+        $last = $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched', [
+            'sync_contract_version' => 2, 'cursor' => $first->json('next_cursor'), 'client_time_utc' => $this->nowMs(),
+        ])->assertOk()->assertJsonPath('has_more', false)->assertJsonPath('snapshot_revision', 2)->assertJsonCount(1, 'movies');
+        $this->assertSame(561, $last->json('movies.0.movie_id'));
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])->postJson('/api/v1/sync/recently-watched/ack', [
+            'sync_contract_version' => 2, 'snapshot_revision' => 2,
+        ])->assertOk()->assertJsonPath('acknowledged_revision', 2);
+        $this->assertSame($first->json('server_time_utc'), $last->json('server_time_utc'));
+    }
+
     protected function tearDown(): void
     {
         foreach (array_reverse($this->createdTokens) as $tokenId) {

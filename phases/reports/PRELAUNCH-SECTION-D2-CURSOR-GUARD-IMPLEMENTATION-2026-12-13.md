@@ -4,7 +4,7 @@
 **Repository:** m5ham3ds/RAVEN23-BACKEND  
 **Branch:** main only  
 **Previous fully verified baseline:** 7c1f1b868a5122215e2ee9d9347d4b56a763a56b  
-**Status:** IMPLEMENTED IN BACKEND; CI FOR THIS COMMIT PENDING.
+**Status:** IMPLEMENTED IN BACKEND; CI ACCEPTED on main SHA `690057a6b79c85bf89c450e8958e13c136d96ada`.
 
 ## 1. Approval and selected recovery response
 
@@ -78,3 +78,13 @@ The corrected foreign Playlist fixture passed the full SQLite Feature suite (194
 ## Additional Pint correction — 13 December 2026
 
 After removing the extra blank line, Pint exposed the file's existing fully-qualified Throwable catches. Added the global Throwable import and changed both catches to use the imported symbol. This is an import/style-only change. CI for the new commit is pending.
+
+
+## Final exact-head CI acceptance — 14 December 2026
+
+All four gates succeeded on `690057a6b79c85bf89c450e8958e13c136d96ada`:
+- Docker #805 / run `49060630836`: SUCCESS; SQLite 194/2,162, PostgreSQL 38/668 (two optional skips), S3Mock 2/13; PostgreSQL 18 rehearsal, backup/restore, full-schema restore, isolated rollback and trusted signing all passed.
+- Pint run `49060630720`: SUCCESS.
+- Security run `49060630827`: SUCCESS.
+- Authentication run `49060630718`: SUCCESS.
+Docker logs explicitly show the foreign/unknown/out-of-window Bookmark and Playlist cursor regression tests passing.

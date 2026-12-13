@@ -1,0 +1,38 @@
+# Section D4 — RecentlyWatched bounded-pull implementation
+
+**Date:** 14 December 2026  
+**Repository:** `m5ham3ds/RAVEN23-BACKEND`  
+**Branch:** `main` only  
+**Pre-implementation fully CI-verified SHA:** `690057a6b79c85bf89c450e8958e13c136d96ada`  
+**Status:** IMPLEMENTED IN BACKEND — exact-SHA CI pending.
+
+## Entry evidence and selected design
+
+The D4 audit found that `user_recent_media` stores mutable current-state rows. A revision ceiling cannot reproduce an overwritten row in a later HTTP page. D1 was subsequently approved under D-058, allowing additive v2 paging while preserving valid v1 requests.
+
+The implementation materializes a per-device snapshot rather than paging the mutable source table.
+
+## Contract
+
+- v2 opt-in with `limit=1..200`; v1 and v2 without `limit` retain their previous behavior.
+- Snapshot pins `since_revision`, `snapshot_revision`, `server_time_utc`, full-sync state and retained floor.
+- The response includes a maximum of `limit` total media rows, `has_more`, `next_cursor`, `page_limit` and `snapshot_id`.
+- Continuation uses a signed cursor and is read-only; uploads are not accepted on continuation requests.
+- HMAC cursor claims bind version, domain, authenticated owner, registered device, session, revisions, last keyset marker, page size and issue time.
+- Keyset order is `revision, media_type, media_id`; only `limit+1` rows are read per page.
+- Replaying a cursor returns the same rows and original server time. Invalid, foreign, tampered, replaced or expired cursors fail closed with HTTP 409 and full-sync required.
+
+## ACK and lifecycle
+
+- ACK is rejected until the final page has been issued.
+- After a valid ACK, the snapshot session and row copies are deleted.
+- Unacknowledged snapshots expire after 30 minutes; a bounded cleanup command runs every five minutes.
+- Cleanup deletes only materialized snapshot data, never source watch history.
+
+## Tests
+
+SQLite Feature tests cover paging, stable snapshot under later writes, cursor replay/tamper, ACK gating and expiry cleanup. PostgreSQL Integration tests cover multi-page materialized reads, stable revision and final-page ACK under the restricted application role.
+
+## Safety and status
+
+No app repo was read or changed; no production database, secrets, provider settings, registry publication, deployment or cutover was touched. D-054 remains in force. The four CI gates for the implementation SHA must pass before D4 is marked accepted or complete.
