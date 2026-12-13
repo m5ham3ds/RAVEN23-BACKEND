@@ -502,3 +502,17 @@
 - **حدود الوعد:** الاستبدال المعماري يجب أن يظل ممكناً دائماً، لكن أي cutover فعلي قد يحتاج نافذة صيانة أو فترة تزامن أو تكلفة نقل، ولا يعد صفراً من التوقف تلقائياً. يتطلب backup/validation/rollback وموافقة منفصلة قبل تغيير الإنتاج.
 - **الحماية:** لا يعني هذا القرار فتح قواعد البيانات للعامة أو إزالة TLS/المصادقة/IP controls أو وضع أسرار المزود في التطبيق أو المحادثة. يبقى D-054 وmain-only نافذين.
 - **المرجع التنفيذي:** `phases/PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md`.
+
+
+## D-058 — اعتماد عقد المزامنة D1 ومعايير استرداد المؤشر — 13 ديسمبر 2026
+
+- **الحالة:** موافقة المالك صريحة في المحادثة بتاريخ 13 ديسمبر 2026؛ أساس D1 معتمد للتنفيذ في Backend. لا تفتح هذه الموافقة أي نطاق محجوب آخر.
+- **v1/v2:** يبقى v1 متاحاً ولا يتغير سلوكه للطلبات الصحيحة. v2 عقد إضافي opt-in ولا يصبح افتراضياً ولا يُحذف v1 قبل deprecation منفصل واختبارات العملاء. الاستثناء الوقائي: cursor غير صالح في صفحات v1 يعاد كـHTTP 409 مع code=cursor_invalid وrequires_full_sync=true بدلاً من نجاح صفحة ناقصة.
+- **مصدر هوية الجهاز:** Sanctum personal-access-token metadata device_id مع سجل مطابق في user_devices للمالك المصادق عليه. لا يقبل device ID من request body بديلاً عن الجلسة المسجلة.
+- **سياسة نشاط الجهاز والاحتفاظ:** الجهاز نشط إذا كان له Sanctum token غير ملغى وغير منتهي، وlast_used_at ضمن آخر 90 يوماً. يبقى أي legacy token نشط بلا device identity مانعاً لضغط tombstones. يعتبر الجهاز غير المتصل لأكثر من 90 يوماً منتهياً لأغراض ACK retention؛ لا يحذف سجل الجهاز تلقائياً، لكن لا يوقف ضغط tombstones بعد الحد. عند عودته مع checkpoint أدنى من retained floor يفرض full resync.
+- **الاحتفاظ:** 90 يوماً حد زمني أدنى قبل قابلية ضغط tombstone، وبعده لا تضغط ما دامت أي أجهزة نشطة لم تؤكد revision العلامة. retained floor يتقدم فقط إلى أعلى revision مضغوط ولا يتراجع.
+- **ACK:** ACK خاص بالجهاز والنطاق؛ لا يقبل إلا للـrevision الذي أصدره الخادم لذلك الجهاز، لا يتجاوز server revision ولا يتراجع. ACK المكرر لنفس revision idempotent. لا يُحسب HTTP upload receipt أو قبول العملية ACK لتنزيل التغييرات.
+- **Full resync والعمليات المعلقة:** checkpoint أدنى من retained floor أو cursor غير صالح/منتهي يعيد نتيجة صريحة 409. لا تطبق دفعة الرفع المرتبطة بطلب الاسترداد قبل إتمام full snapshot وتطبيقه durable ثم ACK. يحتفظ العميل بعملياته المحلية المعلقة بنفس operation IDs ويعيدها بعد المصالحة؛ لا يجوز اعتبار قبول queue وحده استهلاكاً للتغييرات.
+- **Cursor v2:** cursor opaque موقّع HMAC ومقيد بالversion/domain/owner/device/since/snapshot/last-change/issued-at. اختلاف المالك أو النطاق أو revision window أو التلاعب يعيد full-resync واضحاً. يبقى v1 integer cursor مؤقتاً مع حارس تحقق خادمي؛ لا ندعي أنه يمنع اكتشاف تصادم رقمي لرقم يطابق مصادفةً صفاً صالحاً آخر في stream نفسه، ويغلق هذا القيد في v2 الموقّع.
+- **حدود التفويض:** لا يعيد هذا القرار فتح D-054؛ لا قراءة أو تعديل أو اختبار لمستودع m5ham3ds/RAVEN23. لا مزود خارجي أو Neon production أو migration إنتاجية أو deploy/cutover أو secrets. main هو الفرع الوحيد.
+- **ترتيب التنفيذ:** D2 cursor guard واختبارات adversarial في Backend أولاً؛ D3 retention/ACK parity تُستكمل ضمن الحدود المتاحة؛ D4 bounded pull يظل منفصلاً ويحتاج stable snapshot mechanism قبل تنفيذه.

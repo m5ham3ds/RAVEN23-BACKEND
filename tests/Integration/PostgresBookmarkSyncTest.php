@@ -187,6 +187,124 @@ class PostgresBookmarkSyncTest extends TestCase
         $this->assertDatabaseCount('user_bookmark_operations', 3);
     }
 
+    public function test_postgresql_foreign_unknown_and_out_of_window_bookmark_cursors_require_full_resync(): void
+    {
+        $current = $this->createAccount();
+        $foreign = $this->createAccount();
+
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 0,
+                'client_time_utc' => $this->nowMs(),
+                'operations' => [
+                    $this->operation(
+                        '45000000-0000-4000-8000-000000000001',
+                        'bookmark.add',
+                        'movie',
+                        550,
+                        0,
+                        ['title' => 'PostgreSQL current revision one'],
+                    ),
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 1);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 1,
+                'client_time_utc' => $this->nowMs(),
+                'operations' => [
+                    $this->operation(
+                        '45000000-0000-4000-8000-000000000002',
+                        'bookmark.add',
+                        'movie',
+                        551,
+                        1,
+                        ['title' => 'PostgreSQL current revision two'],
+                    ),
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 2);
+
+        Auth::forgetGuards();
+        $this->withToken($foreign['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 0,
+                'client_time_utc' => $this->nowMs(),
+                'operations' => [
+                    $this->operation(
+                        '46000000-0000-4000-8000-000000000001',
+                        'bookmark.add',
+                        'movie',
+                        900,
+                        0,
+                        ['title' => 'PostgreSQL foreign cursor source'],
+                    ),
+                ],
+            ])
+            ->assertOk();
+
+        $foreignCursor = (int) DB::table('user_bookmark_changes')
+            ->where('user_id', $foreign['id'])
+            ->value('id');
+        $firstCurrentCursor = (int) DB::table('user_bookmark_changes')
+            ->where('user_id', $current['id'])
+            ->where('revision', 1)
+            ->value('id');
+        $this->assertGreaterThan($firstCurrentCursor, $foreignCursor);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 1,
+                'until_revision' => 2,
+                'cursor' => $foreignCursor,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 1,
+                'until_revision' => 2,
+                'cursor' => 999999999,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 1,
+                'until_revision' => 2,
+                'cursor' => $firstCurrentCursor,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'since_revision' => 1,
+                'until_revision' => 2,
+                'cursor' => 0,
+                'client_time_utc' => $this->nowMs(),
+            ])
+            ->assertOk()
+            ->assertJsonCount(1, 'changes')
+            ->assertJsonPath('changes.0.media_id', 551);
+    }
+
     protected function tearDown(): void
     {
         foreach (array_reverse($this->createdTokens) as $tokenId) {

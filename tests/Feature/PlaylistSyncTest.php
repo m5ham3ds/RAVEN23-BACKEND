@@ -405,6 +405,103 @@ class PlaylistSyncTest extends TestCase
         ]);
     }
 
+    public function test_foreign_wrong_entity_unknown_and_out_of_window_playlist_cursors_require_full_resync(): void
+    {
+        $current = $this->registerAccount();
+        $foreign = $this->registerAccount();
+
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'operations' => [
+                    $this->createOperation('43000000-0000-4000-8000-000000000001'),
+                    $this->addOperation('43000000-0000-4000-8000-000000000002', 550),
+                    $this->addOperation('43000000-0000-4000-8000-000000000003', 551),
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 3)
+            ->assertJsonCount(2, 'items');
+
+        $playlistEntityCursor = (int) DB::table('user_playlist_changes')
+            ->where('user_id', $current['id'])
+            ->where('entity_type', 'playlist')
+            ->value('id');
+        $outOfWindowCursor = (int) DB::table('user_playlist_changes')
+            ->where('user_id', $current['id'])
+            ->where('entity_type', 'item')
+            ->where('revision', 2)
+            ->value('id');
+
+        Auth::forgetGuards();
+        $foreignOperations = [$this->createOperation('44000000-0000-4000-8000-000000000001')];
+        for ($index = 1; $index <= 201; $index++) {
+            $foreignOperations[] = $this->addOperation(
+                sprintf('44000000-0000-4000-8000-%012d', $index),
+                1000 + $index,
+            );
+        }
+        $foreignFirstPage = $this->withToken($foreign['token'])
+            ->postJson('/api/v1/sync/playlists', ['operations' => $foreignOperations])
+            ->assertOk()
+            ->assertJsonCount(200, 'items');
+        $foreignCursor = (int) $foreignFirstPage->json('next_cursor');
+        $this->assertGreaterThan($outOfWindowCursor, $foreignCursor);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 1,
+                'until_revision' => 3,
+                'cursor' => $foreignCursor,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 0,
+                'until_revision' => 3,
+                'cursor' => $playlistEntityCursor,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 2,
+                'until_revision' => 3,
+                'cursor' => $outOfWindowCursor,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 1,
+                'until_revision' => 3,
+                'cursor' => 999999999,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 0,
+                'until_revision' => 3,
+                'cursor' => 0,
+            ])
+            ->assertOk()
+            ->assertJsonCount(2, 'items');
+    }
+
     public function test_playlist_ownership_and_operation_ids_are_isolated_between_accounts(): void
     {
         $owner = $this->registerAccount();

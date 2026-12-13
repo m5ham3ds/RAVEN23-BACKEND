@@ -2,7 +2,7 @@
 
 **آخر تحديث:** 13 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified repository SHA:** `7eacf567fd736046e2d8c60c3443e504dd928c0c` — Pint #543, Security #545, Authentication #421 and Docker #799 all SUCCESS on the exact same SHA (13 December 2026); Docker #799 completed trusted-main signing with SLSA provenance, SBOMs and immutable release manifest. The D3 regression-coverage commit now extends the exact 90-day boundary and PostgreSQL ACK/compaction tests; its own CI is pending.
+**Latest fully CI-verified repository SHA:** `7c1f1b868a5122215e2ee9d9347d4b56a763a56b` — Pint run 49057497221, Security 49057497222, Authentication 49057497249 and Docker 49057497207 all SUCCESS on the exact same SHA (13 December 2026); Docker completed trusted-main signing with SLSA provenance, SBOMs and immutable release manifest. D3's exact 90-day Feature and PostgreSQL ACK/compaction tests passed in the Docker suite.
 **Latest application/API code-contract SHA:** `00f809bbad92c6a0709e159802cd8db0bd0c05b5` — public/private playlist sharing, stable share codes, public shared-list read, migration `000021`, playlist revisions/change stream, API manifest and contract tests. Later commits through `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` add rehearsal/validation tooling and phase documentation, not routes or migrations.
 **Verified release evidence:** Docker #762 on `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc` completed validation and trusted-main signing; tested image/rollback inputs, SLSA provenance, SBOM attestations and signed immutable release manifest all passed. This is CI release evidence, not registry publication or deployment.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
@@ -932,3 +932,16 @@
 - حالة CI على commit إضافة الاختبارات: **PENDING** حتى اكتمال التشغيلات؛ لا يُعلن PASS قبل نتائجها.
 - هذا لا يعني اعتماد مسودة D1 ولا إغلاق جميع حالات D3. ما زالت تغطية الاحتفاظ/الـACK الحالية محكومة بقرار الجهاز والسياسة، وتبقى عمليات D2/D4 التي تغيّر العقد محجوبة حتى اعتماد D1. D4 static audit مكتمل أصلاً؛ لا يبدأ تنفيذه من هذه الشريحة.
 - لا تغيير في مستودع `m5ham3ds/RAVEN23` أو في قواعد الإنتاج أو الأسرار أو مزودي الخدمات أو النشر. `main` هو الفرع الوحيد.
+
+
+## 66. اعتماد D1 وتنفيذ حارس D2 لمؤشرات Bookmark/Playlist — 13 ديسمبر 2026
+
+- وافق المالك صراحة على مسودة D1 كأساس للتنفيذ؛ تم تسجيل الاختيارات التشغيلية في phases/DECISIONS.md تحت D-058 وتحديث تقرير D1 من DRAFT إلى OWNER-APPROVED BASELINE.
+- v2 يبقى opt-in، وv1 الصحيح يبقى متوافقاً. سياسة الجهاز النشط هي token Sanctum غير ملغى/منتهي مع last_used_at خلال 90 يوماً؛ الجهاز الأقدم من ذلك يعتبر منتهياً لأغراض ACK retention، وعند رجوعه بعد تقدم retained floor يلزمه full resync.
+- حُدّث BookmarkSyncController لرفض cursor غير الصفري الذي لا يطابق صف change يخص المالك ونافذة revision المطلوبة.
+- حُدّث PlaylistSyncController لرفض cursor ما لم يطابق أحدث item-change row للمالك في نافذة snapshot؛ صفوف playlist entity لا تصلح لمؤشر صفحة العناصر.
+- الاستجابة الموحدة: HTTP 409 مع code=cursor_invalid وrequires_full_sync=true. لا يُعاد نجاح صفحة فارغة عند استخدام مؤشر غير صالح.
+- أضيفت اختبارات adversarial في SQLite Feature وPostgreSQL Integration للحساب الآخر، والمؤشر المرتفع/المجهول، والكيان الخطأ، والمؤشر خارج نافذة revisions، مع إبقاء اختبارات الصفحة الصحيحة وuntil_revision.
+- قيد موثق: integer v1 cursor لا يحمل توقيعاً ولا يمكنه إثبات مصدر الرقم إذا صادف أنه يطابق صفاً صالحاً آخر في نفس stream للمالك؛ لا ندعي أنه يعادل signed opaque v2. D4 bounded-pull وHMAC cursor v2 لم ينفذا في هذه الشريحة.
+- CI على commit السابق 7c1f1b868a5122215e2ee9d9347d4b56a763a56b اجتاز البوابات الأربع: Pint run 49057497221, Security 49057497222, Authentication 49057497249, Docker 49057497207. Docker أكد 192 Feature tests/2,120 assertions، و36 PostgreSQL integration tests/628 assertions (اختباران اختياريان skipped)، بما فيها اختبارات D3 الجديدة.
+- CI على commit حارس D2 الجديد يبقى PENDING حتى اكتمال التشغيلات الأربع؛ لا يُعلن D2 accepted قبل ذلك. لا production data, production DB, secrets, provider setup, deploy أو RAVEN23 app repository access.

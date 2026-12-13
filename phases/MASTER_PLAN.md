@@ -516,7 +516,7 @@ The Backend-only audit is recorded in `phases/reports/PRELAUNCH-SECTION-D-SYNC-S
 - Existing per-domain sync behavior is documented and backed by Feature/PostgreSQL tests: bookmark operations/tombstones; playlist operation log and snapshot revision; preferences revision/receipts; recently-watched timestamp conflict/tombstones; Wellness change journal and signed snapshot cursor; private-media journal.
 - No global multi-store write barrier, six-store snapshot epoch, aggregate manifest validator, or durable per-device ACK exists in Backend. Client-local requirements remain blocked by D-054.
 - Cursor contract mismatch and recently-watched retention/pagination issues are documented. No new runtime code, endpoint, or migration has been added.
-- Section D remains IN_PROGRESS. D1 is a non-approved contract draft; D2 static cursor-safety audit identified an unbound numeric-cursor completeness risk. D2 tests/guards, D3 retention-floor and D4 bounded-pull changes wait for approved API recovery semantics.
+- Section D remains IN_PROGRESS. D1 is owner-approved under D-058. D2 now has owner/domain/revision-window guards for v1 numeric cursors and adversarial SQLite/PostgreSQL tests; the new commit's CI must pass before D2 is accepted. D3's 90-day boundary and PostgreSQL ACK/compaction regression tests passed on the previous fully verified SHA. D4 static audit is complete; bounded-pull runtime remains separate and requires a stable snapshot strategy.
 
 
 ## 15. Section D2 — Cursor safety readiness — 10 December 2026
@@ -526,7 +526,7 @@ The D2 static audit is documented in `phases/reports/PRELAUNCH-SECTION-D2-CURSOR
 - Bookmark and Playlist queries filter by the authenticated owner, but the integer `next_cursor` is not cryptographically or logically bound to the owner/domain/revision window.
 - A foreign/high cursor can suppress eligible changes belonging to the current owner; this is a completeness risk, not evidence of cross-owner row disclosure.
 - Existing normal pagination and owner-isolation suites pass. Dedicated adversarial cursor-reuse tests are still required.
-- No code/API/schema change is authorized until D1's cursor-invalid/full-resync and v1 compatibility decisions are approved. Device-local barrier/manifest work remains outside Backend under D-054.
+- D1 is approved by owner decision D-058. The D2 v1 guard returns HTTP 409 cursor_invalid with requires_full_sync=true for unknown, foreign-owner, wrong-entity and out-of-window cursor values. Valid v1 pagination remains unchanged. Signed opaque v2 cursors remain the solution to numeric-origin ambiguity. Device-local barrier/manifest work remains outside Backend under D-054.
 
 
 ## 16. Section E1 وG1 — Notification Outbox readiness and provider-neutral operations telemetry — 10 December 2026
@@ -556,3 +556,15 @@ The D2 static audit is documented in `phases/reports/PRELAUNCH-SECTION-D2-CURSOR
 - The controller and both test clock helpers now use Carbon's epoch-millisecond value so the exact boundary can be tested deterministically. API payloads, route shapes, schema and retention constants are unchanged.
 - The four gates were green on the parent baseline `7eacf567fd736046e2d8c60c3443e504dd928c0c`; CI for the new test commit is pending and must be recorded after completion.
 - D3 is not declared fully closed: pending client-operation preservation, stale-device recovery and device lifecycle acceptance still require the approved D1 semantics. D1 remains draft/not approved; D2 and D4 contract-changing runtime work remain gated. D4's static audit is already complete.
+
+
+## 19. D1 owner approval and D2 v1 cursor guard — 13 December 2026
+
+- D1 was explicitly approved by the owner as the implementation baseline and the operational choices were recorded under D-058: opt-in v2, v1 valid-request compatibility, Sanctum/device identity, 90-day inactivity expiry for ACK-retention, tombstone/ACK rules and full-resync-before-upload.
+- Bookmark incremental pages now validate a non-zero cursor against the authenticated owner and requested revision window.
+- Playlist item pages validate that the cursor identifies the latest item-change row for the owner within the pinned revision window; playlist entity IDs are rejected.
+- Invalid cursors return HTTP 409 with cursor_invalid and requires_full_sync=true; no successful empty page is returned.
+- SQLite Feature and PostgreSQL Integration adversarial tests cover foreign-owner, unknown/high, wrong Playlist entity, out-of-window and valid initial cursors.
+- Numeric v1 cursor ambiguity under coincidental valid-ID collision remains documented. A signed owner/domain/device/snapshot-bound v2 cursor is still needed; no claim is made that D2 has cryptographic provenance.
+- Previous verified baseline 7c1f1b868a5122215e2ee9d9347d4b56a763a56b passed all four gates and included D3 regression coverage: 192 Feature / 2,120 assertions and 36 PostgreSQL / 628 assertions (two optional skips). CI for the D2 guard commit is pending.
+- D4 remains separate; its static audit is complete and implementation waits on a stable bounded-snapshot mechanism. D-054 remains unchanged.

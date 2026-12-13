@@ -348,6 +348,26 @@ class BookmarkSyncController extends Controller
                 ], 422);
             }
 
+            if (isset($validated['until_revision'])) {
+                $cursor = (int) ($validated['cursor'] ?? 0);
+                if ($cursor > 0) {
+                    $cursorIsValid = $connection->table('user_bookmark_changes')
+                        ->where('id', $cursor)
+                        ->where('user_id', $userId)
+                        ->where('revision', '>', $sinceRevision)
+                        ->where('revision', '<=', (int) $validated['until_revision'])
+                        ->exists();
+
+                    if ($cursorIsValid === false) {
+                        return response()->json([
+                            'success' => false,
+                            'code' => 'cursor_invalid',
+                            'requires_full_sync' => true,
+                        ], 409);
+                    }
+                }
+            }
+
             $hashes = [];
             foreach ($validated['operations'] ?? [] as $operation) {
                 $normalized = $this->normalizeVersionedOperation($operation);

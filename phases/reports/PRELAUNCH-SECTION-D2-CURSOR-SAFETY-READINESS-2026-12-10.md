@@ -1,7 +1,7 @@
 # Section D2 — Bookmark and Playlist Cursor Safety Readiness Audit
 
 **Date:** 10 December 2026  
-**Status:** STATIC AUDIT COMPLETE — D2 implementation remains WAITING_DECISION.  
+**Status:** STATIC AUDIT COMPLETE; OWNER APPROVAL RECORDED 13 DECEMBER 2026; v1 cursor guard implementation and cross-database tests added (CI pending).  
 **Repository:** `m5ham3ds/RAVEN23-BACKEND`  
 **Branch:** `main` only  
 **Baseline:** `cf7fdaf6f2ad2cfc7f00d8e17bdac5f0611166cc`  
@@ -95,3 +95,24 @@ D1 remains **DRAFT — NOT APPROVED FOR IMPLEMENTATION**. Before D2 changes the 
 D-054 continues to prohibit opening or modifying `m5ham3ds/RAVEN23`. Device-wide write barrier, local manifest, and client-side cursor invalidation therefore remain outside this repository's scope.
 
 **Next permitted Backend action:** once the D1 response semantics are approved, add the focused adversarial tests first, apply the minimal owner/domain/window guard, then run SQLite/PostgreSQL tests and all four CI gates on one exact `main` SHA. Until then, keep runtime behavior unchanged and continue only with non-invasive contract/readiness analysis.
+
+
+## 8. Owner approval and D2 implementation slice — 13 December 2026
+
+The owner approved the D1 proposal as the implementation baseline (decision D-058). The selected invalid-cursor recovery response is HTTP 409 with success=false, code=cursor_invalid and requires_full_sync=true.
+
+### Runtime guards
+
+- Bookmark: a non-zero cursor must reference a user_bookmark_changes row belonging to the authenticated owner and satisfying since_revision < revision <= until_revision.
+- Playlist: a non-zero page cursor must identify the authenticated owner's latest item-change row in the requested revision window. Playlist-entity rows are not valid item-page cursors.
+- Zero remains the initial-page sentinel. Existing valid v1 request and response fields are unchanged.
+
+### Regression coverage
+
+Feature (SQLite) and PostgreSQL integration tests exercise foreign-owner cursors whose numeric values exceed the current owner's available rows, unknown/high values, wrong Playlist entity cursors, out-of-window cursors, and the valid zero-cursor initial page. Existing same-owner 200-row pagination and pinned until_revision tests remain in place.
+
+### Compatibility and known limitation
+
+Invalid non-zero cursors now receive explicit full-resync recovery instead of a successful incomplete page. v1 numeric cursors are not cryptographically signed. If a foreign cursor number coincidentally identifies a valid row in the target owner's same stream and revision window, the server cannot infer its origin from an integer alone. The approved signed opaque v2 cursor is needed to bind owner/domain/device/snapshot claims and remove this ambiguity.
+
+D4 bounded-pull runtime and its stable snapshot mechanism are not implemented in this slice. CI for this D2 commit is pending until all four exact-SHA gates complete.

@@ -1,7 +1,7 @@
 # Section D1 — مقترح عقد موحد للمزامنة والـSnapshot والـACK
 
 **التاريخ:** 10 ديسمبر 2026  
-**الحالة:** DRAFT — design proposal only; NOT APPROVED FOR IMPLEMENTATION.  
+**الحالة:** OWNER-APPROVED BASELINE — approved 13 December 2026 by explicit owner direction; implementation proceeds in ordered Backend slices.  
 **المستودع:** m5ham3ds/RAVEN23-BACKEND  
 **الفرع:** main فقط  
 **مراجع التدقيق:** 05f7af0f3f1254f488bca87fe95f4f3cc2a5cf4e ونتائج Section D audit.
@@ -145,3 +145,20 @@
 5. Reopen D-054 only if local snapshot manifest/write-barrier implementation and Flutter tests are authorized.
 
 Until these decisions are recorded, keep existing production behavior unchanged, preserve source rows/tombstones according to the current code, and do not create routes, tables, migrations, or secrets for this proposal.
+
+
+## 10. Owner approval and selected operational semantics — 13 December 2026
+
+The owner explicitly approved this D1 proposal as the implementation baseline. Decision D-058 records the approval and the concrete policy selections:
+
+- v2 is opt-in/additive; valid v1 requests keep their existing behavior. v1 is not removed before a separate deprecation decision.
+- Device identity comes only from the authenticated Sanctum token's device_id plus the matching owner-scoped user_devices record.
+- A device is active when it has an unrevoked/unexpired Sanctum token with last_used_at in the rolling 90-day window. An active legacy token without a device identity conservatively blocks tombstone compaction. More than 90 days of inactivity expires the device for ACK-retention purposes; returning clients below the retained floor must complete a full resync.
+- Tombstones become eligible for compaction only after the 90-day minimum and after every active device has ACKed the tombstone revision. The retained floor is monotonic.
+- Download ACK is device/domain scoped, tied to a revision issued by the server, monotonic, and idempotent for duplicates. Upload receipt is not a download ACK.
+- A stale checkpoint or invalid/expired cursor requires explicit HTTP 409 recovery. A request attempting to upload while full recovery is required is rejected before writes. The client must preserve pending local operations and their original operation IDs until the full snapshot is durable and ACKed.
+- The selected recovery envelope is success=false, code=cursor_invalid or the domain-specific full_sync_required, and requires_full_sync=true.
+- v2 opaque cursors are HMAC-signed and bound to owner, domain, device, since revision, snapshot revision, last-change marker, and issue time. v1 numeric cursors remain transitional and receive owner/domain/window validation; a numeric collision that coincidentally references a valid row in the target owner's same stream/window cannot prove provenance.
+- D-054 remains active. This approval authorizes Backend work only; the Flutter repository remains out of scope.
+
+The first approved implementation slice is D2: add v1-compatible cursor guards and adversarial SQLite/PostgreSQL tests. D4 remains separate until a stable paging snapshot strategy is selected and implemented.

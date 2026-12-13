@@ -101,6 +101,26 @@ class PlaylistSyncController extends Controller
                 ];
             }
 
+            if ($pageRequest && $cursor !== null && $cursor > 0) {
+                $cursorIsValid = $connection->table('user_playlist_changes as c')
+                    ->where('c.id', $cursor)
+                    ->where('c.user_id', $userId)
+                    ->where('c.entity_type', 'item')
+                    ->where('c.revision', '>', $sinceRevision)
+                    ->where('c.revision', '<=', $untilRevision)
+                    ->whereRaw(
+                        'c.id = (SELECT MAX(c2.id) FROM user_playlist_changes c2 '.
+                        'WHERE c2.user_id = c.user_id AND c2.entity_type = c.entity_type '.
+                        'AND c2.entity_key = c.entity_key AND c2.revision > ? AND c2.revision <= ?)',
+                        [$sinceRevision, $untilRevision],
+                    )
+                    ->exists();
+
+                if ($cursorIsValid === false) {
+                    return ['invalid_cursor' => true];
+                }
+            }
+
             $results = [];
             if (! $pageRequest) {
                 foreach ($validated['operations'] ?? [] as $operation) {
@@ -182,6 +202,14 @@ class PlaylistSyncController extends Controller
                     'until_revision' => ['The requested playlist snapshot is not available.'],
                 ],
             ], 422);
+        }
+
+        if (($result['invalid_cursor'] ?? false) === true) {
+            return response()->json([
+                'success' => false,
+                'code' => 'cursor_invalid',
+                'requires_full_sync' => true,
+            ], 409);
         }
 
         return response()->json([

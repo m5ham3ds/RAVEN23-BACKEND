@@ -228,6 +228,133 @@ class PostgresPlaylistSyncTest extends TestCase
         ]);
     }
 
+    public function test_postgresql_foreign_wrong_entity_unknown_and_out_of_window_playlist_cursors_require_full_resync(): void
+    {
+        $current = $this->createAccount();
+        $foreign = $this->createAccount();
+        $playlistId = '11111111-1111-4111-8111-111111111111';
+
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'operations' => [
+                    [
+                        'operation_id' => '47000000-0000-4000-8000-000000000001',
+                        'action' => 'playlist.create',
+                        'playlist_id' => $playlistId,
+                        'name' => 'PostgreSQL current list',
+                    ],
+                    [
+                        'operation_id' => '47000000-0000-4000-8000-000000000002',
+                        'action' => 'item.add',
+                        'playlist_id' => $playlistId,
+                        'media_type' => 'movie',
+                        'media_id' => 550,
+                        'title' => 'Current item one',
+                    ],
+                    [
+                        'operation_id' => '47000000-0000-4000-8000-000000000003',
+                        'action' => 'item.add',
+                        'playlist_id' => $playlistId,
+                        'media_type' => 'movie',
+                        'media_id' => 551,
+                        'title' => 'Current item two',
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 3)
+            ->assertJsonCount(2, 'items');
+
+        $playlistEntityCursor = (int) DB::table('user_playlist_changes')
+            ->where('user_id', $current['id'])
+            ->where('entity_type', 'playlist')
+            ->value('id');
+        $outOfWindowCursor = (int) DB::table('user_playlist_changes')
+            ->where('user_id', $current['id'])
+            ->where('entity_type', 'item')
+            ->where('revision', 2)
+            ->value('id');
+
+        $foreignOperations = [[
+            'operation_id' => '48000000-0000-4000-8000-000000000001',
+            'action' => 'playlist.create',
+            'playlist_id' => $playlistId,
+            'name' => 'PostgreSQL foreign list',
+        ]];
+        for ($index = 1; $index <= 201; $index++) {
+            $foreignOperations[] = [
+                'operation_id' => sprintf('48000000-0000-4000-8000-%012d', $index),
+                'action' => 'item.add',
+                'playlist_id' => $playlistId,
+                'media_type' => 'movie',
+                'media_id' => 1000 + $index,
+                'title' => 'Foreign item '.$index,
+            ];
+        }
+
+        Auth::forgetGuards();
+        $foreignFirstPage = $this->withToken($foreign['token'])
+            ->postJson('/api/v1/sync/playlists', ['operations' => $foreignOperations])
+            ->assertOk()
+            ->assertJsonCount(200, 'items');
+        $foreignCursor = (int) $foreignFirstPage->json('next_cursor');
+        $this->assertGreaterThan($outOfWindowCursor, $foreignCursor);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 1,
+                'until_revision' => 3,
+                'cursor' => $foreignCursor,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 0,
+                'until_revision' => 3,
+                'cursor' => $playlistEntityCursor,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 2,
+                'until_revision' => 3,
+                'cursor' => $outOfWindowCursor,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 1,
+                'until_revision' => 3,
+                'cursor' => 999999999,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'cursor_invalid')
+            ->assertJsonPath('requires_full_sync', true);
+
+        Auth::forgetGuards();
+        $this->withToken($current['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'since_revision' => 0,
+                'until_revision' => 3,
+                'cursor' => 0,
+            ])
+            ->assertOk()
+            ->assertJsonCount(2, 'items');
+    }
+
     protected function tearDown(): void
     {
         foreach (array_reverse($this->createdTokens) as $tokenId) {

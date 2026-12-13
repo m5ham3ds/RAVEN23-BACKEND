@@ -235,3 +235,12 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 - [D3 regression verification report](reports/PRELAUNCH-SECTION-D3-RETENTION-REGRESSION-VERIFICATION-2026-12-13.md).
 - Added an exact 90-day/90-days-plus-1ms Feature test and a PostgreSQL full-snapshot → ACK → tombstone-compaction parity test. CI for the new test commit is pending.
 - This does not approve D1 or close all D3 acceptance cases. D2 and D4 contract-changing runtime work remain gated; D4 static audit is already complete.
+
+
+## Section D1/D2 — owner approval and cursor safety implementation — 13 December 2026
+
+- D1 implementation baseline approved by the owner and recorded as D-058 in DECISIONS.md; v2 remains opt-in and valid v1 behavior is preserved.
+- Added v1 cursor checks for authenticated owner/revision window (Bookmark) and owner/item-entity/latest row/revision window (Playlist). Invalid values return HTTP 409 cursor_invalid with requires_full_sync=true.
+- Added adversarial SQLite and PostgreSQL integration tests for foreign-owner, unknown/high, wrong entity, out-of-window and valid initial cursors. The new commit's CI is pending.
+- Numeric v1 cursors remain transitional and are not cryptographically signed; D1's signed owner/domain/device-bound v2 cursor is the future-proof contract. D4 bounded-pull implementation is not part of D2.
+- No Flutter repository access; D-054 remains in force.

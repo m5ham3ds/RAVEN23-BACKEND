@@ -188,3 +188,18 @@ The sync endpoints require Sanctum authentication and derive the owner from the 
 3. Preserve existing response fields consumed by clients unless a separately versioned migration is deliberately introduced.
 4. Do not place provider-specific hostnames, secret values, bearer tokens, PII or production database values in the manifest or test fixtures.
 5. CI must pass on the exact commit before the contract change is considered accepted.
+
+
+## Invalid incremental sync cursor recovery
+
+For revision-aware Bookmark and Playlist pagination, a non-zero integer cursor must identify a change row belonging to the authenticated account and the requested revision window. Playlist cursors must identify an item-change row, not a playlist-entity row.
+
+An unknown, foreign-owner, wrong-entity, or out-of-window cursor returns HTTP 409:
+
+    {
+      "success": false,
+      "code": "cursor_invalid",
+      "requires_full_sync": true
+    }
+
+Clients must discard the incomplete page sequence and request a fresh full snapshot. They must not treat an empty page from an invalid cursor as proof that synchronization is complete. Valid v1 pagination parameters and successful response shapes remain unchanged. Integer cursors are transitional and are not cryptographically bound; the opt-in v2 contract uses signed owner/domain/device-bound opaque cursors.
