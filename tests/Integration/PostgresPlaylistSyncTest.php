@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
+use Throwable;
 
 class PostgresPlaylistSyncTest extends TestCase
 {
@@ -360,7 +361,7 @@ class PostgresPlaylistSyncTest extends TestCase
         foreach (array_reverse($this->createdTokens) as $tokenId) {
             try {
                 DB::table('personal_access_tokens')->where('id', $tokenId)->delete();
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Preserve the original assertion failure.
             }
         }
@@ -368,7 +369,7 @@ class PostgresPlaylistSyncTest extends TestCase
         foreach (array_reverse($this->createdUsers) as $userId) {
             try {
                 DB::table('users')->where('id', $userId)->delete();
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Foreign keys clean up the synthetic account's data.
             }
         }

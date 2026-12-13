@@ -73,3 +73,8 @@ The first D2 CI attempt exposed a fixture issue in the new Playlist foreign-owne
 ## Pint formatting correction — 13 December 2026
 
 The corrected foreign Playlist fixture passed the full SQLite Feature suite (194 tests, 2,162 assertions). Pint then exposed one pre-existing extra blank line between methods in `PostgresPlaylistSyncTest.php`, because the file became part of the changed-PHP set. The extra blank line was removed; no test behavior or application logic changed. CI for this final formatting correction is pending.
+
+
+## Additional Pint correction — 13 December 2026
+
+After removing the extra blank line, Pint exposed the file's existing fully-qualified Throwable catches. Added the global Throwable import and changed both catches to use the imported symbol. This is an import/style-only change. CI for the new commit is pending.
