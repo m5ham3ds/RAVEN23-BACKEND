@@ -997,3 +997,11 @@
 - أضيفت تغطية SQLite وPostgreSQL للصفحات المتعددة وثبات snapshot تحت كتابة لاحقة وcursor tampering/replay وACK النهائي وcleanup.
 - **حالة D4:** تنفيذ Backend أُضيف على main؛ CI للالتزام الجديد لم يُقبل بعد. لا تُسجل D4 COMPLETE قبل نجاح البوابات الأربع على SHA التنفيذ.
 - D-054 وmain-only مستمران؛ لا عمل على مستودع التطبيق ولا بيانات production أو أسرار أو خدمات خارجية.
+
+
+## 73. معالجة فشل Pint الأولي على D4 — 14 ديسمبر 2026
+
+- فشل Pint run `49179864765` على SHA `86a49e0fed5743f6c2fd83e1fbc7c1da737529f6` بسبب مخالفات تنسيق فقط: `class_attributes_separation` في Command وFeature/PG tests، `control_structures` في RecentlyWatchedSyncController، و`no_extra_blank_lines` في routes/console.php.
+- سجل Pint أكد عدم وجود أخطاء syntax في ملفات PHP الستة التي فحصها.
+- أُصلحت صيغ التحكم، وفصل خصائص command، والأسطر الفارغة في console route وPostgreSQL test. لا تغيير مقصود في سلوك runtime.
+- **الحالة:** ينتظر التحقق من Pint على الالتزام الإصلاحي، وكذلك Docker وSecurity؛ لا يُسجل D4 مقبولًا قبل البوابات الأربع على SHA نهائي واحد.

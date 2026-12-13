@@ -36,3 +36,8 @@ SQLite Feature tests cover paging, stable snapshot under later writes, cursor re
 ## Safety and status
 
 No app repo was read or changed; no production database, secrets, provider settings, registry publication, deployment or cutover was touched. D-054 remains in force. The four CI gates for the implementation SHA must pass before D4 is marked accepted or complete.
+
+
+## Pint formatting correction
+
+The first exact-SHA Pint attempt (`49179864765`) found formatting-only findings in class-attribute separation, compact control structures and extra blank lines. PHP syntax checks passed for all six changed PHP files. These findings are being corrected in a follow-up main commit; the implementation is not marked CI-accepted until all four gates pass on one exact final SHA.

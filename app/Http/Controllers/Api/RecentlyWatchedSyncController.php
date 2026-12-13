@@ -534,7 +534,11 @@ class RecentlyWatchedSyncController extends Controller
         $episodes = [];
         foreach ($visibleRows as $row) {
             $item = $this->serializeSnapshotRow($row, (string) $row->media_type, $serverTime);
-            if ($row->media_type === 'movie') { $movies[] = $item; } else { $episodes[] = $item; }
+            if ($row->media_type === 'movie') {
+                $movies[] = $item;
+            } else {
+                $episodes[] = $item;
+            }
         }
 
         return ['snapshot_id' => $snapshotId, 'movies' => $movies, 'episodes' => $episodes,
@@ -560,7 +564,9 @@ class RecentlyWatchedSyncController extends Controller
         }
 
         $now = now()->timestamp;
-        if ((int) $claims['issued_at'] > $now + 60) { return $this->invalidCursorResponse(); }
+        if ((int) $claims['issued_at'] > $now + 60) {
+            return $this->invalidCursorResponse();
+        }
         if ($now - (int) $claims['issued_at'] > self::SYNC_CURSOR_TTL_SECONDS) {
             return response()->json(['success' => false, 'code' => 'cursor_expired', 'requires_full_sync' => true], 409);
         }
@@ -609,7 +615,11 @@ class RecentlyWatchedSyncController extends Controller
         $episodes = [];
         foreach ($visibleRows as $row) {
             $item = $this->serializeSnapshotRow($row, (string) $row->media_type, (int) $snapshot->server_time_utc);
-            if ($row->media_type === 'movie') { $movies[] = $item; } else { $episodes[] = $item; }
+            if ($row->media_type === 'movie') {
+                $movies[] = $item;
+            } else {
+                $episodes[] = $item;
+            }
         }
 
         return response()->json([
@@ -680,14 +690,23 @@ class RecentlyWatchedSyncController extends Controller
             return null;
         }
         $expected = hash_hmac('sha256', $parts[0], (string) config('app.key'));
-        if (! hash_equals($expected, $parts[1])) { return null; }
+        if (! hash_equals($expected, $parts[1])) {
+            return null;
+        }
         $normalized = strtr($parts[0], '-_', '+/');
         $padding = strlen($normalized) % 4;
-        if ($padding !== 0) { $normalized .= str_repeat('=', 4 - $padding); }
+        if ($padding !== 0) {
+            $normalized .= str_repeat('=', 4 - $padding);
+        }
         $decoded = base64_decode($normalized, true);
-        if ($decoded === false) { return null; }
-        try { $claims = json_decode($decoded, true, 512, JSON_THROW_ON_ERROR); }
-        catch (JsonException) { return null; }
+        if ($decoded === false) {
+            return null;
+        }
+        try {
+            $claims = json_decode($decoded, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
         return is_array($claims) ? $claims : null;
     }
 

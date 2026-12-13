@@ -312,7 +312,6 @@ class PostgresRecentlyWatchedSyncTest extends TestCase
         ]);
     }
 
-
     public function test_postgresql_v2_materialized_recent_snapshot_pages_are_stable_and_ack_after_completion(): void
     {
         $account = $this->createAccount();

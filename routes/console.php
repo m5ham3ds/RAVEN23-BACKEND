@@ -8,7 +8,6 @@ Artisan::command('inspire', function (): void {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-
 Schedule::command('notifications:outbox-dispatch')
     ->everyMinute()
     ->withoutOverlapping(5);
@@ -18,7 +17,6 @@ if ((bool) config('filesystems.private_media_orphan_cleanup_enabled', false)) {
         ->dailyAt('03:30')
         ->withoutOverlapping();
 }
-
 
 Schedule::command('sync:prune-recent-snapshots')
     ->everyFiveMinutes()

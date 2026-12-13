@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class PruneExpiredRecentlyWatchedSnapshots extends Command
 {
     protected $signature = 'sync:prune-recent-snapshots {--limit=1000}';
+
     protected $description = 'Delete expired materialized RecentlyWatched snapshots in a bounded batch';
 
     public function handle(): int
