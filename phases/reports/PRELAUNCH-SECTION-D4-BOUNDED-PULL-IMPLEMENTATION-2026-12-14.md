@@ -4,7 +4,7 @@
 **Repository:** `m5ham3ds/RAVEN23-BACKEND`  
 **Branch:** `main` only  
 **Pre-implementation fully CI-verified SHA:** `690057a6b79c85bf89c450e8958e13c136d96ada`  
-**Status:** IMPLEMENTED IN BACKEND — exact-SHA CI pending.
+**Status:** IMPLEMENTED — CI-ACCEPTED on exact main SHA `63de2a07e94c907905bb7e341884f6bca6170876` (14 December 2026).
 
 ## Entry evidence and selected design
 
@@ -98,3 +98,37 @@ Docker #813 on `aea32573cac8648cfeb5bcbe2d7da43b47c84253` passed the FrankenPHP 
 The repository inventory confirms 27 current migration files, including D4 migration `2026_12_14_000023_create_recent_media_sync_snapshots.php`. The synthetic legacy ledger remains unchanged at 9 rows: 8 current migration matches plus one historical orphan. The correct expected result is therefore 19 pending current migrations, 27 current migration ledger rows, and 28 total rows after preserving the one historical row.
 
 Updated the script's migration-count guard, post-migration distinct-current count, final/idempotent total-ledger counts, and terminal summary to 27 / 27 / 28 / 28 / 19 respectively. The legacy fixture and all data-preservation assertions remain unchanged. Acceptance is pending rerun of all four workflows on the corrected exact main SHA.
+
+## Final exact-SHA CI acceptance — 14 December 2026
+
+D4 is accepted on Backend `main` at `63de2a07e94c907905bb7e341884f6bca6170876`. The four required workflows all passed on this exact SHA:
+
+| Gate | Run | Result |
+|---|---:|---|
+| Docker validation | [#816](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199555) | SUCCESS — validation job 32/32; trusted-main signing 17/17 |
+| Security scans | [#562](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199558) | SUCCESS — 12/12 |
+| Pint format validation | [#560](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199563) | SUCCESS — 7/7; no PHP files were changed by the final shell/docs correction; Docker strict Pint step passed |
+| Authentication regression tests | [#438](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199668) | SUCCESS — 12/12 |
+
+### Test and rehearsal evidence
+
+- SQLite Feature suite: **196 passed / 2,199 assertions**.
+- PostgreSQL Integration suite: **39 passed / 683 assertions**, with two optional S3-only tests skipped. The separate disposable S3Mock suite passed **2 / 13 assertions**.
+- Authentication suite: SQLite **27 passed / 231 assertions**; PostgreSQL **4 passed / 99 assertions**.
+- PostgreSQL 18 legacy migration rehearsal: 27 current migration files; the synthetic legacy ledger begins with 9 rows (8 matching current migrations plus one historical orphan). The rehearsal applied **19 pending migrations**, preserved the historical row, and verified the final **28-row ledger**. The second migration invocation reported `Nothing to migrate`.
+- Encrypted PostgreSQL backup/restore passed in separate disposable databases: 3 synthetic accounts, 4 media rows and 2 event rows; all 10 constraints (including behavioral CHECK probes) and indexes matched.
+- Full-schema restore matched the migration ledger, public table inventory, schema definitions, sequence state, row counts and per-table content fingerprints.
+- Restricted application/migration role checks passed; the runtime application role could not create roles/databases or administer schema objects. Non-root HTTP startup/liveness and database-readiness contracts passed.
+- Isolated rollback rehearsal passed: current candidate routed HTTP 200, the stopped candidate produced the expected 502, and traffic switched to the prior rollback target which served successfully (post-rollback HTTP 200). This used disposable local containers/proxy only.
+- Trusted-main signing completed: SLSA provenance and CycloneDX SBOM attestations for the current image and rollback image; immutable release manifest also signed and verified. Attestation IDs: current provenance `80721913`, current SBOM `80721924`, rollback provenance `80721933`, rollback SBOM `80721944`, signed release manifest `80721957`. Manifest SHA-256: `111c7a8158540cb440cb6b816f0ead3c64a70a71c600b6485357bf9772d5e34c`.
+- Release bundle artifact: [`16706779608`](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199555/artifacts/16706779608). Synthetic restore evidence artifact: [`16706503736`](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199555/artifacts/16706503736).
+
+### Failure resolved during acceptance
+
+Docker #813 on SHA `aea32573cac8648cfeb5bcbe2d7da43b47c84253` failed only because `scripts/postgres-neon-legacy-migration-rehearsal.sh` still expected 26 migration files. The repository contained 27 after D4 migration `2026_12_14_000023_create_recent_media_sync_snapshots.php`. The synthetic fixture was unchanged: 9 starting ledger rows (8 current matches plus one historical orphan). The correct expected result was 19 pending migrations, 27 current migration rows and 28 total rows. After updating the migration-count guard, final/idempotent count assertions and terminal summary, Docker #816 passed the full PostgreSQL 18 rehearsal and subsequent backup/restore, smoke, rollback and signing steps.
+
+### Phase disposition and next gate
+
+D4 is accepted as a Backend-owned implementation slice; it does **not** complete Phase12A overall. The next planned D5 work — a device-wide cross-store write barrier, aggregate-only manifest and durable high-water delta/replay — is owned by the Flutter application repository and remains blocked by D-054. The Firebase exchange/legacy owner mapping still requires explicit project, UID, revocation and account-link decisions. Phase12B/12C and Phase13B remain gated by approved source/target, real backup/restore, cutover and operations approvals.
+
+No Flutter repository was opened or changed. No production database/data/secrets, external provider, registry push, deployment or cutover was accessed or executed.

@@ -2,9 +2,9 @@
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
-> latest fully CI-verified repository SHA before D4: `690057a6b79c85bf89c450e8958e13c136d96ada` — Docker #805, Security, Authentication and Pint all SUCCESS on the exact same SHA — 14 December 2026
-> latest application/API code-contract SHA: use the current `main` HEAD; D4 adds the first additive v2 bounded-pull contract after the previously recorded API SHA.
-> latest exact-main Docker evidence before D4: [#805](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49060630836) completed SQLite Feature 194/2,162; PostgreSQL 38/668 (two optional skips); S3Mock 2/13; PostgreSQL 18 rehearsal; synthetic encrypted/full-schema restore; runtime/rollback/signing checks.
+> Latest fully CI-verified D4 implementation SHA: `63de2a07e94c907905bb7e341884f6bca6170876` — Docker #816, Security #562, Authentication #438 and Pint #560 all SUCCESS on the exact same SHA — 14 December 2026.
+> Latest API code-contract SHA: `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot migration, signed cursor continuation and bounded cleanup.
+> Docker #816: SQLite Feature 196/2,199; PostgreSQL Integration 39/683 (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 legacy rehearsal applied 19 pending migrations and retained one historical ledger row; encrypted/full-schema restore, rollback and trusted-main signing all PASS. Release bundle artifact `16706779608`.
 > الفرع التشغيلي الوحيد: main
 
 هذا المجلد هو المرجع الرسمي لخطة تطوير Backend، والأدوات، وقرارات التصميم، وقواعد المستخدم، وحالة كل مرحلة، وأدلة اكتمالها.
@@ -41,7 +41,7 @@
 40. reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md — حالة فرع production واختلاف migrations في Neon.
 ## الحالة الحالية
 
-راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. آخر SHA اجتاز بوابات Backend الأربع بعد شريحة G1 هو `92aeb491b47e0b7dcd53f30b0e38691e7523374e` (Docker #787 / Security #533 / Authentication #409 / Pint #531؛ trusted-main signing وrollback ناجحان). Phase08/09/10/12/13 تبقى IN_PROGRESS وفق حدودها؛ Phase11 PAUSED/DEFERRED وPhase14/15 PROPOSED/ENTRY BLOCKED. E1 notification outbox audit مكتمل؛ G1 أضاف queue-depth aggregates دون heartbeat أو alerts. D1 معتمد؛ D2/D3 مقبولان على CI؛ تنفيذ D4 bounded pull أضيف وينتظر CI. D-054 يمنع مستودع التطبيق. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة. راجع `STATUS.md` و`PRELAUNCH-REMEDIATION-PLAN.md` و`DECISIONS.md`.
+راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. D4 bounded RecentlyWatched pull أصبحت CI-ACCEPTED على SHA `63de2a07e94c907905bb7e341884f6bca6170876`؛ Docker #816 وSecurity #562 وAuthentication #438 وPint #560 نجحت على SHA نفسه، مع trusted-main signing وrollback. D1/D2/D3/D4 backend slices مقبولة؛ Phase12A الكلية تبقى IN_PROGRESS بسبب D5 device-wide barrier/manifest/delta وowner re-key/Firebase exchange المحجوبة بـD-054 وقرارات الهوية. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة.
 
 `main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
 
@@ -250,4 +250,10 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 
 - D1 was approved under D-058 on 13 December; v1 stays compatible and v2 remains opt-in.
 - D2 cursor guards and D3 retention regression coverage are CI-accepted on main SHA `690057a6b79c85bf89c450e8958e13c136d96ada` (Docker #805, Security, Authentication and Pint all successful).
-- D4 implementation report: `reports/PRELAUNCH-SECTION-D4-BOUNDED-PULL-IMPLEMENTATION-2026-12-14.md`; current implementation change awaits its own exact-SHA CI result.
+- D4 implementation report: `reports/PRELAUNCH-SECTION-D4-BOUNDED-PULL-IMPLEMENTATION-2026-12-14.md`; CI acceptance report: `reports/PRELAUNCH-SECTION-D4-CI-ACCEPTANCE-2026-12-14.md`. D4 is accepted on `63de2a07e94c907905bb7e341884f6bca6170876`; D5 remains app-owned and blocked by D-054.
+
+## D4 acceptance and next gate — 14 December 2026
+
+D4 bounded RecentlyWatched paging is accepted on Backend main SHA `63de2a07e94c907905bb7e341884f6bca6170876`. All four CI workflows and trusted-main signing passed. See `reports/PRELAUNCH-SECTION-D4-CI-ACCEPTANCE-2026-12-14.md` for the exact runs, test totals, PostgreSQL 18 migration-ledger correction, backup/restore, rollback and attestation evidence.
+
+The next planned slice is D5: a device-wide cross-store write barrier, aggregate-only manifest and durable delta/replay contract. That work is owned by the Flutter application's local stores and remains blocked by D-054. Backend-only work does not authorize opening or changing the app repository, selecting a Firebase identity policy, or running a real source/target migration.
