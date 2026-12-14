@@ -64,25 +64,36 @@ final class NotificationOutboxService
             throw new RuntimeException('The push notification payload exceeds the 4 KiB limit.');
         }
 
-        $subscriptions = UserPushSubscription::query()
+        // Capture a high-water mark so subscriptions registered after this
+        // fan-out starts are not pulled into a later chunk of the same event.
+        $maxSubscriptionId = UserPushSubscription::query()
             ->where('user_id', $user->getKey())
             ->where('provider', $provider)
-            ->orderBy('id')
-            ->get(['id']);
+            ->max('id');
+
+        if ($maxSubscriptionId === null) {
+            return [];
+        }
 
         $outboxIds = [];
-        foreach ($subscriptions as $subscription) {
-            $outboxIds[] = $this->enqueue(
-                $user,
-                'push_delivery',
-                [
-                    'subscription_id' => (int) $subscription->getKey(),
-                    'provider' => $provider,
-                    'message' => $message,
-                ],
-                'push-delivery:'.$user->getKey().':'.$subscription->getKey().':'.$eventKey,
-            );
-        }
+        UserPushSubscription::query()
+            ->where('user_id', $user->getKey())
+            ->where('provider', $provider)
+            ->where('id', '<=', $maxSubscriptionId)
+            ->chunkById(100, function ($subscriptions) use ($user, $provider, $message, $eventKey, &$outboxIds): void {
+                foreach ($subscriptions as $subscription) {
+                    $outboxIds[] = $this->enqueue(
+                        $user,
+                        'push_delivery',
+                        [
+                            'subscription_id' => (int) $subscription->getKey(),
+                            'provider' => $provider,
+                            'message' => $message,
+                        ],
+                        'push-delivery:'.$user->getKey().':'.$subscription->getKey().':'.$eventKey,
+                    );
+                }
+            }, 'id');
 
         return $outboxIds;
     }
