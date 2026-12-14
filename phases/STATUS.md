@@ -1051,3 +1051,11 @@
 - أضيفت خطوة تشخيص مؤقتة في `.github/workflows/pint-format-report.yml` لتشغيل Pint formatter على نسخة CI المؤقتة عند فشل التحقق، ثم طباعة `git diff` الناتج دون تحويل فشل الاختبار إلى نجاح.
 - دفعة هذا التغيير تتضمن ملف PHP متغيرًا كي تعمل بوابة Pint التشخيصية فعليًا. سيتم تطبيق الفرق الدقيق على المصدر ثم إزالة خطوة التشخيص المؤقتة.
 - لا تعتمد D4 حتى نجاح Pint وDocker وSecurity وAuthentication على SHA نهائي واحد مع PostgreSQL Integration كاملة.
+
+
+## 80. إصلاح مخرجات Pint الدقيقة وإزالة خطوة التشخيص المؤقتة — 14 ديسمبر 2026
+
+- تشغيل Pint التشخيصي في #557 على SHA `b02f1555f445955e9a995009b13dcfe5b8187067` أكد أن مخالفة `blank_line_before_statement` لا تخص شرط cursor؛ بل طلب Pint سطرًا فارغًا قبل أربعة أوامر `return` في الدوال `snapshotRowsPage` و`serializeSnapshotRow` و`encodeSyncCursor` و`decodeSyncCursor`.
+- طُبقت الأسطر الأربعة حرفيًا من diff الذي أنتجه Laravel Pint. لا تغيير في التعبيرات أو ترتيب التنفيذ أو API.
+- أزيلت خطوة `Capture Pint normalization diff when validation fails` المؤقتة وأعيد ملف `pint-format-report.yml` إلى محتواه السابق.
+- **الحالة:** ينتظر هذا الالتزام نتائج البوابات الأربع، مع ضرورة أن يتجاوز Docker خطوة Pint ثم يثبت PostgreSQL Integration وrehearsals.

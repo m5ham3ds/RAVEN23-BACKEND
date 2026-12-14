@@ -84,3 +84,8 @@ On `b575afa543d83522af6e759f1e2dbe63314a40ca`, Authentication and Security passe
 ## Pint diagnostic instrumentation — 14 December 2026
 
 The last run still reported the truncated `blank_line_before_statement` finding after the preceding spacing attempt. A temporary failure-only diagnostic step now runs the Pint formatter against the ephemeral CI workspace and prints the resulting diff. This is intentionally not a passing validation: the failed `--test` step remains failed. The following source-changing commit triggers the diagnostic so the exact formatter patch can be applied; the temporary workflow step will be removed immediately afterward.
+
+
+## Exact Pint normalization and diagnostic cleanup — 14 December 2026
+
+The temporary failure-only Pint diagnostic on `b02f1555f445955e9a995009b13dcfe5b8187067` ran the formatter and emitted its actual patch. The remaining `blank_line_before_statement` finding required one blank line before four return statements in these helpers: `snapshotRowsPage`, `serializeSnapshotRow`, `encodeSyncCursor`, and `decodeSyncCursor`. Applied those exact four formatting changes without modifying logic. Removed the temporary diagnostic workflow step in the same commit and restored the ordinary Pint validation workflow. Re-run all four acceptance workflows, including PostgreSQL integration and rehearsal steps after Docker's Pint gate.

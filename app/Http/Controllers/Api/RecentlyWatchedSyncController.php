@@ -666,6 +666,7 @@ class RecentlyWatchedSyncController extends Controller
                     });
             });
         }
+
         return $query->orderBy('revision')->orderBy('media_type')->orderBy('media_id')->limit($limit + 1)->get();
     }
 
@@ -674,6 +675,7 @@ class RecentlyWatchedSyncController extends Controller
         $metadata = json_decode((string) $row->metadata, true);
         $metadata = is_array($metadata) ? $metadata : [];
         $idField = $type === 'movie' ? 'movie_id' : 'episode_id';
+
         return [
             ...$metadata, 'id' => (int) $row->media_id, $idField => (int) $row->media_id,
             'elapsed' => (int) $row->elapsed, 'remaining' => (int) $row->remaining,
@@ -686,6 +688,7 @@ class RecentlyWatchedSyncController extends Controller
     private function encodeSyncCursor(array $claims): string
     {
         $payload = rtrim(strtr(base64_encode(json_encode($claims, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+
         return $payload.'.'.hash_hmac('sha256', $payload, (string) config('app.key'));
     }
 
@@ -714,6 +717,7 @@ class RecentlyWatchedSyncController extends Controller
         } catch (JsonException) {
             return null;
         }
+
         return is_array($claims) ? $claims : null;
     }
 
