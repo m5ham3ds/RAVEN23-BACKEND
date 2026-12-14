@@ -1044,3 +1044,10 @@
 - انتهى بناء صورة FrankenPHP واختبار SQLite بنجاح، وبُنيت صورة PostgreSQL ونجح فحص S3Mock؛ لكن Docker توقف عند Pint قبل اختبارات PostgreSQL Integration والـrehearsals التالية.
 - تمت إضافة سطر فارغ بين فك cursor والتحقق من claims، كتصحيح تنسيقي فقط.
 - **الحالة:** D4 ما زالت بانتظار إعادة البوابات الأربع على commit الإصلاح، بما في ذلك PostgreSQL Integration كاملة.
+
+
+## 79. تشخيص نهائي لموضع مخالفة Pint في D4 — 14 ديسمبر 2026
+
+- أضيفت خطوة تشخيص مؤقتة في `.github/workflows/pint-format-report.yml` لتشغيل Pint formatter على نسخة CI المؤقتة عند فشل التحقق، ثم طباعة `git diff` الناتج دون تحويل فشل الاختبار إلى نجاح.
+- دفعة هذا التغيير تتضمن ملف PHP متغيرًا كي تعمل بوابة Pint التشخيصية فعليًا. سيتم تطبيق الفرق الدقيق على المصدر ثم إزالة خطوة التشخيص المؤقتة.
+- لا تعتمد D4 حتى نجاح Pint وDocker وSecurity وAuthentication على SHA نهائي واحد مع PostgreSQL Integration كاملة.

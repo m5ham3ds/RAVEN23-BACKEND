@@ -553,7 +553,6 @@ class RecentlyWatchedSyncController extends Controller
 
         $device = $this->authenticatedDeviceContext($request, $userId);
         $claims = $this->decodeSyncCursor((string) $validated['cursor']);
-
         if ($device === null || $claims === null || ($claims['v'] ?? null) !== 2
             || ($claims['domain'] ?? null) !== 'recent' || (int) ($claims['user_id'] ?? -1) !== $userId
             || (string) ($claims['device_id'] ?? '') !== $device['device_id']

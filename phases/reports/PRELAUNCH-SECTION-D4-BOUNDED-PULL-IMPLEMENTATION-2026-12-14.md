@@ -79,3 +79,8 @@ A final source review of the positive-predicate formatting change found that the
 ## Third CI failure analysis and corrective update — 14 December 2026
 
 On `b575afa543d83522af6e759f1e2dbe63314a40ca`, Authentication and Security passed; Docker and Pint failed at the same changed-file Pint step. The only remaining style finding was `blank_line_before_statement` in `RecentlyWatchedSyncController.php`. Runtime image build, SQLite tests and S3Mock completed successfully; Docker skipped PostgreSQL integration and later rehearsal steps because Pint is a hard gate. Added the missing blank line between cursor decoding and claim validation. Re-run all four workflows on the new exact main SHA; D4 stays pending until PostgreSQL integration and all CI gates pass.
+
+
+## Pint diagnostic instrumentation — 14 December 2026
+
+The last run still reported the truncated `blank_line_before_statement` finding after the preceding spacing attempt. A temporary failure-only diagnostic step now runs the Pint formatter against the ephemeral CI workspace and prints the resulting diff. This is intentionally not a passing validation: the failed `--test` step remains failed. The following source-changing commit triggers the diagnostic so the exact formatter patch can be applied; the temporary workflow step will be removed immediately afterward.
