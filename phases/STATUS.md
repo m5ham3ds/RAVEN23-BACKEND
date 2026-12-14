@@ -1013,3 +1013,12 @@
 - شريحة التنسيق الثانية لم تتضمن Feature test ضمن قائمة الملفات المعدّلة؛ لذلك أُدرج الآن في نطاق التحقق مع إصلاح الفصل النهائي للصنف.
 - تم تعديل مواضع unary-operator المتأثرة وفق تقرير Pint وإزالة الفراغ الزائد قبل قفل صنف SQLite.
 - **الحالة:** ينتظر التحقق الكامل من Pint وDocker وSecurity وAuthentication على SHA إصلاحي واحد. لا تُعتمد D4 قبل نجاحها جميعًا.
+
+
+## 75. إصلاح بوابات D4 بعد فشل CI على b983ba5b — 14 ديسمبر 2026
+
+- على SHA `b983ba5be96d74501d898bb81dd183c45b270df5`: Authentication #49181161980 SUCCESS؛ Security #49181161961 SUCCESS؛ Docker #49181162008 FAILURE؛ Pint #49181161989 FAILURE.
+- فشل Docker لم يكن في بناء الصورة أو اختبارات SQLite: انتهت SQLite Feature suite بـ196 passed / 2,199 assertions، ونجح S3Mock. أوقف Docker عند خطوة Pint الداخلية قبل PostgreSQL Integration وrehearsals.
+- Pint كشف مخالفتين: `not_operator_with_successor_space` في PruneExpiredRecentlyWatchedSnapshots و`whitespace_after_comma_in_array` في RecentlyWatchedSyncController. صححت المسافة بعد `!` والفواصل في عمود snapshot.
+- أعدت أيضًا استخدام `issued_at` الأصلي من cursor continuation بدلاً من إعادة ضبطه عند كل صفحة؛ هذا يجعل next cursor الناتج حتميًا عند replay ولا يغير انتهاء الجلسة الثابت بعد 30 دقيقة.
+- **حالة D4:** بانتظار البوابات الأربع مجددًا على SHA الإصلاح. لم يبدأ تنفيذ المرحلة التالية بعد.

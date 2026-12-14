@@ -14,13 +14,13 @@ class PruneExpiredRecentlyWatchedSnapshots extends Command
 
     public function handle(): int
     {
-        if (!Schema::hasTable('user_recent_media_sync_snapshots')) {
+        if (! Schema::hasTable('user_recent_media_sync_snapshots')) {
             $this->info('Snapshot storage is not installed; nothing to prune.');
             return self::SUCCESS;
         }
 
         $limit = filter_var($this->option('limit'), FILTER_VALIDATE_INT);
-        if (!is_int($limit) || $limit < 1 || $limit > 10000) {
+        if (! is_int($limit) || $limit < 1 || $limit > 10000) {
             $this->error('The cleanup limit must be between 1 and 10000.');
             return self::FAILURE;
         }

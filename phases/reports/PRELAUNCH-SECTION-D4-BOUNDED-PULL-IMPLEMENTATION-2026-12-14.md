@@ -46,3 +46,17 @@ The first exact-SHA Pint attempt (`49179864765`) found formatting-only findings 
 ## Second Pint attempt and final formatting scope
 
 Pint run `49180456855` on `31b30ef7a44cb206c6838928df960b42493f4238` still reported `unary_operator_spaces` in the command and controller files. The SQLite Feature file was not included in that formatting-only commit, so this follow-up explicitly touches and normalizes its class ending to include it in the next exact-SHA Pint validation. D4 remains pending exact-SHA four-gate acceptance.
+
+
+## CI failure analysis and corrective update — 14 December 2026
+
+The exact-head workflows on `b983ba5be96d74501d898bb81dd183c45b270df5` completed as follows:
+
+- Authentication #49181161980: SUCCESS.
+- Security #49181161961: SUCCESS.
+- Docker #49181162008: FAILURE only at its changed-file Pint validation step. The Docker image and all 196 SQLite Feature tests (2,199 assertions) completed successfully; S3Mock passed. PostgreSQL integration and subsequent rehearsals were skipped because the Pint step is a hard gate.
+- Pint #49181161989: FAILURE with two formatting findings: `not_operator_with_successor_space` in the snapshot cleanup command and `whitespace_after_comma_in_array` in the snapshot column list inside the controller.
+
+Both formatting findings have been corrected. In addition, continuation cursors now preserve the original signed `issued_at` claim so replay produces a deterministic successor cursor even when replay occurs in a later second. The snapshot's absolute database expiry remains 30 minutes from creation.
+
+D4 remains pending until Docker, Security, Authentication and Pint all pass on one exact final main SHA, including PostgreSQL integration.
