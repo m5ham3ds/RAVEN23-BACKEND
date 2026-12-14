@@ -68,3 +68,17 @@ jobs:
             --entrypoint php \
             raven23-pint:ci \
             /opt/raven/vendor/bin/pint --test "${changed_php[@]}"
+
+      - name: Capture Pint normalization diff when validation fails
+        if: failure() && steps.changed.outputs.has_files == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t changed_php < "$RUNNER_TEMP/changed-php-files.txt"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            --entrypoint php \
+            raven23-pint:ci \
+            /opt/raven/vendor/bin/pint "${changed_php[@]}"
+          git diff -- "${changed_php[@]}"
