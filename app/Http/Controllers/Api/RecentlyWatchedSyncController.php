@@ -557,8 +557,15 @@ class RecentlyWatchedSyncController extends Controller
             || ($claims['domain'] ?? null) !== 'recent' || (int) ($claims['user_id'] ?? -1) !== $userId
             || (string) ($claims['device_id'] ?? '') !== $device['device_id']
             || (int) ($claims['limit'] ?? 0) < 1 || (int) ($claims['limit'] ?? 0) > 200
-            || isset($claims['snapshot_id'], $claims['snapshot_revision'], $claims['since_revision']) === false
-                $claims['last_revision'], $claims['last_type'], $claims['last_media_id'], $claims['issued_at'])
+            || isset(
+                $claims['snapshot_id'],
+                $claims['snapshot_revision'],
+                $claims['since_revision'],
+                $claims['last_revision'],
+                $claims['last_type'],
+                $claims['last_media_id'],
+                $claims['issued_at'],
+            ) === false
             || in_array($claims['last_type'], ['movie', 'episode'], true) === false) {
             return $this->invalidCursorResponse();
         }

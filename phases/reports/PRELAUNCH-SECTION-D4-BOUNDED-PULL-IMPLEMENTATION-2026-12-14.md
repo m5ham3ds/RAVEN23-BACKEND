@@ -69,3 +69,8 @@ On `cda08f9106c05d82b103d611696353501e82c760`, Security and Authentication passe
 The first whitespace correction exposed the configured Laravel Pint rule collision: `not_operator_with_successor_space` and `unary_operator_spaces` are both enabled in the Laravel preset, so forcing a space after `!` merely caused the other fixer to fail. The cleanup command and sync controller now express those same boolean checks positively with `=== false` / a positive predicate, avoiding the contradictory formatting path without changing branch semantics.
 
 The new commit is pending all four exact-SHA CI gates. PostgreSQL integration remains a required acceptance signal and must be observed after the Pint gate passes.
+
+
+## Source review correction — 14 December 2026
+
+A final source review of the positive-predicate formatting change found that the automated text replacement had prematurely closed the multi-argument `isset()` call after its first three arguments. The resulting source was syntactically invalid, so the in-progress CI run on `609a5c83b36ce7fd8160997f5332e173dc11f07f` is superseded and is not an acceptance candidate. The expression now keeps all seven required cursor claims inside one `isset()` call and checks the result against `false`. Acceptance requires the four CI workflows on the corrected commit.
