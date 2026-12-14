@@ -74,3 +74,8 @@ The new commit is pending all four exact-SHA CI gates. PostgreSQL integration re
 ## Source review correction — 14 December 2026
 
 A final source review of the positive-predicate formatting change found that the automated text replacement had prematurely closed the multi-argument `isset()` call after its first three arguments. The resulting source was syntactically invalid, so the in-progress CI run on `609a5c83b36ce7fd8160997f5332e173dc11f07f` is superseded and is not an acceptance candidate. The expression now keeps all seven required cursor claims inside one `isset()` call and checks the result against `false`. Acceptance requires the four CI workflows on the corrected commit.
+
+
+## Third CI failure analysis and corrective update — 14 December 2026
+
+On `b575afa543d83522af6e759f1e2dbe63314a40ca`, Authentication and Security passed; Docker and Pint failed at the same changed-file Pint step. The only remaining style finding was `blank_line_before_statement` in `RecentlyWatchedSyncController.php`. Runtime image build, SQLite tests and S3Mock completed successfully; Docker skipped PostgreSQL integration and later rehearsal steps because Pint is a hard gate. Added the missing blank line between cursor decoding and claim validation. Re-run all four workflows on the new exact main SHA; D4 stays pending until PostgreSQL integration and all CI gates pass.
