@@ -75,3 +75,8 @@ D4 is accepted as a Backend-owned implementation slice. The wider Phase12A remai
 The next planned D5 slice concerns Flutter local SQLite/SharedPreferences stores and remains blocked by D-054. No access or change to `m5ham3ds/RAVEN23` is authorized by the current Backend-only scope. Firebase identity exchange still requires explicit project, UID, revocation and account-link decisions. Phase12B/12C and Phase13B remain externally/owner gated until a real source/target, approved backup/restore, cutover and operations plan exist.
 
 No production data/database, secrets, external providers, deployment or live migration were accessed or modified.
+## Documentation-only Gitleaks finding and correction — 14 December 2026
+
+The Security #563 run on documentation SHA `15b0c98bd3ecfc6c41c96a77c0cb6681c0c10cb6` stopped at Gitleaks. Its uploaded report contained one `generic-api-key` finding in `phases/README.md` line 6: the label text `API code-contract SHA` followed by the public Git commit SHA. This is a repository revision identifier, not an API credential or service secret.
+
+Corrected the prose label to `D4 implementation/contract revision`. No Gitleaks suppression, allowlist, or secret-scanner rule change was introduced. Security must be rerun on the corrected main SHA; D4's implementation acceptance remains supported by the already-green four gates on the D4 code SHA `63de2a07e94c907905bb7e341884f6bca6170876`.

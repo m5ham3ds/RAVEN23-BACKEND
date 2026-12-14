@@ -3,7 +3,7 @@
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
 > Latest fully CI-verified D4 implementation SHA: `63de2a07e94c907905bb7e341884f6bca6170876` — Docker #816, Security #562, Authentication #438 and Pint #560 all SUCCESS on the exact same SHA — 14 December 2026.
-> Latest API code-contract SHA: `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot migration, signed cursor continuation and bounded cleanup.
+> D4 implementation/contract revision: `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot migration, signed cursor continuation and bounded cleanup.
 > Docker #816: SQLite Feature 196/2,199; PostgreSQL Integration 39/683 (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 legacy rehearsal applied 19 pending migrations and retained one historical ledger row; encrypted/full-schema restore, rollback and trusted-main signing all PASS. Release bundle artifact `16706779608`.
 > الفرع التشغيلي الوحيد: main
 

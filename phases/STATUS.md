@@ -1084,3 +1084,9 @@
   - Pint: [#560](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199563)
   - Authentication: [#438](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/49188199668)
 - **حدود القبول:** D4 Backend مكتملة ومقبولة CI؛ لا يعني ذلك اكتمال Phase12A كلها أو Phase12/12B/12C. الشريحة التالية D5 هي global device barrier/manifest/delta على مخازن Flutter المحلية، وما زالت خارج النطاق ومحجوبة بقرار D-054. لا نفتح مستودع التطبيق أو Firebase/provider/live migration دون إعادة موافقة صريحة.
+
+## 83. معالجة false-positive في Gitleaks بعد تحديث توثيق D4 — 14 ديسمبر 2026
+
+- Security #563 على SHA `15b0c98bd3ecfc6c41c96a77c0cb6681c0c10cb6` كشف finding وحيدًا من `generic-api-key` في `phases/README.md`، السطر 6.
+- تقرير Gitleaks المرفوع `16707383741` يحدد النص المكتشف على أنه label `API code-contract SHA` حول SHA عام لالتزام Git؛ القيمة ليست secret أو API credential. لم تُسجل أي قيمة اعتماد فعلية في التقرير.
+- بدلاً من إضافة suppression/allowlist، تم تغيير التسمية إلى `D4 implementation/contract revision` مع إبقاء SHA المرجعي كما هو. إعادة فحص Gitleaks وSecurity workflow على الالتزام المصحح مطلوبة قبل اعتبار تحديث الوثائق مقبولاً.
