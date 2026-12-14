@@ -89,3 +89,12 @@ The last run still reported the truncated `blank_line_before_statement` finding 
 ## Exact Pint normalization and diagnostic cleanup — 14 December 2026
 
 The temporary failure-only Pint diagnostic on `b02f1555f445955e9a995009b13dcfe5b8187067` ran the formatter and emitted its actual patch. The remaining `blank_line_before_statement` finding required one blank line before four return statements in these helpers: `snapshotRowsPage`, `serializeSnapshotRow`, `encodeSyncCursor`, and `decodeSyncCursor`. Applied those exact four formatting changes without modifying logic. Removed the temporary diagnostic workflow step in the same commit and restored the ordinary Pint validation workflow. Re-run all four acceptance workflows, including PostgreSQL integration and rehearsal steps after Docker's Pint gate.
+
+
+## PostgreSQL 18 rehearsal baseline correction — 14 December 2026
+
+Docker #813 on `aea32573cac8648cfeb5bcbe2d7da43b47c84253` passed the FrankenPHP build, 196 SQLite Feature tests / 2,199 assertions, Pint, S3Mock, restricted-role checks, and PostgreSQL integration (39 passed / 683 assertions; two optional S3-only skips), then failed only at the Neon-shaped PostgreSQL 18 rehearsal's stale expected migration file count.
+
+The repository inventory confirms 27 current migration files, including D4 migration `2026_12_14_000023_create_recent_media_sync_snapshots.php`. The synthetic legacy ledger remains unchanged at 9 rows: 8 current migration matches plus one historical orphan. The correct expected result is therefore 19 pending current migrations, 27 current migration ledger rows, and 28 total rows after preserving the one historical row.
+
+Updated the script's migration-count guard, post-migration distinct-current count, final/idempotent total-ledger counts, and terminal summary to 27 / 27 / 28 / 28 / 19 respectively. The legacy fixture and all data-preservation assertions remain unchanged. Acceptance is pending rerun of all four workflows on the corrected exact main SHA.

@@ -1059,3 +1059,12 @@
 - طُبقت الأسطر الأربعة حرفيًا من diff الذي أنتجه Laravel Pint. لا تغيير في التعبيرات أو ترتيب التنفيذ أو API.
 - أزيلت خطوة `Capture Pint normalization diff when validation fails` المؤقتة وأعيد ملف `pint-format-report.yml` إلى محتواه السابق.
 - **الحالة:** ينتظر هذا الالتزام نتائج البوابات الأربع، مع ضرورة أن يتجاوز Docker خطوة Pint ثم يثبت PostgreSQL Integration وrehearsals.
+
+
+## 81. تصحيح baseline تمرين PostgreSQL 18 بعد إضافة migration D4 — 14 ديسمبر 2026
+
+- على SHA `aea32573cac8648cfeb5bcbe2d7da43b47c84253` نجحت Pint #557 وSecurity #559 وAuthentication #435؛ فشل Docker #813 فقط في Neon PostgreSQL 18 legacy rehearsal.
+- رسالة الفشل كانت أن السكربت توقع 26 migration file بينما يحتوي المستودع 27 ملفًا. تأكدنا من inventory الحالي: migration D4 `2026_12_14_000023_create_recent_media_sync_snapshots.php` هو الملف السابع والعشرون.
+- مراجعة حساب سجل legacy أثبتت أن الـfixture يبدأ بـ9 rows: ثمانية تطابق ملفات migrations حالية وصف تاريخي واحد يبقى orphan. لذلك مع 27 ملفًا حاليًا يجب تطبيق 19 pending migrations، وينبغي أن ينتهي السجل بـ28 row: 27 current + 1 historical.
+- حُدّثت assertions الثلاثة في `scripts/postgres-neon-legacy-migration-rehearsal.sh` ورسالة النتيجة لتطابق هذا الحساب؛ لم تُخفّض شروط legacy fixture أو عدد التطابقات، ولم يتغير أي migration أو بيانات إنتاجية.
+- **حالة D4:** ينتظر الالتزام الإصلاحي إعادة Docker/PostgreSQL 18 rehearsal وجميع البوابات الأربع على SHA واحد.
