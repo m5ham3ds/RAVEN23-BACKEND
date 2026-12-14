@@ -322,6 +322,42 @@ class QueuedNotificationsTest extends TestCase
         $this->assertCount(1, Queue::pushed(DeliverNotificationOutboxJob::class));
     }
 
+    public function test_push_outbox_pages_all_subscriptions_without_dropping_rows_at_chunk_boundaries(): void
+    {
+        Queue::fake();
+        config([
+            'services.raven23_push.enabled' => true,
+            'services.raven23_push.provider' => 'fcm',
+        ]);
+        $user = $this->createUser();
+
+        // Cross multiple 100-row query chunks. This verifies an internal
+        // database fetch size, not a per-account subscription/fan-out cap.
+        for ($index = 1; $index <= 205; $index++) {
+            $token = sprintf('synthetic-fcm-token-%04d-0123456789abcdef', $index);
+            UserPushSubscription::query()->create([
+                'user_id' => $user->getKey(),
+                'provider' => 'fcm',
+                'token_hash' => hash_hmac('sha256', 'fcm:'.$token, (string) config('app.key')),
+                'token' => $token,
+                'platform' => 'android',
+                'last_seen_at' => now(),
+            ]);
+        }
+
+        $ids = app(NotificationOutboxService::class)->queuePush(
+            $user,
+            'chunked-fan-out:'.$user->getKey(),
+            'Media ready',
+            'Your upload has finished.',
+        );
+
+        $this->assertCount(205, $ids);
+        $this->assertCount(205, array_unique($ids));
+        $this->assertDatabaseCount('notification_outbox', 205);
+        $this->assertCount(205, Queue::pushed(DeliverNotificationOutboxJob::class));
+    }
+
     public function test_push_outbox_uses_the_provider_transport_and_replays_with_the_same_idempotency_key(): void
     {
         Queue::fake();
