@@ -60,3 +60,12 @@ The exact-head workflows on `b983ba5be96d74501d898bb81dd183c45b270df5` completed
 Both formatting findings have been corrected. In addition, continuation cursors now preserve the original signed `issued_at` claim so replay produces a deterministic successor cursor even when replay occurs in a later second. The snapshot's absolute database expiry remains 30 minutes from creation.
 
 D4 remains pending until Docker, Security, Authentication and Pint all pass on one exact final main SHA, including PostgreSQL integration.
+
+
+## Second CI failure analysis and corrective update — 14 December 2026
+
+On `cda08f9106c05d82b103d611696353501e82c760`, Security and Authentication passed, while Pint and Docker failed at the changed-file Pint step. SQLite Feature and S3Mock had passed before that gate; PostgreSQL integration was skipped.
+
+The first whitespace correction exposed the configured Laravel Pint rule collision: `not_operator_with_successor_space` and `unary_operator_spaces` are both enabled in the Laravel preset, so forcing a space after `!` merely caused the other fixer to fail. The cleanup command and sync controller now express those same boolean checks positively with `=== false` / a positive predicate, avoiding the contradictory formatting path without changing branch semantics.
+
+The new commit is pending all four exact-SHA CI gates. PostgreSQL integration remains a required acceptance signal and must be observed after the Pint gate passes.

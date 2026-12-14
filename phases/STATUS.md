@@ -1022,3 +1022,11 @@
 - Pint كشف مخالفتين: `not_operator_with_successor_space` في PruneExpiredRecentlyWatchedSnapshots و`whitespace_after_comma_in_array` في RecentlyWatchedSyncController. صححت المسافة بعد `!` والفواصل في عمود snapshot.
 - أعدت أيضًا استخدام `issued_at` الأصلي من cursor continuation بدلاً من إعادة ضبطه عند كل صفحة؛ هذا يجعل next cursor الناتج حتميًا عند replay ولا يغير انتهاء الجلسة الثابت بعد 30 دقيقة.
 - **حالة D4:** بانتظار البوابات الأربع مجددًا على SHA الإصلاح. لم يبدأ تنفيذ المرحلة التالية بعد.
+
+
+## 76. تجاوز تعارض قواعد Pint في D4 — 14 ديسمبر 2026
+
+- على SHA `cda08f9106c05d82b103d611696353501e82c760` نجح Security #49182217755 وAuthentication #49182217621، بينما فشل Pint #49182217614 وDocker #49182217672 في خطوة Pint المضمنة.
+- كشف Pint عن قاعدة `unary_operator_spaces` في Command وRecentlyWatchedSyncController، بعد أن عالجت الشريحة السابقة قاعدة `not_operator_with_successor_space`. إعداد Laravel Pint يحتوي القاعدتين معًا؛ تكرار تغيير الفراغ حول العامل `!` يبدل المخالفة بين القاعدتين.
+- بدل تبديل التنسيق مرارًا، استبدلت شروط النفي في الملفات المتأثرة بشروط موجبة مكافئة باستخدام `=== false`؛ لم تتغير نتائج الشروط أو تدفقات التنفيذ. لا توجد الآن معاملات نفي منطقية `!` في هذين الملفين.
+- **الحالة:** يحتاج SHA الإصلاح إلى تشغيل البوابات الأربع، بما فيها PostgreSQL Integration التي كانت تتخطى بسبب فشل Pint السابق.
