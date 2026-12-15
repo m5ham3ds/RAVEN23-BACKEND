@@ -869,7 +869,7 @@ class QueuedNotificationsTest extends TestCase
                     '--timeout' => 10,
                     '--quiet' => true,
                 ]);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Laravel may rethrow the terminal queue exception after recording it.
             }
 
@@ -914,7 +914,7 @@ class QueuedNotificationsTest extends TestCase
 
     private function insertFailedOutboxRecord(User $user, string $token, int $daysOld, bool $redacted = false): string
     {
-        $id = (string) \Illuminate\Support\Str::uuid();
+        $id = (string) Str::uuid();
         $now = now();
         $payload = Crypt::encryptString(json_encode(
             $redacted ? [] : ['token' => $token],
@@ -978,7 +978,7 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_queue_worker_telemetry_tracks_worker_lifecycle_and_job_attempts_without_job_identifiers(): void
     {
-        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry = app(QueueWorkerTelemetry::class);
         $telemetry->onWorkerStarting(new WorkerStarting(
             'database',
             'mail,push,default',
@@ -991,7 +991,7 @@ class QueuedNotificationsTest extends TestCase
         $this->assertSame(['mail', 'push', 'default'], json_decode($worker->queues, true, 512, JSON_THROW_ON_ERROR));
         $this->assertNull($worker->stopped_at);
 
-        $job = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $job = Mockery::mock(Job::class);
         $job->shouldReceive('hasFailed')->andReturn(false);
         $telemetry->onJobProcessing(new JobProcessing('database', $job));
         $this->assertNotNull(DB::table('queue_worker_heartbeats')->value('current_job_started_at'));
@@ -1003,7 +1003,7 @@ class QueuedNotificationsTest extends TestCase
         $this->assertSame(1, (int) $worker->successful_attempts);
         $this->assertSame(0, (int) $worker->failed_attempts);
 
-        $failedJob = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $failedJob = Mockery::mock(Job::class);
         $failedJob->shouldReceive('hasFailed')->andReturn(true);
         $telemetry->onJobProcessing(new JobProcessing('database', $failedJob));
         $telemetry->onJobAttempted(new JobAttempted('database', $failedJob, new RuntimeException('synthetic'), 42.0, 20.0));
@@ -1026,8 +1026,8 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_two_worker_processes_with_the_same_display_name_receive_distinct_uuids(): void
     {
-        $first = new \App\Services\QueueWorkerTelemetry;
-        $second = new \App\Services\QueueWorkerTelemetry;
+        $first = new QueueWorkerTelemetry;
+        $second = new QueueWorkerTelemetry;
         $options = new WorkerOptions('default');
 
         $first->onWorkerStarting(new WorkerStarting('database', 'mail,push,default', $options));
@@ -1041,7 +1041,7 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_queue_worker_heartbeat_is_throttled_to_the_configured_sixty_second_interval(): void
     {
-        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry = app(QueueWorkerTelemetry::class);
         $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
         $before = strtotime((string) DB::table('queue_worker_heartbeats')->value('last_seen_at'));
 
@@ -1057,7 +1057,7 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_queue_worker_telemetry_fails_open_when_its_database_table_is_unavailable(): void
     {
-        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry = app(QueueWorkerTelemetry::class);
         $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
         Schema::dropIfExists('queue_worker_heartbeats');
 
@@ -1068,7 +1068,7 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_queue_worker_status_is_aggregate_and_pruning_respects_thirty_day_retention(): void
     {
-        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry = app(QueueWorkerTelemetry::class);
         $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
         $activeId = DB::table('queue_worker_heartbeats')->value('worker_id');
 
@@ -1076,7 +1076,7 @@ class QueuedNotificationsTest extends TestCase
             'last_seen_at' => now()->subSeconds(181),
         ]);
 
-        $expiredWorkerId = (string) \Illuminate\Support\Str::uuid();
+        $expiredWorkerId = (string) Str::uuid();
         $expiredTimestamp = now()->subDays(31);
         DB::table('queue_worker_heartbeats')->insert([
             'worker_id' => $expiredWorkerId,
@@ -1126,7 +1126,7 @@ class QueuedNotificationsTest extends TestCase
                 '--timeout' => 10,
                 '--quiet' => true,
             ]);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // The worker may rethrow the synthetic job exception after recording it.
         }
 
