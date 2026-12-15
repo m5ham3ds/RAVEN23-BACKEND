@@ -220,10 +220,14 @@ final class QueueWorkerTelemetry
 
             $payload = $event->job->payload();
             $createdAt = is_array($payload) ? ($payload['createdAt'] ?? null) : null;
-            if (is_numeric($createdAt) && (int) $createdAt > 0) {
+            if (
+                $context['attempt_number'] === 1
+                && is_numeric($createdAt)
+                && (int) $createdAt > 0
+            ) {
                 $createdAtTimestamp = (int) $createdAt;
                 $context['enqueued_at'] = Carbon::createFromTimestamp($createdAtTimestamp)->utc();
-                // Laravel's createdAt is second-resolution and includes intentional delay.
+                // First-attempt age uses second-resolution createdAt and includes intentional delay.
                 $context['enqueue_to_attempt_age_ms'] = max(
                     0,
                     $now->getTimestamp() - $createdAtTimestamp,
