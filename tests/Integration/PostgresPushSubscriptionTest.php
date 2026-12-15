@@ -5,6 +5,7 @@ namespace Tests\Integration;
 use App\Models\User;
 use App\Models\UserPushSubscription;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
@@ -74,6 +75,70 @@ class PostgresPushSubscriptionTest extends TestCase
         }
 
         parent::tearDown();
+    }
+
+    public function test_postgresql_push_subscription_limit_rejects_an_eleventh_active_registration(): void
+    {
+        $owner = $this->createAccount('push-cap');
+        $tokens = [];
+
+        for ($index = 1; $index <= 10; $index++) {
+            $token = sprintf('PG_TEST_FCM_TOKEN_STATIC_%02d_NOT_SECRET', $index);
+            $tokens[] = $token;
+            Auth::forgetGuards();
+            $this->withToken($owner['token'])
+                ->postJson('/api/v1/devices/register', [
+                    'fcm_token' => $token,
+                    'platform' => 'android',
+                    'app_version' => '5.0.0',
+                ])
+                ->assertOk();
+        }
+
+        $this->assertSame(10, UserPushSubscription::query()
+            ->where('user_id', $owner['id'])
+            ->where('provider', 'fcm')
+            ->count());
+
+        Auth::forgetGuards();
+        $this->withToken($owner['token'])
+            ->postJson('/api/v1/devices/register', [
+                'fcm_token' => 'PG_TEST_FCM_TOKEN_STATIC_11_NOT_SECRET',
+                'platform' => 'android',
+                'app_version' => '5.0.0',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('fcm_token');
+
+        $this->assertSame(10, UserPushSubscription::query()
+            ->where('user_id', $owner['id'])
+            ->where('provider', 'fcm')
+            ->count());
+    }
+
+    public function test_postgresql_stale_push_cleanup_preserves_recent_and_unknown_last_seen_rows(): void
+    {
+        $owner = $this->createAccount('push-retention');
+        $makeSubscription = function (string $token, ?\Illuminate\Support\Carbon $lastSeen) use ($owner): UserPushSubscription {
+            return UserPushSubscription::query()->create([
+                'user_id' => $owner['id'],
+                'provider' => 'fcm',
+                'token_hash' => hash_hmac('sha256', 'fcm:'.$token, (string) config('app.key')),
+                'token' => $token,
+                'platform' => 'android',
+                'last_seen_at' => $lastSeen,
+            ]);
+        };
+
+        $stale = $makeSubscription('PG_TEST_STALE_PUSH_TOKEN_NOT_SECRET', now()->subDays(91));
+        $recent = $makeSubscription('PG_TEST_RECENT_PUSH_TOKEN_NOT_SECRET', now()->subDays(30));
+        $unknown = $makeSubscription('PG_TEST_UNKNOWN_PUSH_TOKEN_NOT_SECRET', null);
+
+        $this->assertSame(0, Artisan::call('notifications:push-subscriptions-prune'));
+
+        $this->assertDatabaseMissing('user_push_subscriptions', ['id' => $stale->getKey()]);
+        $this->assertDatabaseHas('user_push_subscriptions', ['id' => $recent->getKey()]);
+        $this->assertDatabaseHas('user_push_subscriptions', ['id' => $unknown->getKey()]);
     }
 
     public function test_postgresql_push_subscriptions_are_encrypted_idempotent_and_owner_scoped(): void
