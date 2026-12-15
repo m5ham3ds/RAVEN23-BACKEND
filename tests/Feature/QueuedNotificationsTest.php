@@ -1042,22 +1042,24 @@ class QueuedNotificationsTest extends TestCase
             'last_seen_at' => now()->subSeconds(181),
         ]);
 
+        $expiredWorkerId = (string) \Illuminate\Support\Str::uuid();
+        $expiredTimestamp = now()->subDays(31);
         DB::table('queue_worker_heartbeats')->insert([
-            'worker_id' => (string) \Illuminate\Support\Str::uuid(),
+            'worker_id' => $expiredWorkerId,
             'display_name' => 'default',
             'connection_name' => 'database',
             'queues' => json_encode(['mail'], JSON_THROW_ON_ERROR),
-            'started_at' => now()->subDays(31),
-            'last_seen_at' => now()->subDays(31),
-            'stopped_at' => now()->subDays(31),
+            'started_at' => $expiredTimestamp,
+            'last_seen_at' => $expiredTimestamp,
+            'stopped_at' => $expiredTimestamp,
             'exit_status' => 0,
             'stop_reason_code' => 'empty',
             'current_job_started_at' => null,
             'last_attempt_duration_ms' => null,
             'successful_attempts' => 2,
             'failed_attempts' => 1,
-            'created_at' => now()->subDays(31),
-            'updated_at' => now()->subDays(31),
+            'created_at' => $expiredTimestamp,
+            'updated_at' => $expiredTimestamp,
         ]);
 
         $this->assertSame(0, Artisan::call('queue-workers:status', ['--json' => true]));
@@ -1071,10 +1073,7 @@ class QueuedNotificationsTest extends TestCase
         $this->assertArrayNotHasKey('display_name', $status);
 
         $this->assertSame(0, Artisan::call('queue-workers:prune', ['--limit' => 1]));
-        $this->assertDatabaseMissing('queue_worker_heartbeats', [
-            'stop_reason_code' => 'empty',
-            'stopped_at' => now()->subDays(31),
-        ]);
+        $this->assertDatabaseMissing('queue_worker_heartbeats', ['worker_id' => $expiredWorkerId]);
         $this->assertDatabaseHas('queue_worker_heartbeats', ['worker_id' => $activeId]);
     }
 
