@@ -29,12 +29,12 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Mockery;
 use RuntimeException;
-use Throwable;
 use Tests\Fixtures\FailingQueueJob;
 use Tests\Fixtures\IdempotentNotificationOutboxTransportFake;
 use Tests\Fixtures\PushNotificationTransportFake;
 use Tests\Fixtures\TransientFailingNotificationOutboxTransportFake;
 use Tests\TestCase;
+use Throwable;
 
 class QueuedNotificationsTest extends TestCase
 {
