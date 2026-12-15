@@ -282,3 +282,14 @@ All four workflows passed on the same SHA: Docker #816 (32/32 validation plus 17
 - SQLite Feature: 214 passed / 2,371 assertions. PostgreSQL Integration: 44 passed / 732 assertions with two optional S3 skips. S3Mock: 2 / 13.
 - **Disposition:** G5 operator status aggregate ACCEPTED. No API route, schema migration, provider, credential, alert destination or production resource changed.
 - **Next:** G4 capacity execution remains WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL; G5 values are not a capacity estimate or normalized SLO.
+
+
+## 25. G3 — P99 queue-attempt percentiles (implementation pending CI) — 16 December 2026
+
+- **Candidate code SHA:** `1767f10625b90af26048863eb82fe8b62b1ed34d` on `main`.
+- `queue-workers:status --json` adds optional driver-neutral `first_attempt_enqueue_age_p99_ms` and `execution_duration_p99_ms`, using the existing nearest-rank helper and bounded samples. Existing P50/P95 keys and first-attempt/retry semantics are unchanged.
+- Tests assert both new JSON fields and retain redaction assertions for job names, exception text, IDs and payloads.
+- No migration, database schema, API route, provider, secret, worker setting, external send, monitoring destination or production resource changed.
+- **CI state at report time:** Authentication #473 SUCCESS (SQLite 27 tests / 231 assertions; PostgreSQL 4 tests / 99 assertions). Docker #851, Security #597 and Pint #595 are still in progress. Therefore P99 is **IMPLEMENTED / WAITING_CI**, not accepted.
+- **G4 remains gated:** P99 instrumentation fills a measurement-field gap, but does not supply approved queue arrival rates, queue mix, worker scale, run duration, SLO/error bounds, resource ceilings or budget. Do not run a capacity test until those inputs are approved and the target is disposable PostgreSQL or explicitly approved staging.
+- Detailed report: `reports/PRELAUNCH-SECTION-G3-P99-QUEUE-METRICS-2026-12-16.md`.

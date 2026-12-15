@@ -126,3 +126,13 @@
 - No monitoring provider, alert threshold/destination, API route, migration, real queue provider, external send or production resource was added.
 - **G4 remains gated:** capacity execution requires an approved workload profile and owner-approved bounds. G5 telemetry is not a throughput or capacity certification.
 - Report: `reports/PRELAUNCH-SECTION-G5-QUEUE-HEALTH-AND-FAILED-JOBS-2026-12-15.md`.
+
+
+## G3 percentile coverage extension — P99 implementation pending CI — 16 December 2026
+
+- Candidate code SHA: `1767f10625b90af26048863eb82fe8b62b1ed34d`.
+- The queue worker status summary adds nearest-rank P99 for first-attempt enqueue age and execution duration, alongside the existing P50/P95. No schema or API change.
+- Regression assertions cover the two new JSON fields and retain aggregate-output privacy checks.
+- Authentication #473 passed (27 SQLite tests / 231 assertions and 4 PostgreSQL tests / 99 assertions). Docker #851, Security #597 and Pint #595 were still running when recorded; the change is not accepted until all four workflows pass on one SHA.
+- G4 actual load remains WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. P99 reporting is measurement readiness only, not a capacity result.
+- See `reports/PRELAUNCH-SECTION-G3-P99-QUEUE-METRICS-2026-12-16.md`.
