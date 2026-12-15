@@ -191,7 +191,7 @@ class PushSubscriptionTest extends TestCase
         Auth::forgetGuards();
         $this->withToken($owner['token'])
             ->postJson('/api/v1/devices/register', [
-                'fcm_token' => 'synthetic-fcm-cap-11-0123456789abcdef',
+                'fcm_token' => 'TEST_ONLY_FCM_TOKEN_000000000000000000000000',
                 'platform' => 'android',
                 'app_version' => '5.0.0',
             ])
