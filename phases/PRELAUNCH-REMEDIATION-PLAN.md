@@ -70,7 +70,7 @@
 | D — Sync, Snapshot & Contracts | P0/P1 | D1 owner-approved; D2 Bookmark/Playlist cursor guards, D3 90-day tombstone retention/ACK regression coverage, and D4 RecentlyWatched bounded pull are implemented and CI-accepted in Backend. D4 uses per-device materialized snapshots, HMAC-bound continuation cursors, read-only paging, final-page ACK gating and bounded cleanup. | D4 accepted on `63de2a07e94c907905bb7e341884f6bca6170876`; Docker #816 / Security #562 / Authentication #438 / Pint #560 all pass. D5 global device barrier/manifest/delta remains Flutter-owned and blocked by D-054; Firebase identity and 12B/12C remain decision/approval gated. |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox/retry/dead-letter؛ E2 retention/replay/fan-out/kill-switch policies accepted on `d6b8a466`; Push remains disabled | E2 Backend code/CI accepted؛ real mail/Push providers, native idempotency, staging, Bootstrap/Announcements remain externally/contract gated |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
-| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate, G2 worker heartbeat and G3 first-attempt enqueue-age/execution P50/P95 accepted on `6a28ccb` | Workload-approved capacity profile, capacity/SLO approval, alert destinations, monitoring and production DR remain gated; G3 metrics are not pure ready-queue wait |
+| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate, G2 worker heartbeat, G3 queue attempt telemetry accepted; G4 workload-profile readiness audit recorded | Actual capacity/load test requires approved workload shape and acceptance bounds; alerts, monitoring and production DR remain gated |
 | H — Release & Pre-Publish Gate | GATE | 10B، Staging، secrets/TLS، tested digest، rollback، go/no-go | جميع البوابات مغلقة وموافقة المالك؛ لا registry push/deploy/cutover قبلها |
 
 ## 5. ترتيب التنفيذ
@@ -262,3 +262,12 @@ The Backend-only source review is recorded in `reports/PRELAUNCH-SECTION-G2-WORK
 All four workflows passed on the same SHA: Docker #816 (32/32 validation plus 17/17 trusted-main signing), Security #562 (12/12), Authentication #438 (12/12) and Pint #560 (7/7). Docker evidence: 196 SQLite Feature tests / 2,199 assertions; 39 PostgreSQL integration tests / 683 assertions with two optional S3-only skips; separate S3Mock 2/13; 19 pending migrations applied in the PostgreSQL 18 legacy rehearsal with one historical ledger row preserved; encrypted and full-schema backup/restore; and isolated HTTP rollback. Current/rollback SLSA provenance and SBOMs plus signed immutable manifest were produced. Release bundle artifact: `16706779608`.
 
 **Disposition:** D4 is accepted as a Backend-only slice. Phase12A remains IN_PROGRESS. D5 cross-store device barrier/manifest/delta is app-owned and remains blocked under D-054; Firebase owner-rekey/exchange decisions and real Phase12B/12C migration approvals remain separate gates. No production DB, application repo, external provider, secret, deployment or cutover was touched.
+
+
+## 23. G4 — Capacity-profile readiness audit — 15 December 2026
+
+- Static inventory completed from `docker/queue-worker.sh`, `config/queue.php`, `.env.example` and G3 telemetry.
+- Current sample defaults: database queue; `mail,push,default`; sleep 3s; tries 5; timeout 45s; database retry_after 90s; max-time 3600s; worker memory 128MB. The launcher runs one process per invocation and does not define a replica count.
+- Outbox dispatch defaults to batch 100 with a hard command maximum of 500. Mail/Push remain disabled and external providers are not part of a safe synthetic load test.
+- Missing workload inputs are explicitly TBD: arrival rate by queue, queue mix, worker concurrency/ramp, payload size, job execution distribution, delayed/retry share, test duration, acceptable P50/P95/P99 and oldest-age bounds, error/retry thresholds, DB connection/resource ceiling, staging region and budget cap.
+- **Disposition:** G4 readiness audit COMPLETE; capacity execution is WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. A test against production is prohibited. The profile template/report is `reports/PRELAUNCH-SECTION-G4-CAPACITY-PROFILE-READINESS-2026-12-15.md`.

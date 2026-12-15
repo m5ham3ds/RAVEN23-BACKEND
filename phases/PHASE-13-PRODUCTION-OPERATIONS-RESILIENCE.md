@@ -104,3 +104,13 @@
 - The first-attempt age and all-attempt execution duration are summarized by queue using nearest-rank P50/P95, over a bounded 7-day window and most-recent sample cap (1,000 default, 5,000 maximum). Attempt rows share the 30-day retention and bounded cleanup policy.
 - The age includes scheduled delay and can reflect previous retry/backoff age; it is not pure ready-queue wait. It does not establish throughput/capacity, a concurrent-user target or any SLO.
 - **Next gate:** approve a workload profile and measurable acceptance bounds before a separate synthetic/staging capacity exercise. No production load, monitoring provider, alert destination, external resource, deployment or cutover.
+
+
+## G4 capacity-profile readiness audit — 15 December 2026
+
+- The static inventory confirms the example worker defaults: database queue, `mail,push,default`, sleep 3s, tries 5, timeout 45s, retry_after 90s, max-time 3600s, memory 128MB; one process per script invocation. Outbox relay batch defaults to 100 (maximum 500).
+- No expected per-queue arrival rates, worker replica/concurrency target, payload-size mix, execution-time distribution, delayed/retry share, test duration, SLO/oldest-age/error bounds, DB connection ceiling, staging resource limit or budget have been approved.
+- Mail and Push remain disabled. Any G4 execution must use synthetic jobs and a disposable PostgreSQL target or separately approved staging environment; never production or real external sends.
+- Recommended sequence after workload-profile approval: single-worker baseline → approved steady-state arrival rate → bounded ramp/burst → drain/recovery → repeated run; record throughput, per-queue P50/P95/P99, oldest due age, error/retry rate, heartbeat health, DB pool/lock/CPU and container memory. Define abort conditions before starting.
+- **Disposition:** G4 static readiness audit COMPLETE; actual capacity/staging load test WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. No numeric SLO, concurrency claim, resource or budget was invented.
+- Report: `reports/PRELAUNCH-SECTION-G4-CAPACITY-PROFILE-READINESS-2026-12-15.md`.
