@@ -94,3 +94,13 @@
 - Operator status is aggregate-only; cleanup is bounded; telemetry failures are fail-open. SQLite and PostgreSQL suites cover worker identity, throttling, attempt outcomes, stop reasons, DB failure and retention.
 - **G3 is next:** collect enqueue-to-first-attempt age and execution-duration P50/P95 by queue using synthetic jobs. Laravel queue payload `createdAt` includes scheduled delay and potentially retry age; it must not be described as pure ready-queue wait. No SLO, concurrent-user target or production workload is assumed.
 - No real monitoring provider, alert destination, live queue, external resource or production worker was configured. Phase13 remains IN_PROGRESS and 13B remains WAITING_DEPENDENCY.
+
+
+## G3 queue attempt latency measurement accepted — 15 December 2026
+
+- **Accepted SHA:** `6a28ccb928abe08fe68d9ec459c4ec533be77baf`; Docker #844 (32/32), Security #590 (12/12), Authentication #466 (12/12), Pint #588 (7/7) all SUCCESS.
+- SQLite Feature: 212 passed / 2,333 assertions; PostgreSQL Integration: 44 passed / 732 assertions with two optional S3-only skips; S3Mock: 2 / 13.
+- Added redacted attempt-level records for queue/connection labels, numeric attempt number, first-attempt flag, `createdAt` timestamp and derived age, start timestamp, duration and outcome. No job ID/class/serialized payload/exception/customer data is stored.
+- The first-attempt age and all-attempt execution duration are summarized by queue using nearest-rank P50/P95, over a bounded 7-day window and most-recent sample cap (1,000 default, 5,000 maximum). Attempt rows share the 30-day retention and bounded cleanup policy.
+- The age includes scheduled delay and can reflect previous retry/backoff age; it is not pure ready-queue wait. It does not establish throughput/capacity, a concurrent-user target or any SLO.
+- **Next gate:** approve a workload profile and measurable acceptance bounds before a separate synthetic/staging capacity exercise. No production load, monitoring provider, alert destination, external resource, deployment or cutover.

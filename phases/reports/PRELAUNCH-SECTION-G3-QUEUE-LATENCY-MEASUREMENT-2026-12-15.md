@@ -1,7 +1,7 @@
 # G3 — Queue latency measurement and capacity-baseline readiness
 
 **Date:** 15 December 2026  
-**Implementation status:** Submitted on main; exact-SHA CI acceptance pending.  
+**Implementation status:** ACCEPTED on main; exact-SHA CI passed on 15 December 2026.  
 **Scope:** Backend-only, provider-neutral measurement. No live queue, production database, monitoring vendor, alert destination or external load target is used.
 
 ## 1. Purpose
@@ -28,6 +28,16 @@ The default summary window is 7 days and the query is capped at 1,000 most-recen
 - PostgreSQL 18 legacy rehearsal verifies the additional migration and preserves the synthetic historical ledger row.
 - Existing Docker, Security, Authentication and Pint workflows remain the acceptance gates on one exact SHA.
 
-## 5. Disposition
+## 5. CI acceptance evidence
 
-G3 remains IN_PROGRESS until the four CI workflows pass on the exact implementation SHA. The current tests use synthetic jobs only. They do not establish a concurrent-user target, sustainable throughput, real ready-queue latency, provider performance, RPO/RTO or a production SLO. A future capacity profile must state workload shape, concurrency, payload size, queue mix, duration and acceptable error/latency bounds before any staging load test; never run load tests against production as part of this phase.
+- Accepted SHA: `6a28ccb928abe08fe68d9ec459c4ec533be77baf`.
+- Docker #844: SUCCESS (32/32 steps); Security #590: SUCCESS (12/12); Authentication #466: SUCCESS (12/12); Pint #588: SUCCESS (7/7).
+- SQLite Feature suite: 212 passed / 2,333 assertions.
+- PostgreSQL Integration: 44 passed / 732 assertions; two optional S3-only tests skipped.
+- S3Mock: 2 passed / 13 assertions.
+- PostgreSQL 18 legacy rehearsal: 22 pending migrations applied, one historical ledger row preserved, idempotent second pass returned “Nothing to migrate.”
+- Docker release bundle artifact: `16835605014`; release inputs: `16834653726`; synthetic Phase12 backup/restore evidence: `16834123212`.
+
+## 6. Disposition
+
+G3 telemetry is ACCEPTED as provider-neutral Backend code/CI. The tests use synthetic jobs and isolated disposable databases only. They do not establish a concurrent-user target, sustainable throughput, pure ready-queue latency, provider performance, RPO/RTO or a production SLO. A future capacity profile must first state workload shape, concurrency, payload size, queue mix, duration and acceptable error/latency bounds before any staging load test; never run load tests against production as part of this phase.

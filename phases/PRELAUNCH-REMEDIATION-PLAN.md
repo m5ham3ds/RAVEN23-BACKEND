@@ -70,7 +70,7 @@
 | D — Sync, Snapshot & Contracts | P0/P1 | D1 owner-approved; D2 Bookmark/Playlist cursor guards, D3 90-day tombstone retention/ACK regression coverage, and D4 RecentlyWatched bounded pull are implemented and CI-accepted in Backend. D4 uses per-device materialized snapshots, HMAC-bound continuation cursors, read-only paging, final-page ACK gating and bounded cleanup. | D4 accepted on `63de2a07e94c907905bb7e341884f6bca6170876`; Docker #816 / Security #562 / Authentication #438 / Pint #560 all pass. D5 global device barrier/manifest/delta remains Flutter-owned and blocked by D-054; Firebase identity and 12B/12C remain decision/approval gated. |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox/retry/dead-letter؛ E2 retention/replay/fan-out/kill-switch policies accepted on `d6b8a466`; Push remains disabled | E2 Backend code/CI accepted؛ real mail/Push providers, native idempotency, staging, Bootstrap/Announcements remain externally/contract gated |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
-| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate and G2 process heartbeat/lifecycle accepted on `d6b8a466`; proceed with G3 enqueue-age/execution metrics | G3 synthetic measurements first; real workload profile, capacity/SLO approval, alert destinations, monitoring and production DR remain gated |
+| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate, G2 worker heartbeat and G3 first-attempt enqueue-age/execution P50/P95 accepted on `6a28ccb` | Workload-approved capacity profile, capacity/SLO approval, alert destinations, monitoring and production DR remain gated; G3 metrics are not pure ready-queue wait |
 | H — Release & Pre-Publish Gate | GATE | 10B، Staging، secrets/TLS، tested digest، rollback، go/no-go | جميع البوابات مغلقة وموافقة المالك؛ لا registry push/deploy/cutover قبلها |
 
 ## 5. ترتيب التنفيذ
@@ -243,7 +243,17 @@ The Backend-only source review is recorded in `reports/PRELAUNCH-SECTION-G2-WORK
 - `queue-workers:status --json` reports aggregates only. `queue-workers:prune` performs bounded cleanup. Telemetry writes fail open and do not stop queue execution.
 - SQLite and PostgreSQL tests cover distinct UUIDs for same-named workers, heartbeat throttling, job attempt outcomes, graceful stop, stale reporting, retention and DB failure behavior.
 - No monitoring vendor, alert destination, threshold policy beyond the approved stale classification, live worker or production resource was configured.
-- **Disposition:** G2 runtime implementation is ACCEPTED as provider-neutral Backend code/CI. G3 is next: measure enqueue-to-first-attempt age and execution-duration distributions on synthetic queues; do not label age as pure ready-queue wait and do not infer a user/concurrency capacity target.
+- **Disposition:** G2 runtime implementation is ACCEPTED as provider-neutral Backend code/CI. G3 is now accepted below; workload capacity remains a separate gated exercise.
+
+## 22. G3 — Bounded queue attempt age and execution-duration telemetry accepted — 15 December 2026
+
+- **Accepted SHA:** `6a28ccb928abe08fe68d9ec459c4ec533be77baf`; Docker #844 (32/32), Security #590 (12/12), Authentication #466 (12/12), Pint #588 (7/7) all SUCCESS on one exact commit.
+- SQLite Feature: 212 passed / 2,333 assertions. PostgreSQL Integration: 44 passed / 732 assertions, plus two optional S3-only skips. S3Mock: 2 passed / 13 assertions.
+- PostgreSQL 18 Neon-shaped legacy rehearsal: 22 pending migrations applied, one historical ledger row preserved, second migration pass reported nothing to migrate.
+- G3 writes bounded, privacy-safe per-attempt metrics. Enqueue age is derived from Laravel payload `createdAt` to `JobProcessing` only for attempt 1; execution duration/outcome is recorded for every attempt.
+- `queue-workers:status --json` reports queue-grouped nearest-rank P50/P95, count, window, sample limit and truncation. Defaults: 7-day metrics window, 1,000 recent samples, hard maximum 5,000. Metrics retention follows the approved 30-day telemetry horizon and bounded pruning.
+- The age includes configured delay and can include prior retry/backoff age in the underlying envelope; it is not pure ready-queue wait. No job ID/class/payload/exception/PII is stored or exposed.
+- **Disposition:** G3 measurement instrumentation ACCEPTED. It is not a load/capacity certification, concurrent-user target or SLO. Define and approve workload shape, concurrency, payload size, queue mix, run duration and acceptable bounds before staging load testing. No production load test.
 
 ## D4 — bounded RecentlyWatched pull implementation accepted — 14 December 2026
 
