@@ -340,3 +340,15 @@ Docker strict Pint، queue-worker guards، PostgreSQL least-privilege، separate
 - `notifications:outbox-status` يعرض aggregate values دون بيانات شخصية، لكن لا توجد alerting rules موثقة لـqueue lag/failed/oldest pending.
 - E1 static audit complete؛ Phase08 تبقى IN_PROGRESS حتى قرارات D-050/D-051 وموافقة provider/staging وسياسات retention/fan-out/kill-switch. لم تتغير routes/controllers/schema/migrations أو إعدادات production، ولم يحدث أي إرسال خارجي.
 - CI revalidation على SHA `099367ad85711b8990a842a943fc645b215c111c`: Docker #780، Security #526، Authentication #402، Pint #524 — كلها SUCCESS.
+
+
+### 08N — Notification lifecycle policy and retention implementation accepted — 15 December 2026
+
+- **Accepted SHA:** `d6b8a466803631e84e024062326fdf3214188448`; Docker #841 (32/32), Security #587, Authentication #463 and Pint #585 all SUCCESS on that exact SHA.
+- Outbox lifecycle: sent payload redaction at 7 days; failed payload redaction at 30 days; audit row/idempotency retained; pending and processing records excluded from pruning.
+- Replay is limited to failed, unredacted payloads within 30 days. Expired or redacted payloads cannot be replayed.
+- Push subscriptions: maximum 10 active per user/provider; 90-day inactivity expiry; unknown legacy last_seen_at is preserved conservatively.
+- Kill switch: pause, not cancel. A queued/processing Push job returns to pending and clears claim without consuming attempts; relay resumes after re-enable. The test preserves the same idempotency key.
+- Bounded cleanup commands are scheduled through Laravel Scheduler. PostgreSQL and SQLite tests exercise policy boundaries.
+- Provider boundary unchanged: `DisabledPushNotificationTransport` remains the default, `RAVEN23_PUSH_ENABLED=false`, provider `none`; Mail remains disabled. No real delivery, provider credentials, S3 bucket or production resources were touched.
+- **Disposition:** E2 policy/runtime slice ACCEPTED; Phase08 remains IN_PROGRESS until real provider staging/device delivery, native idempotency and Bootstrap/Announcements contracts are separately approved and tested.

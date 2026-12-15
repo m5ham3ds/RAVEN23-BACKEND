@@ -84,3 +84,13 @@
 - Job execution duration is available from attempt events. Payload `createdAt` measures enqueue-to-attempt age, not pure ready-queue wait under delay/retry.
 - Worker history persistence requires an explicit cadence and retention/cleanup policy. No heartbeat schema, runtime instrumentation, thresholds, alerts or monitoring provider were added.
 - Phase13A remains provider-neutral design/measurement; Phase13B remains WAITING_DEPENDENCY.
+
+
+## G2 runtime implementation acceptance — 15 December 2026
+
+- **Accepted SHA:** `d6b8a466803631e84e024062326fdf3214188448`; Docker #841 (32/32), Security #587 (12/12), Authentication #463 (12/12) and Pint #585 (7/7) all SUCCESS.
+- Each worker process receives a random UUID, separate from the configured display name. Laravel 13.46 WorkerStarting/Looping/JobProcessing/JobAttempted/WorkerStopping events update a durable, provider-neutral heartbeat record.
+- Accepted policy values: 60-second heartbeat, 30-day history retention, 180-second stale-unclosed classification. A stale classification is not proof of process death; abrupt termination does not create a fabricated graceful-stop record.
+- Operator status is aggregate-only; cleanup is bounded; telemetry failures are fail-open. SQLite and PostgreSQL suites cover worker identity, throttling, attempt outcomes, stop reasons, DB failure and retention.
+- **G3 is next:** collect enqueue-to-first-attempt age and execution-duration P50/P95 by queue using synthetic jobs. Laravel queue payload `createdAt` includes scheduled delay and potentially retry age; it must not be described as pure ready-queue wait. No SLO, concurrent-user target or production workload is assumed.
+- No real monitoring provider, alert destination, live queue, external resource or production worker was configured. Phase13 remains IN_PROGRESS and 13B remains WAITING_DEPENDENCY.

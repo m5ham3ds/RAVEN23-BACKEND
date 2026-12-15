@@ -139,3 +139,16 @@ No monitoring provider, alert destination, threshold, retention period or produc
 - Phase13A remains provider-neutral design/measurement work; Phase13 overall remains IN_PROGRESS.
 - Phase13B remains WAITING_DEPENDENCY until Phase12 and the required provider/operational approvals are complete.
 - No runtime code, schema, route, provider, secret, alert destination or production resource was changed in G2.
+
+
+## 9. G2 runtime implementation acceptance — 15 December 2026
+
+The earlier “WAITING_OWNER” disposition is superseded by the owner's acceptance of the concrete policy values and the CI-accepted runtime implementation:
+
+- Heartbeat cadence: 60 seconds.
+- Worker history retention: 30 days.
+- Stale-unclosed classification: 180 seconds (classification only, not proof of process death).
+- Accepted code SHA: `d6b8a466803631e84e024062326fdf3214188448`; Docker #841, Security #587, Authentication #463 and Pint #585 all SUCCESS.
+- Runtime uses Laravel 13.46 lifecycle events, per-process UUID, fail-open writes, safe aggregate status and bounded retention cleanup. SQLite/PostgreSQL coverage verifies process UUID separation, attempt outcome/duration, graceful stop, stale reporting and failure isolation.
+- No monitoring vendor, alert destination, production worker, credentials or external resource was configured.
+- G3 follows as an isolated synthetic measurement slice. `createdAt` reports enqueue-to-attempt age and includes scheduled delays/retry age; do not call it pure ready-queue wait.

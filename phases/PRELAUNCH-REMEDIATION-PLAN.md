@@ -68,9 +68,9 @@
 | B — Identity & Account Recovery | P0/P1 | Backend-neutral auth recovery and Google verifier hardening accepted on `05f7af0`; Firebase project/UID/link policy and real mail/Android integrations remain deferred | Docker #759, Security #505, Authentication #381 and Pint #503 pass on one SHA for the neutral slice. Firebase exchange/UID mapping remains blocked until owner identity decisions; real mail delivery later. |
 | C — Database & Migration Integrity | P0 | Neon-shaped legacy rehearsal، reconciliation، encrypted backup/restore comparison، full-schema restore | **Synthetic CI rehearsal ACCEPTED** on `05f7af0` / Docker #759: ledger/schema/rows/sequences/constraints/indexes/fingerprints compared successfully in disposable targets. **Live Neon reconciliation remains OPEN / PRODUCTION HOLD** until real source/target, actual backup/restore and owner approval. |
 | D — Sync, Snapshot & Contracts | P0/P1 | D1 owner-approved; D2 Bookmark/Playlist cursor guards, D3 90-day tombstone retention/ACK regression coverage, and D4 RecentlyWatched bounded pull are implemented and CI-accepted in Backend. D4 uses per-device materialized snapshots, HMAC-bound continuation cursors, read-only paging, final-page ACK gating and bounded cleanup. | D4 accepted on `63de2a07e94c907905bb7e341884f6bca6170876`; Docker #816 / Security #562 / Authentication #438 / Pint #560 all pass. D5 global device barrier/manifest/delta remains Flutter-owned and blocked by D-054; Firebase identity and 12B/12C remain decision/approval gated. |
-| E — Notifications & Runtime APIs | P1 | mail sink/outbox/retry/dead-letter؛ Push remains disabled؛ E1 retention/provider/fan-out audit؛ Bootstrap/Announcements | E1 static audit complete؛ يبقى retention/fan-out/kill-switch policy + provider approval؛ لا sender أو endpoints جديدة قبل العقود |
+| E — Notifications & Runtime APIs | P1 | mail sink/outbox/retry/dead-letter؛ E2 retention/replay/fan-out/kill-switch policies accepted on `d6b8a466`; Push remains disabled | E2 Backend code/CI accepted؛ real mail/Push providers, native idempotency, staging, Bootstrap/Announcements remain externally/contract gated |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
-| G — Reliability, Capacity & Operations | P1/P2 | load profile، SLI/SLO، backup/restore، retention، alerts، runbooks | قياسات Staging موثقة، RPO/RTO مقاسان، واستعادة مجربة |
+| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate and G2 process heartbeat/lifecycle accepted on `d6b8a466`; proceed with G3 enqueue-age/execution metrics | G3 synthetic measurements first; real workload profile, capacity/SLO approval, alert destinations, monitoring and production DR remain gated |
 | H — Release & Pre-Publish Gate | GATE | 10B، Staging، secrets/TLS، tested digest، rollback، go/no-go | جميع البوابات مغلقة وموافقة المالك؛ لا registry push/deploy/cutover قبلها |
 
 ## 5. ترتيب التنفيذ
@@ -202,6 +202,16 @@ The detailed static review is recorded in `reports/PRELAUNCH-SECTION-D4-BOUNDED-
 - E1 static readiness audit COMPLETE؛ **Phase08 لا تغلق** قبل قرارات D-050/D-051 وموافقة retention/fan-out/kill-switch/provider/staging. لا runtime/API/schema change في هذه الشريحة.
 
 
+## 17. E2 — Notification lifecycle policy implementation accepted — 15 December 2026
+
+- **Accepted SHA:** `d6b8a466803631e84e024062326fdf3214188448`; Docker #841, Security #587, Authentication #463 and Pint #585 all SUCCESS on the same commit.
+- Outbox sent payloads are redacted after 7 days; failed payloads after 30 days. Audit records and idempotency keys remain. Pending/processing payloads are never pruned.
+- Manual replay is restricted to failed, unredacted records within the 30-day window. Expired/redacted payloads are rejected.
+- Push registration is capped at 10 active subscriptions per user/provider; subscriptions older than 90 days are stale. Legacy null last_seen_at is retained conservatively.
+- The global Push kill switch is pause semantics: a pre-enqueued/processing Push job returns to pending, clears its claim, consumes no attempt and resumes through relay when re-enabled.
+- SQLite Feature and PostgreSQL Integration coverage includes retention boundaries, replay boundaries, stale subscription cleanup, cap enforcement and pause → re-enable → same-idempotency-key delivery.
+- Scheduler jobs are provider-neutral and bounded; Mail/Push remain disabled by default. No sender adapter, credential, provider staging, external send or production setting was activated. Phase08 remains IN_PROGRESS.
+
 ## 18. G1 — Queue and Outbox provider-neutral telemetry — 10 December 2026
 
 Implementation report: `reports/PRELAUNCH-SECTION-G1-QUEUE-STATUS-IMPLEMENTATION-2026-12-10.md`.
@@ -224,6 +234,16 @@ The Backend-only source review is recorded in `reports/PRELAUNCH-SECTION-G2-WORK
 - Execution duration can be collected from `JobAttempted`; the payload's `createdAt` is enqueue-to-attempt age, not pure ready-queue wait when delay/retry is present.
 - A durable SQL heartbeat registry is a provider-neutral candidate; the cache default is not guaranteed to be cross-process/shared under all supported settings. A per-process table requires an approved retention/cleanup horizon.
 - **G2 static audit COMPLETE; runtime instrumentation WAITING_OWNER** for heartbeat cadence, record retention and stale classification. No schema/code/alert/provider change was made.
+
+## 21. G2 — Worker heartbeat runtime implementation accepted — 15 December 2026
+
+- **Accepted SHA:** `d6b8a466803631e84e024062326fdf3214188448`; Docker #841 (32/32), Security #587 (12/12), Authentication #463 (12/12) and Pint #585 (7/7) all SUCCESS on this exact commit.
+- Per-process random UUID, non-unique display label, connection/queue list, start/last-seen/stop timestamps, current-job marker, execution duration and success/failure attempt counters are implemented through Laravel 13.46 lifecycle events.
+- Owner-approved settings: 60-second heartbeat cadence, 30-day telemetry retention, 180-second stale-unclosed classification threshold. Stale means “heartbeat age exceeds threshold”; it does not prove a process is dead.
+- `queue-workers:status --json` reports aggregates only. `queue-workers:prune` performs bounded cleanup. Telemetry writes fail open and do not stop queue execution.
+- SQLite and PostgreSQL tests cover distinct UUIDs for same-named workers, heartbeat throttling, job attempt outcomes, graceful stop, stale reporting, retention and DB failure behavior.
+- No monitoring vendor, alert destination, threshold policy beyond the approved stale classification, live worker or production resource was configured.
+- **Disposition:** G2 runtime implementation is ACCEPTED as provider-neutral Backend code/CI. G3 is next: measure enqueue-to-first-attempt age and execution-duration distributions on synthetic queues; do not label age as pure ready-queue wait and do not infer a user/concurrency capacity target.
 
 ## D4 — bounded RecentlyWatched pull implementation accepted — 14 December 2026
 

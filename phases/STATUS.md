@@ -1,10 +1,10 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 14 ديسمبر 2026
+**آخر تحديث:** 15 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified D4 implementation SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — Docker #816, Security #562, Authentication #438 and Pint #560 all SUCCESS on this exact SHA (14 December 2026). Docker completed 32/32 validation steps and trusted-main signing 17/17, including PostgreSQL 18 legacy rehearsal, encrypted/full-schema restore, isolated rollback, SLSA/SBOM attestations and signed immutable release manifest.
-**Latest application/API code-contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — includes the additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration `2026_12_14_000023`, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No Flutter application repository was accessed.
-**Verified D4 release evidence:** Docker #816 on `63de2a07e94c907905bb7e341884f6bca6170876` produced signed SLSA provenance/SBOM for current and rollback images plus a signed immutable release manifest. Release bundle artifact `16706779608`; synthetic restore evidence `16706503736`. This is CI evidence only; no registry push, deployment or cutover occurred.
+**Latest fully CI-verified Backend main SHA:** `d6b8a466803631e84e024062326fdf3214188448` — Docker #841 (32/32), Security #587 (12/12), Authentication #463 (12/12) and Pint #585 (7/7) all SUCCESS on this exact SHA (15 December 2026). E2 notification lifecycle policies and G2 worker heartbeat runtime are accepted as Backend-only code/CI.
+**Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration `2026_12_14_000023`, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No Flutter application repository was accessed.
+**Latest verified operational/release evidence:** Docker #841 on `d6b8a466803631e84e024062326fdf3214188448` completed PostgreSQL 18 legacy rehearsal, encrypted/full-schema backup/restore, isolated rollback and SHA-bound provenance/SBOM packaging. Release bundle artifact `16832179964`; synthetic Phase12 restore evidence `16833625352`. CI evidence only; no registry push, production deployment or cutover occurred.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 
@@ -27,12 +27,12 @@
 | 05 — أساس بيانات المستخدم | COMPLETE | profile/preferences/devices وAPI/export واختبارات SQLite/PostgreSQL. |
 | 06 — المكتبة وسجل المشاهدة والقوائم | COMPLETE | Docker #397: 81 Feature/824 assertions و9 PostgreSQL/219 assertions؛ Auth #19: 20 SQLite/151 assertions و4 PostgreSQL/99 assertions؛ Security #143 ناجح. |
 | 07 — المزامنة بين الأجهزة والعمل دون اتصال | COMPLETE | Flutter Android CI على `d9418ea`: 496 Flutter tests و25 Android ABI/offline tests؛ Backend Docker على `1d354f7`: 8 عمال PostgreSQL مستقلين، timestamp=5000 هو الفائز، daily aggregate متسق، وقياسات request/response/latency/conflict موثقة في تقرير الإغلاق. جميع بوابات Backend الأربع وAndroid CI ناجحة. |
-| 08 — التخزين والإشعارات والمهام | IN_PROGRESS | 08A–08L code/CI accepted بعد Docker #750/Security #496/Authentication #372/Pint #494 على SHA 740d218؛ real S3/mail/Push provider staging وسياسات retention/cost لا تزال مؤجلة؛ الإرسال الخارجي معطل افتراضياً. |
+| 08 — التخزين والإشعارات والمهام | IN_PROGRESS — E2 notification retention, Push cap/stale expiry and pause/replay semantics are implemented and CI-accepted on `d6b8a466`. | real S3/mail/Push provider staging، provider-native idempotency، Bootstrap/Announcements and external delivery remain deferred; mail/Push stay disabled by default. |
 | 09 — الاشتراكات والصلاحيات | IN_PROGRESS (09A–09F COMPLETE برمجيًا وCI) | قرارات الخطط/الأسعار/الشروط ومزود الدفع مؤجلة إلى ما بعد تطوير Backend؛ لا مشتريات مفعلة. |
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
 | 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — D1 معتمد؛ D2 cursor guards وD3 retention/ACK tests وD4 RecentlyWatched bounded-pull أصبحت CI-ACCEPTED. D4 قُبل على `63de2a07e94c907905bb7e341884f6bca6170876` مع PostgreSQL 18 rehearsal وrollback/signing. | Phase12A ما زالت مفتوحة: D5 global device barrier/aggregate manifest/delta وclient owner re-key/Firebase exchange acceptance محجوبة بقرار D-054 أو قرارات الهوية؛ 12B/12C و13B WAITING_EXTERNAL/OWNER_APPROVAL. لا live migration أو deployment. |
-| 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A provider-neutral runbook/SLI/SLO/DR design baseline reviewed; 13B remains WAITING_DEPENDENCY. | 13B requires Phase12 completion, provider/region/budget decisions, actual monitoring/alerts/backups/restore, and measured RPO/RTO. No live production operations or external provider integrations. |
+| 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A baseline, G1 queue depth and G2 worker heartbeat/lifecycle runtime accepted as provider-neutral code/CI on `d6b8a466`. | G3 enqueue-to-attempt age and execution-duration percentiles is next; capacity profile, alert thresholds/destinations, live monitoring, real backup/restore and measured RPO/RTO remain open. 13B remains WAITING_DEPENDENCY on Phase12 and owner/provider approvals. |
 | 14 — إعدادات تشغيل التطبيق وBootstrap | PROPOSED / ENTRY BLOCKED — 14A contract and operator-publication decision only. The Flutter client expects `config/bootstrap`, but Backend has no route, controller, runtime-config storage or admin/publication surface. | Select the operator publication mechanism and approve the public settings allowlist/schema, safe defaults and ETag policy. Flutter PHASE65A remains blocked until 14B–14D and Backend CI accept the contract. |
 | 15 — الإعلانات العامة وقراءة الرسائل | PROPOSED / ENTRY BLOCKED — 15A contract/source-of-truth/operator-publishing decision only. App PHASE65B needs `GET messages/active` and `GET push/messages/{id}`; neither route nor an announcement catalog exists. | Approve source-of-truth/publication workflow, public/private DTO, ID format, owner checks, URL policy and ETag/no-store. No sender/provider is selected; D-050/D-051 keep Push disabled. |
 
@@ -1090,3 +1090,14 @@
 - Security #563 على SHA `15b0c98bd3ecfc6c41c96a77c0cb6681c0c10cb6` كشف finding وحيدًا من `generic-api-key` في `phases/README.md`، السطر 6.
 - تقرير Gitleaks المرفوع `16707383741` يحدد النص المكتشف على أنه label `API code-contract SHA` حول SHA عام لالتزام Git؛ القيمة ليست secret أو API credential. لم تُسجل أي قيمة اعتماد فعلية في التقرير.
 - بدلاً من إضافة suppression/allowlist، تم تغيير التسمية إلى `D4 implementation/contract revision` مع إبقاء SHA المرجعي كما هو. إعادة فحص Gitleaks وSecurity workflow على الالتزام المصحح مطلوبة قبل اعتبار تحديث الوثائق مقبولاً.
+
+
+## 84. قبول E2 وG2 runtime بعد CI موحد — 15 ديسمبر 2026
+
+- **SHA المقبول:** `d6b8a466803631e84e024062326fdf3214188448`، على فرع `main` الوحيد.
+- Docker #841: SUCCESS، 32/32 خطوة؛ Security #587: SUCCESS، 12/12؛ Authentication #463: SUCCESS، 12/12؛ Pint #585: SUCCESS، 7/7.
+- E2: sent payload redaction بعد 7 أيام، failed بعد 30 يومًا، pending/processing محفوظة، manual replay مقيد، Push cap=10 لكل user/provider، stale expiry=90 يومًا، وkill switch pause مع حفظ attempts.
+- G2: UUID لكل worker process، Heartbeat=60s، retention=30d، stale-unclosed threshold=180s، lifecycle/attempt counters، aggregate status، وتنظيف محدود الدفعة. لا job IDs أو payload أو PII في telemetry.
+- Docker اجتاز SQLite وPostgreSQL integration، S3Mock، Neon-shaped PostgreSQL 18 legacy rehearsal، restricted roles، encrypted/full-schema restore، isolated rollback، وتغليف provenance/SBOM.
+- **الحدود:** لا real Mail/Push/S3 provider، لا production DB، لا external monitoring أو alert destinations، لا registry push/deploy/cutover. Phase08 وPhase13 تظلان IN_PROGRESS.
+- **الخطوة التالية:** G3 قياس enqueue-to-attempt age لأول محاولة وexecution duration percentiles على بيانات اصطناعية؛ لا يسمى القياس pure ready-queue wait ولا يضع SLO أو concurrent-user target بلا workload approval.

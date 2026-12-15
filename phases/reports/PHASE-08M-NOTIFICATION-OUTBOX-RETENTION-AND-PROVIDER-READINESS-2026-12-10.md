@@ -114,3 +114,15 @@ The crash/replay tests prove the same idempotency key is retained across retries
 | Queue health alerting | Deferred to Section G operations |
 
 **Phase08M static readiness audit: COMPLETE. Phase08 remains IN_PROGRESS.** No API, route, controller, migration, schema, sender adapter, secret or production setting was changed. Continue backend-neutral work only; do not enable mail or push before explicit approval. Bootstrap/Announcements endpoints remain outside this audit until their API/source-of-truth contracts are approved.
+
+
+## 5. E2 implementation disposition — 15 December 2026
+
+The policy decisions and provider-neutral implementation now supersede the E1 “WAITING_POLICY” rows:
+
+- Sent payload redaction: 7 days; failed payload redaction: 30 days; audit metadata/idempotency are retained; pending/processing work is not pruned.
+- Manual replay: failed + not redacted + within 30 days only.
+- Push cap: 10 active subscriptions per account/provider; stale after 90 days; null last_seen_at legacy rows are preserved conservatively.
+- Push global switch means pause for queued/processing work, preserving attempts and idempotency across re-enable.
+- Implementation, SQLite Feature and PostgreSQL Integration tests were accepted on `d6b8a466803631e84e024062326fdf3214188448`; Docker #841 / Security #587 / Authentication #463 / Pint #585 all SUCCESS on that SHA.
+- External FCM/OneSignal and Mail senders, provider-native idempotency, real-device/provider staging, credentials and monitoring destinations remain WAITING_EXTERNAL / DEFERRED_BY_OWNER. Flags remain disabled; no external delivery occurred.
