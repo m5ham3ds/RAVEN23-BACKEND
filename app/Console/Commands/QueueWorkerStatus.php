@@ -126,8 +126,10 @@ class QueueWorkerStatus extends Command
                 'first_attempt_count' => 0,
                 'first_attempt_enqueue_age_p50_ms' => null,
                 'first_attempt_enqueue_age_p95_ms' => null,
+                'first_attempt_enqueue_age_p99_ms' => null,
                 'execution_duration_p50_ms' => null,
                 'execution_duration_p95_ms' => null,
+                'execution_duration_p99_ms' => null,
                 '_enqueue_ages' => [],
                 '_durations' => [],
             ];
@@ -155,8 +157,10 @@ class QueueWorkerStatus extends Command
         foreach ($queues as &$queue) {
             $queue['first_attempt_enqueue_age_p50_ms'] = $this->nearestRankPercentile($queue['_enqueue_ages'], 50);
             $queue['first_attempt_enqueue_age_p95_ms'] = $this->nearestRankPercentile($queue['_enqueue_ages'], 95);
+            $queue['first_attempt_enqueue_age_p99_ms'] = $this->nearestRankPercentile($queue['_enqueue_ages'], 99);
             $queue['execution_duration_p50_ms'] = $this->nearestRankPercentile($queue['_durations'], 50);
             $queue['execution_duration_p95_ms'] = $this->nearestRankPercentile($queue['_durations'], 95);
+            $queue['execution_duration_p99_ms'] = $this->nearestRankPercentile($queue['_durations'], 99);
             unset($queue['_enqueue_ages'], $queue['_durations']);
         }
         unset($queue);

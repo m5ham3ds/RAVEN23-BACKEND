@@ -1242,8 +1242,10 @@ class QueuedNotificationsTest extends TestCase
         $this->assertSame(1, $mail['first_attempt_count']);
         $this->assertSame(10000, $mail['first_attempt_enqueue_age_p50_ms']);
         $this->assertSame(10000, $mail['first_attempt_enqueue_age_p95_ms']);
+        $this->assertSame(10000, $mail['first_attempt_enqueue_age_p99_ms']);
         $this->assertSame(120, $mail['execution_duration_p50_ms']);
         $this->assertSame(420, $mail['execution_duration_p95_ms']);
+        $this->assertSame(420, $mail['execution_duration_p99_ms']);
         $this->assertSame(2, $status['attempt_metrics_available_count']);
         $this->assertFalse($status['attempt_metrics_sample_truncated']);
         $this->assertStringNotContainsString('SyntheticPrivateJobName', $output);
