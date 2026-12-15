@@ -893,20 +893,43 @@ class QueuedNotificationsTest extends TestCase
         );
     }
 
+    private function insertFailedOutboxRecord(User $user, string $token, int $daysOld, bool $redacted = false): string
+    {
+        $id = (string) \Illuminate\Support\Str::uuid();
+        $now = now();
+        $payload = Crypt::encryptString(json_encode(
+            $redacted ? [] : ['token' => $token],
+            JSON_THROW_ON_ERROR,
+        ));
+
+        DB::table('notification_outbox')->insert([
+            'id' => $id,
+            'user_id' => $user->getKey(),
+            'idempotency_key' => hash_hmac('sha256', 'manual-replay-test:'.$id, (string) config('app.key')),
+            'notification_type' => 'password_reset',
+            'encrypted_payload' => $payload,
+            'status' => 'failed',
+            'attempts' => 3,
+            'available_at' => $now,
+            'claimed_at' => null,
+            'last_dispatched_at' => null,
+            'sent_at' => null,
+            'last_error_type' => RuntimeException::class,
+            'payload_redacted_at' => $redacted ? $now : null,
+            'created_at' => $now->copy()->subDays($daysOld),
+            'updated_at' => $now->copy()->subDays($daysOld),
+        ]);
+
+        return $id;
+    }
+
     public function test_failed_notification_can_be_manually_replayed_before_the_thirty_day_redaction_window(): void
     {
         Queue::fake();
         $user = $this->createUser();
         $token = 'manual-replay-token-retained';
-        $outboxId = app(NotificationOutboxService::class)->queuePasswordReset($user, $token);
+        $outboxId = $this->insertFailedOutboxRecord($user, $token, 29);
         $original = DB::table('notification_outbox')->where('id', $outboxId)->first();
-
-        DB::table('notification_outbox')->where('id', $outboxId)->update([
-            'status' => 'failed',
-            'attempts' => 3,
-            'updated_at' => now()->subDays(29),
-            'last_error_type' => RuntimeException::class,
-        ]);
 
         $this->assertSame(0, Artisan::call('notifications:outbox-replay', ['id' => $outboxId]));
         $replayed = DB::table('notification_outbox')->where('id', $outboxId)->first();
@@ -917,25 +940,15 @@ class QueuedNotificationsTest extends TestCase
         $this->assertSame($token, json_decode(Crypt::decryptString($replayed->encrypted_payload), true, 512, JSON_THROW_ON_ERROR)['token']);
         $this->assertNull($replayed->payload_redacted_at);
         Queue::assertPushedOn('mail', DeliverNotificationOutboxJob::class);
+        $this->assertCount(1, Queue::pushed(DeliverNotificationOutboxJob::class));
     }
 
     public function test_failed_notification_replay_rejects_expired_or_redacted_payloads(): void
     {
-        $user = $this->createUser();
-        $expiredId = app(NotificationOutboxService::class)->queuePasswordReset($user, 'expired-replay-token');
-        $redactedId = app(NotificationOutboxService::class)->queuePasswordReset($user, 'redacted-replay-token');
         Queue::fake();
-
-        DB::table('notification_outbox')->where('id', $expiredId)->update([
-            'status' => 'failed',
-            'updated_at' => now()->subDays(31),
-        ]);
-        DB::table('notification_outbox')->where('id', $redactedId)->update([
-            'status' => 'failed',
-            'updated_at' => now()->subDays(31),
-            'encrypted_payload' => Crypt::encryptString('{}'),
-            'payload_redacted_at' => now(),
-        ]);
+        $user = $this->createUser();
+        $expiredId = $this->insertFailedOutboxRecord($user, 'expired-replay-token', 31);
+        $redactedId = $this->insertFailedOutboxRecord($user, 'redacted-replay-token', 31, true);
 
         $this->assertSame(1, Artisan::call('notifications:outbox-replay', ['id' => $expiredId]));
         $this->assertSame(1, Artisan::call('notifications:outbox-replay', ['id' => $redactedId]));
