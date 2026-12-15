@@ -615,7 +615,7 @@ class QueuedNotificationsTest extends TestCase
         ]);
         $user = $this->createUser();
         $activeToken = 'synthetic-fcm-active-0123456789abcdef';
-        $staleToken = 'synthetic-fcm-stale-0123456789abcdef';
+        $staleToken = 'TEST_ONLY_STALE_FCM_TOKEN_000000000000000000000000';
         foreach ([[$activeToken, now()], [$staleToken, now()->subDays(91)]] as [$token, $lastSeen]) {
             UserPushSubscription::query()->create([
                 'user_id' => $user->getKey(),
