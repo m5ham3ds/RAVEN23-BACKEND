@@ -54,6 +54,8 @@ class PruneNotificationOutboxPayloads extends Command
             $sentIds,
             $failedIds,
             $redactedPayload,
+            $sentCutoff,
+            $failedCutoff,
             $now,
             &$sentCount,
             &$failedCount,
@@ -62,6 +64,8 @@ class PruneNotificationOutboxPayloads extends Command
                 $sentCount = DB::table('notification_outbox')
                     ->whereIn('id', $sentIds)
                     ->where('status', 'sent')
+                    ->whereNotNull('sent_at')
+                    ->where('sent_at', '<', $sentCutoff)
                     ->whereNull('payload_redacted_at')
                     ->update([
                         'encrypted_payload' => $redactedPayload,
@@ -74,6 +78,7 @@ class PruneNotificationOutboxPayloads extends Command
                 $failedCount = DB::table('notification_outbox')
                     ->whereIn('id', $failedIds)
                     ->where('status', 'failed')
+                    ->where('updated_at', '<', $failedCutoff)
                     ->whereNull('payload_redacted_at')
                     ->update([
                         'encrypted_payload' => $redactedPayload,

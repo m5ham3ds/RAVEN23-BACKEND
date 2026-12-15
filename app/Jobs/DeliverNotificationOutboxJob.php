@@ -57,6 +57,17 @@ class DeliverNotificationOutboxJob implements ShouldBeEncrypted, ShouldQueue
                 $record->notification_type === 'push_delivery'
                 && ! (bool) config('services.raven23_push.enabled', false)
             ) {
+                if ($record->status === 'processing' || $record->claimed_at !== null) {
+                    DB::table('notification_outbox')
+                        ->where('id', $record->id)
+                        ->whereIn('status', ['pending', 'processing'])
+                        ->update([
+                            'status' => 'pending',
+                            'claimed_at' => null,
+                            'updated_at' => now(),
+                        ]);
+                }
+
                 return ['action' => 'pause'];
             }
 

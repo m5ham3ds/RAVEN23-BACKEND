@@ -567,6 +567,12 @@ class QueuedNotificationsTest extends TestCase
         $outboxId = $ids[0];
         $idempotencyKey = DB::table('notification_outbox')->where('id', $outboxId)->value('idempotency_key');
         $this->assertDatabaseCount('jobs', 1);
+        DB::table('notification_outbox')->where('id', $outboxId)->update([
+            'status' => 'processing',
+            'attempts' => 2,
+            'claimed_at' => now()->subMinutes(2),
+            'last_dispatched_at' => now()->subSeconds(301),
+        ]);
 
         config(['services.raven23_push.enabled' => false]);
         Artisan::call('queue:work', [
@@ -585,7 +591,7 @@ class QueuedNotificationsTest extends TestCase
         $this->assertDatabaseHas('notification_outbox', [
             'id' => $outboxId,
             'status' => 'pending',
-            'attempts' => 0,
+            'attempts' => 2,
             'claimed_at' => null,
         ]);
 
@@ -608,7 +614,7 @@ class QueuedNotificationsTest extends TestCase
         $this->assertDatabaseHas('notification_outbox', [
             'id' => $outboxId,
             'status' => 'sent',
-            'attempts' => 1,
+            'attempts' => 3,
         ]);
         $this->assertCount(1, $fake->calls);
         $this->assertSame($idempotencyKey, $fake->calls[0]['idempotency_key']);
