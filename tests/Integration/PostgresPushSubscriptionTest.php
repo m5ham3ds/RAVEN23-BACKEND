@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserPushSubscription;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
@@ -119,7 +120,7 @@ class PostgresPushSubscriptionTest extends TestCase
     public function test_postgresql_stale_push_cleanup_preserves_recent_and_unknown_last_seen_rows(): void
     {
         $owner = $this->createAccount('push-retention');
-        $makeSubscription = function (string $token, ?\Illuminate\Support\Carbon $lastSeen) use ($owner): UserPushSubscription {
+        $makeSubscription = function (string $token, ?Carbon $lastSeen) use ($owner): UserPushSubscription {
             return UserPushSubscription::query()->create([
                 'user_id' => $owner['id'],
                 'provider' => 'fcm',
