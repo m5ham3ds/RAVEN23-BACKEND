@@ -815,16 +815,67 @@ class QueuedNotificationsTest extends TestCase
 
         Queue::pushOn('push', new FailingQueueJob);
 
+        $mailJobIds = DB::table('jobs')->where('queue', 'mail')->orderBy('id')->pluck('id')->all();
+        $this->assertCount(6, $mailJobIds);
+        DB::table('jobs')->where('id', $mailJobIds[0])->update([
+            'available_at' => $now->copy()->addMinutes(5)->timestamp,
+        ]);
+        DB::table('jobs')->where('id', $mailJobIds[1])->update([
+            'reserved_at' => $now->timestamp,
+        ]);
+        DB::table('jobs')->where('id', $mailJobIds[2])->update([
+            'available_at' => $now->copy()->subSeconds(95)->timestamp,
+        ]);
+
+        $failedProvider = app('queue.failer');
+        $failedProvider->log(
+            'database',
+            'mail',
+            json_encode([
+                'uuid' => (string) Str::uuid(),
+                'displayName' => 'private-failed-mail-job-name',
+                'data' => ['secret' => 'private-failed-mail-payload'],
+            ], JSON_THROW_ON_ERROR),
+            new RuntimeException('private-failed-mail-exception'),
+        );
+        $failedProvider->log(
+            'database',
+            'push',
+            json_encode([
+                'uuid' => (string) Str::uuid(),
+                'displayName' => 'private-failed-push-job-name',
+            ], JSON_THROW_ON_ERROR),
+            new RuntimeException('private-failed-push-exception'),
+        );
+
         $this->assertSame(0, Artisan::call('notifications:outbox-status', ['--json' => true]));
         $output = Artisan::output();
         $summary = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
 
         $this->assertSame('database', $summary['queue_connection']);
-        $this->assertSame([
-            ['queue' => 'mail', 'reported_size' => 6],
-            ['queue' => 'push', 'reported_size' => 1],
-            ['queue' => 'default', 'reported_size' => 0],
-        ], $summary['queue_depth_by_queue']);
+        $queues = collect($summary['queue_depth_by_queue'])->keyBy('queue');
+        $this->assertSame(6, $queues['mail']['reported_size']);
+        $this->assertSame(4, $queues['mail']['driver_reported_pending_size']);
+        $this->assertSame('available', $queues['mail']['pending_size_status']);
+        $this->assertSame(1, $queues['mail']['driver_reported_delayed_size']);
+        $this->assertSame(1, $queues['mail']['driver_reported_reserved_size']);
+        $this->assertGreaterThanOrEqual(95, $queues['mail']['oldest_pending_reference_age_seconds']);
+        $this->assertSame('available', $queues['mail']['oldest_pending_reference_status']);
+        $this->assertSame(1, $queues['push']['reported_size']);
+        $this->assertSame(1, $queues['push']['driver_reported_pending_size']);
+        $this->assertSame(0, $queues['push']['driver_reported_delayed_size']);
+        $this->assertSame(0, $queues['push']['driver_reported_reserved_size']);
+        $this->assertSame('available', $queues['push']['oldest_pending_reference_status']);
+        $this->assertSame(0, $queues['default']['reported_size']);
+        $this->assertSame(0, $queues['default']['driver_reported_pending_size']);
+        $this->assertNull($queues['default']['oldest_pending_reference_age_seconds']);
+        $this->assertSame('empty', $queues['default']['oldest_pending_reference_status']);
+
+        $failedJobs = collect($summary['failed_jobs_by_queue'])->keyBy('queue');
+        $this->assertSame(1, $failedJobs['mail']['failed_job_count']);
+        $this->assertSame('available', $failedJobs['mail']['status']);
+        $this->assertSame(1, $failedJobs['push']['failed_job_count']);
+        $this->assertSame(0, $failedJobs['default']['failed_job_count']);
         $this->assertSame(1, $summary['pending_due_count']);
         $this->assertSame(1, $summary['pending_scheduled_count']);
         $this->assertSame(2, $summary['processing_count']);
@@ -838,6 +889,81 @@ class QueuedNotificationsTest extends TestCase
         $this->assertStringNotContainsString('user_id', $output);
         $this->assertStringNotContainsString('encrypted_payload', $output);
         $this->assertStringNotContainsString('last_error_type', $output);
+        $this->assertStringNotContainsString('private-failed-mail-job-name', $output);
+        $this->assertStringNotContainsString('private-failed-mail-payload', $output);
+        $this->assertStringNotContainsString('private-failed-mail-exception', $output);
+        $this->assertStringNotContainsString('private-failed-push-job-name', $output);
+        $this->assertStringNotContainsString('private-failed-push-exception', $output);
+        $this->assertArrayNotHasKey('failed_job_id', $summary);
+        $this->assertArrayNotHasKey('exception', $summary);
+    }
+
+    public function test_outbox_status_does_not_guess_oldest_age_or_failed_job_count_for_unsupported_driver_capabilities(): void
+    {
+        config([
+            'notifications.worker_queues' => ['mail'],
+            'queue.failed.driver' => 'dynamodb',
+        ]);
+
+        $queueConnection = new class
+        {
+            public function size($queue = null): int
+            {
+                return 1;
+            }
+
+            public function pendingSize($queue = null): int
+            {
+                return 1;
+            }
+
+            public function delayedSize($queue = null): int
+            {
+                return 0;
+            }
+
+            public function reservedSize($queue = null): int
+            {
+                return 0;
+            }
+
+            public function creationTimeOfOldestPendingJob($queue = null): ?int
+            {
+                return null;
+            }
+        };
+
+        Queue::shouldReceive('connection')
+            ->once()
+            ->with('database')
+            ->andReturn($queueConnection);
+
+        $this->assertSame(0, Artisan::call('notifications:outbox-status', ['--json' => true]));
+        $summary = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $mail = $summary['queue_depth_by_queue'][0];
+        $failed = $summary['failed_jobs_by_queue'][0];
+
+        $this->assertSame(1, $mail['driver_reported_pending_size']);
+        $this->assertNull($mail['oldest_pending_reference_age_seconds']);
+        $this->assertSame('not_reported_by_driver', $mail['oldest_pending_reference_status']);
+        $this->assertNull($failed['failed_job_count']);
+        $this->assertSame('unsupported', $failed['status']);
+    }
+
+    public function test_outbox_status_marks_failed_job_counts_disabled_when_null_provider_is_configured(): void
+    {
+        config([
+            'notifications.worker_queues' => ['mail'],
+            'queue.failed.driver' => 'null',
+        ]);
+        $this->app->forgetInstance('queue.failer');
+
+        $this->assertSame(0, Artisan::call('notifications:outbox-status', ['--json' => true]));
+        $summary = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $failed = $summary['failed_jobs_by_queue'][0];
+
+        $this->assertNull($failed['failed_job_count']);
+        $this->assertSame('disabled', $failed['status']);
     }
 
     public function test_database_worker_retries_transient_outbox_delivery_failures_and_dead_letters_after_three_exceptions(): void
