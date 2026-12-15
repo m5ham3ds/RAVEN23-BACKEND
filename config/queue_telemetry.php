@@ -10,4 +10,6 @@ return [
         (int) env('QUEUE_WORKER_STALE_AFTER_SECONDS', 180),
     ),
     'cleanup_batch' => max(1, min(5000, (int) env('QUEUE_WORKER_TELEMETRY_CLEANUP_BATCH', 500))),
+    'metrics_window_days' => max(1, min(30, (int) env('QUEUE_WORKER_METRICS_WINDOW_DAYS', 7))),
+    'metrics_sample_limit' => max(100, min(5000, (int) env('QUEUE_WORKER_METRICS_SAMPLE_LIMIT', 1000))),
 ];

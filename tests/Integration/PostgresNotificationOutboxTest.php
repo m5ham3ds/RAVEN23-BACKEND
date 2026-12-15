@@ -7,6 +7,9 @@ use App\Models\User;
 use App\Models\UserPushSubscription;
 use App\Services\Notifications\NotificationOutboxService;
 use App\Services\QueueWorkerTelemetry;
+use Illuminate\Contracts\Queue\Job;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Queue\Events\WorkerStopping;
 use Illuminate\Queue\WorkerOptions;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Mockery;
 use Tests\TestCase;
 
 class PostgresNotificationOutboxTest extends TestCase
@@ -260,6 +264,51 @@ class PostgresNotificationOutboxTest extends TestCase
                 ->sole();
             $this->assertNotNull($stopped->stopped_at);
             $this->assertSame('empty', $stopped->stop_reason_code);
+        } finally {
+            DB::table('queue_worker_heartbeats')->where('display_name', $displayName)->delete();
+        }
+    }
+
+    public function test_postgresql_worker_attempt_metrics_store_safe_first_attempt_age_and_duration(): void
+    {
+        $displayName = 'pg-worker-metrics-'.Str::lower(Str::random(10));
+        $telemetry = app(QueueWorkerTelemetry::class);
+
+        try {
+            $telemetry->onWorkerStarting(new WorkerStarting(
+                'database',
+                'mail',
+                new WorkerOptions($displayName),
+            ));
+            $worker = DB::table('queue_worker_heartbeats')
+                ->where('display_name', $displayName)
+                ->sole();
+
+            $job = Mockery::mock(Job::class);
+            $job->shouldReceive('getQueue')->andReturn('mail');
+            $job->shouldReceive('attempts')->andReturn(1);
+            $job->shouldReceive('payload')->andReturn([
+                'createdAt' => now()->subSeconds(12)->timestamp,
+                'commandName' => 'SyntheticPrivatePostgresJob',
+            ]);
+            $job->shouldReceive('hasFailed')->andReturn(false);
+
+            $telemetry->onJobProcessing(new JobProcessing('database', $job));
+            $telemetry->onJobAttempted(new JobAttempted('database', $job, null, 185.0, 22.0));
+
+            $metric = DB::table('queue_worker_attempt_metrics')
+                ->where('worker_id', $worker->worker_id)
+                ->sole();
+
+            $this->assertSame('mail', $metric->queue_name);
+            $this->assertSame('database', $metric->connection_name);
+            $this->assertSame(1, (int) $metric->attempt_number);
+            $this->assertTrue(filter_var($metric->first_attempt, FILTER_VALIDATE_BOOLEAN));
+            $this->assertGreaterThanOrEqual(12000, (int) $metric->enqueue_to_attempt_age_ms);
+            $this->assertSame(185, (int) $metric->duration_ms);
+            $this->assertTrue(filter_var($metric->successful, FILTER_VALIDATE_BOOLEAN));
+            $this->assertArrayNotHasKey('job_id', (array) $metric);
+            $this->assertArrayNotHasKey('payload', (array) $metric);
         } finally {
             DB::table('queue_worker_heartbeats')->where('display_name', $displayName)->delete();
         }

@@ -1066,6 +1066,92 @@ class QueuedNotificationsTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_queue_worker_status_reports_first_attempt_enqueue_age_and_execution_percentiles_without_job_data(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $telemetry = app(QueueWorkerTelemetry::class);
+        $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
+
+        $firstJob = Mockery::mock(Job::class);
+        $firstJob->shouldReceive('getQueue')->andReturn('mail');
+        $firstJob->shouldReceive('attempts')->andReturn(1);
+        $firstJob->shouldReceive('payload')->andReturn([
+            'createdAt' => now()->subSeconds(10)->timestamp,
+            'commandName' => 'SyntheticPrivateJobName',
+        ]);
+        $firstJob->shouldReceive('hasFailed')->andReturn(false);
+        $telemetry->onJobProcessing(new JobProcessing('database', $firstJob));
+        $telemetry->onJobAttempted(new JobAttempted('database', $firstJob, null, 120.0, 18.0));
+
+        $retryJob = Mockery::mock(Job::class);
+        $retryJob->shouldReceive('getQueue')->andReturn('mail');
+        $retryJob->shouldReceive('attempts')->andReturn(2);
+        $retryJob->shouldReceive('payload')->andReturn([
+            'createdAt' => now()->subSeconds(40)->timestamp,
+            'commandName' => 'SyntheticPrivateJobName',
+        ]);
+        $retryJob->shouldReceive('hasFailed')->andReturn(true);
+        $telemetry->onJobProcessing(new JobProcessing('database', $retryJob));
+        $telemetry->onJobAttempted(new JobAttempted('database', $retryJob, new RuntimeException('private synthetic exception'), 420.0, 21.0));
+
+        $samples = DB::table('queue_worker_attempt_metrics')->orderBy('attempt_number')->get();
+        $this->assertCount(2, $samples);
+        $this->assertTrue((bool) $samples[0]->first_attempt);
+        $this->assertSame(1, (int) $samples[0]->attempt_number);
+        $this->assertSame(10000, (int) $samples[0]->enqueue_to_attempt_age_ms);
+        $this->assertSame(120, (int) $samples[0]->duration_ms);
+        $this->assertTrue(filter_var($samples[0]->successful, FILTER_VALIDATE_BOOLEAN));
+        $this->assertFalse(filter_var($samples[1]->first_attempt, FILTER_VALIDATE_BOOLEAN));
+        $this->assertNull($samples[1]->enqueue_to_attempt_age_ms);
+        $this->assertSame(420, (int) $samples[1]->duration_ms);
+        $this->assertFalse(filter_var($samples[1]->successful, FILTER_VALIDATE_BOOLEAN));
+
+        $this->assertSame(0, Artisan::call('queue-workers:status', ['--json' => true]));
+        $output = Artisan::output();
+        $status = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+        $mail = $status['attempt_metrics_by_queue']['mail'];
+        $this->assertSame(2, $mail['attempt_count']);
+        $this->assertSame(1, $mail['successful_attempt_count']);
+        $this->assertSame(1, $mail['failed_attempt_count']);
+        $this->assertSame(1, $mail['first_attempt_count']);
+        $this->assertSame(10000, $mail['first_attempt_enqueue_age_p50_ms']);
+        $this->assertSame(10000, $mail['first_attempt_enqueue_age_p95_ms']);
+        $this->assertSame(120, $mail['execution_duration_p50_ms']);
+        $this->assertSame(420, $mail['execution_duration_p95_ms']);
+        $this->assertSame(2, $status['attempt_metrics_available_count']);
+        $this->assertFalse($status['attempt_metrics_sample_truncated']);
+        $this->assertStringNotContainsString('SyntheticPrivateJobName', $output);
+        $this->assertStringNotContainsString('private synthetic exception', $output);
+        $this->assertStringNotContainsString('job_id', $output);
+        $this->assertStringNotContainsString('user_id', $output);
+        $this->assertStringNotContainsString('payload', $output);
+    }
+
+    public function test_queue_worker_attempt_metrics_are_pruned_after_the_thirty_day_retention_window(): void
+    {
+        $telemetry = app(QueueWorkerTelemetry::class);
+        $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
+        $workerId = (string) DB::table('queue_worker_heartbeats')->value('worker_id');
+
+        $job = Mockery::mock(Job::class);
+        $job->shouldReceive('getQueue')->andReturn('mail');
+        $job->shouldReceive('attempts')->andReturn(1);
+        $job->shouldReceive('payload')->andReturn(['createdAt' => now()->subSeconds(3)->timestamp]);
+        $job->shouldReceive('hasFailed')->andReturn(false);
+        $telemetry->onJobProcessing(new JobProcessing('database', $job));
+        $telemetry->onJobAttempted(new JobAttempted('database', $job, null, 35.0, 16.0));
+
+        $metricId = DB::table('queue_worker_attempt_metrics')->value('id');
+        DB::table('queue_worker_attempt_metrics')->where('id', $metricId)->update([
+            'created_at' => now()->subDays(31),
+            'updated_at' => now()->subDays(31),
+        ]);
+
+        $this->assertSame(0, Artisan::call('queue-workers:prune', ['--limit' => 1]));
+        $this->assertDatabaseMissing('queue_worker_attempt_metrics', ['id' => $metricId]);
+        $this->assertDatabaseHas('queue_worker_heartbeats', ['worker_id' => $workerId]);
+    }
+
     public function test_queue_worker_status_is_aggregate_and_pruning_respects_thirty_day_retention(): void
     {
         $telemetry = app(QueueWorkerTelemetry::class);

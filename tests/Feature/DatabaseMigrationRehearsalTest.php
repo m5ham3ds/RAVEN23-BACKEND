@@ -76,6 +76,8 @@ class DatabaseMigrationRehearsalTest extends TestCase
             'user_media',
             'notification_outbox',
             'user_push_subscriptions',
+            'queue_worker_heartbeats',
+            'queue_worker_attempt_metrics',
             'user_entitlements',
             'subscription_events',
             'user_wallets',
