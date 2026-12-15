@@ -893,6 +893,57 @@ class QueuedNotificationsTest extends TestCase
         );
     }
 
+    public function test_failed_notification_can_be_manually_replayed_before_the_thirty_day_redaction_window(): void
+    {
+        Queue::fake();
+        $user = $this->createUser();
+        $token = 'manual-replay-token-retained';
+        $outboxId = app(NotificationOutboxService::class)->queuePasswordReset($user, $token);
+        $original = DB::table('notification_outbox')->where('id', $outboxId)->first();
+
+        DB::table('notification_outbox')->where('id', $outboxId)->update([
+            'status' => 'failed',
+            'attempts' => 3,
+            'updated_at' => now()->subDays(29),
+            'last_error_type' => RuntimeException::class,
+        ]);
+
+        $this->assertSame(0, Artisan::call('notifications:outbox-replay', ['id' => $outboxId]));
+        $replayed = DB::table('notification_outbox')->where('id', $outboxId)->first();
+
+        $this->assertSame('pending', $replayed->status);
+        $this->assertSame(3, (int) $replayed->attempts);
+        $this->assertSame($original->idempotency_key, $replayed->idempotency_key);
+        $this->assertSame($token, json_decode(Crypt::decryptString($replayed->encrypted_payload), true, 512, JSON_THROW_ON_ERROR)['token']);
+        $this->assertNull($replayed->payload_redacted_at);
+        Queue::assertPushedOn('mail', DeliverNotificationOutboxJob::class);
+    }
+
+    public function test_failed_notification_replay_rejects_expired_or_redacted_payloads(): void
+    {
+        Queue::fake();
+        $user = $this->createUser();
+        $expiredId = app(NotificationOutboxService::class)->queuePasswordReset($user, 'expired-replay-token');
+        $redactedId = app(NotificationOutboxService::class)->queuePasswordReset($user, 'redacted-replay-token');
+
+        DB::table('notification_outbox')->where('id', $expiredId)->update([
+            'status' => 'failed',
+            'updated_at' => now()->subDays(31),
+        ]);
+        DB::table('notification_outbox')->where('id', $redactedId)->update([
+            'status' => 'failed',
+            'updated_at' => now()->subDays(31),
+            'encrypted_payload' => Crypt::encryptString('{}'),
+            'payload_redacted_at' => now(),
+        ]);
+
+        $this->assertSame(1, Artisan::call('notifications:outbox-replay', ['id' => $expiredId]));
+        $this->assertSame(1, Artisan::call('notifications:outbox-replay', ['id' => $redactedId]));
+        $this->assertDatabaseHas('notification_outbox', ['id' => $expiredId, 'status' => 'failed']);
+        $this->assertDatabaseHas('notification_outbox', ['id' => $redactedId, 'status' => 'failed']);
+        Queue::assertNothingPushed();
+    }
+
     public function test_database_worker_records_unrelated_terminal_queue_failures_in_failed_jobs(): void
     {
         Queue::pushOn('mail', new FailingQueueJob);
