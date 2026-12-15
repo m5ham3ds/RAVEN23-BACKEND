@@ -2,9 +2,9 @@
 
 **آخر تحديث:** 15 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified Backend main SHA:** `6a28ccb928abe08fe68d9ec459c4ec533be77baf` — Docker #844 (32/32), Security #590 (12/12), Authentication #466 (12/12) and Pint #588 (7/7) all SUCCESS on this exact SHA (15 December 2026). E2 lifecycle policies, G2 worker heartbeat and G3 bounded queue-attempt metrics are accepted as Backend-only code/CI.
+**Latest fully CI-verified Backend main SHA:** `048412de0f49c6c63f4dfecc333414b7fd0e603f` — Docker #847 (32/32), Security #593 (12/12), Authentication #469 (12/12) and Pint #591 all SUCCESS on this exact SHA (15 December 2026). E2 lifecycle policies, G2 worker heartbeat, G3 bounded queue-attempt metrics and G4 capacity-profile readiness audit are documented and CI-verified as Backend-only work.
 **Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration `2026_12_14_000023`, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No Flutter application repository was accessed.
-**Latest verified operational/release evidence:** Docker #844 on `6a28ccb928abe08fe68d9ec459c4ec533be77baf` completed PostgreSQL 18 legacy rehearsal (22 pending migrations), encrypted/full-schema backup/restore, isolated rollback and SHA-bound provenance/SBOM packaging. Release bundle artifact `16835605014`; release inputs `16834653726`; synthetic Phase12 restore evidence `16834123212`. CI evidence only; no registry push, production deployment or cutover occurred.
+**Latest verified operational/release evidence:** Docker #847 on `048412de0f49c6c63f4dfecc333414b7fd0e603f` completed PostgreSQL 18 legacy rehearsal (22 pending migrations), encrypted/full-schema backup/restore, isolated rollback and SHA-bound provenance/SBOM packaging. Release bundle artifact `16838045642`; release inputs `16837073250`; synthetic Phase12 restore evidence `16837702303`. CI evidence only; no registry push, production deployment or cutover occurred.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 
