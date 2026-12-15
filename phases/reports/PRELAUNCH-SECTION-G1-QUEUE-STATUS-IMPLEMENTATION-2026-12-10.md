@@ -86,3 +86,15 @@ The `/ready` endpoint remains a database/schema readiness check, not a worker-re
 - Phase13A remains design/measurement preparation; Phase13 overall remains **IN_PROGRESS**.
 - Phase13B remains **WAITING_DEPENDENCY** until Phase12 and the required owner/provider approvals are complete.
 - The next safe Backend-neutral slice is to specify worker-heartbeat and queue-latency semantics before choosing a portable persistence mechanism. Do not couple this to a particular cache, database queue vendor or monitoring destination.
+
+
+## 6. G2/G3/G5 follow-up — 15 December 2026
+
+The original “still not implemented” list above is historical and has since been closed by the following Backend-only slices:
+
+- G2 heartbeat/lifecycle telemetry and G3 per-attempt metrics were accepted on their exact-SHA CI runs; see the G2 and G3 reports.
+- G5 now extends the same aggregate status with driver-reported pending/delayed/reserved counts and per-queue failed-job counts where Laravel's provider is countable.
+- The oldest pending reference is deliberately driver-defined: DatabaseQueue uses `available_at`; RedisQueue uses payload `createdAt` (which can include scheduled delay); Beanstalkd/SQS do not supply an oldest timestamp in Laravel 13.46. A missing value is null/status, never estimated.
+- Null failed-job provider is reported as disabled. DynamoDB does not implement Laravel's countable provider contract and is reported unsupported without initializing a client.
+- Exact-SHA acceptance for G5: Docker #849, Security #595, Authentication #471 and Pint #593 all SUCCESS on `324972cbac9856120d3768d3f1751a252a8bb681`. SQLite 214/2,371; PostgreSQL 44/732 with two optional S3 skips; S3Mock 2/13.
+- Remaining: live monitoring/alert destinations and universal normalized queue-age semantics remain intentionally gated; no production provider or threshold has been selected.

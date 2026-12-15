@@ -114,3 +114,15 @@
 - Recommended sequence after workload-profile approval: single-worker baseline → approved steady-state arrival rate → bounded ramp/burst → drain/recovery → repeated run; record throughput, per-queue P50/P95/P99, oldest due age, error/retry rate, heartbeat health, DB pool/lock/CPU and container memory. Define abort conditions before starting.
 - **Disposition:** G4 static readiness audit COMPLETE; actual capacity/staging load test WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. No numeric SLO, concurrency claim, resource or budget was invented.
 - Report: `reports/PRELAUNCH-SECTION-G4-CAPACITY-PROFILE-READINESS-2026-12-15.md`.
+
+
+## G5 driver-aware queue health and failed-job telemetry accepted — 15 December 2026
+
+- **Accepted SHA:** `324972cbac9856120d3768d3f1751a252a8bb681`; Docker #849 (32/32), Security #595 (12/12), Authentication #471 (12/12) and Pint #593 (7/7) all SUCCESS.
+- The operator status command now separates driver-reported pending/delayed/reserved sizes while retaining total `reported_size`; failed-job counts are exposed per queue only where Laravel's configured provider implements the countable contract.
+- Oldest-pending reference semantics are driver-specific: DatabaseQueue returns `available_at`; RedisQueue returns payload `createdAt`; Beanstalkd and SQS return null. Unsupported values are shown as null/status, never presented as normalized ready-queue wait.
+- Null failed-job provider is marked `disabled`; DynamoDB count is `unsupported` without constructing an AWS client. No job ID, payload, serialized command or exception text is emitted.
+- SQLite Feature: 214 passed / 2,371 assertions; PostgreSQL Integration: 44 passed / 732 assertions (two optional S3-only skips); S3Mock: 2 / 13.
+- No monitoring provider, alert threshold/destination, API route, migration, real queue provider, external send or production resource was added.
+- **G4 remains gated:** capacity execution requires an approved workload profile and owner-approved bounds. G5 telemetry is not a throughput or capacity certification.
+- Report: `reports/PRELAUNCH-SECTION-G5-QUEUE-HEALTH-AND-FAILED-JOBS-2026-12-15.md`.

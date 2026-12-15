@@ -70,7 +70,7 @@
 | D — Sync, Snapshot & Contracts | P0/P1 | D1 owner-approved; D2 Bookmark/Playlist cursor guards, D3 90-day tombstone retention/ACK regression coverage, and D4 RecentlyWatched bounded pull are implemented and CI-accepted in Backend. D4 uses per-device materialized snapshots, HMAC-bound continuation cursors, read-only paging, final-page ACK gating and bounded cleanup. | D4 accepted on `63de2a07e94c907905bb7e341884f6bca6170876`; Docker #816 / Security #562 / Authentication #438 / Pint #560 all pass. D5 global device barrier/manifest/delta remains Flutter-owned and blocked by D-054; Firebase identity and 12B/12C remain decision/approval gated. |
 | E — Notifications & Runtime APIs | P1 | mail sink/outbox/retry/dead-letter؛ E2 retention/replay/fan-out/kill-switch policies accepted on `d6b8a466`; Push remains disabled | E2 Backend code/CI accepted؛ real mail/Push providers, native idempotency, staging, Bootstrap/Announcements remain externally/contract gated |
 | F — Subscription & Entitlements | P2 | plans/entitlements/wallet/purchases عند الحاجة | قرار منتج وقواعد معتمدة قبل تفعيل التجارة |
-| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate, G2 worker heartbeat, G3 queue attempt telemetry accepted; G4 workload-profile readiness audit recorded | Actual capacity/load test requires approved workload shape and acceptance bounds; alerts, monitoring and production DR remain gated |
+| G — Reliability, Capacity & Operations | P1/P2 | G1 queue aggregate, G2 heartbeat, G3 attempt telemetry and G5 driver-aware queue health/failed-job counts accepted; G4 readiness audit recorded | G4 capacity/load execution still requires approved workload shape and acceptance bounds; alerts, monitoring and production DR remain gated |
 | H — Release & Pre-Publish Gate | GATE | 10B، Staging، secrets/TLS، tested digest، rollback، go/no-go | جميع البوابات مغلقة وموافقة المالك؛ لا registry push/deploy/cutover قبلها |
 
 ## 5. ترتيب التنفيذ
@@ -271,3 +271,14 @@ All four workflows passed on the same SHA: Docker #816 (32/32 validation plus 17
 - Outbox dispatch defaults to batch 100 with a hard command maximum of 500. Mail/Push remain disabled and external providers are not part of a safe synthetic load test.
 - Missing workload inputs are explicitly TBD: arrival rate by queue, queue mix, worker concurrency/ramp, payload size, job execution distribution, delayed/retry share, test duration, acceptable P50/P95/P99 and oldest-age bounds, error/retry thresholds, DB connection/resource ceiling, staging region and budget cap.
 - **Disposition:** G4 readiness audit COMPLETE; capacity execution is WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. A test against production is prohibited. The profile template/report is `reports/PRELAUNCH-SECTION-G4-CAPACITY-PROFILE-READINESS-2026-12-15.md`.
+
+
+## 24. G5 — Driver-aware queue health and failed-job aggregates accepted — 15 December 2026
+
+- **Accepted SHA:** `324972cbac9856120d3768d3f1751a252a8bb681`; Docker #849 (32/32), Security #595 (12/12), Authentication #471 (12/12), Pint #593 (7/7) all SUCCESS.
+- `notifications:outbox-status --json` preserves Laravel `reported_size` and adds optional driver-reported pending/delayed/reserved sizes, a driver-defined oldest-pending reference age/status, and a per-queue failed-job count/status.
+- Driver differences are explicit: DatabaseQueue returns `available_at`; RedisQueue returns payload `createdAt` (may include scheduled delay); Beanstalkd/SQS return no oldest timestamp. Unsupported or missing values remain null with a status, not a fabricated zero.
+- Countable failed-job providers are counted by connection/queue. Null provider is marked disabled; DynamoDB is reported unsupported without constructing an external client. Payload/IDs/exception text are never emitted.
+- SQLite Feature: 214 passed / 2,371 assertions. PostgreSQL Integration: 44 passed / 732 assertions with two optional S3 skips. S3Mock: 2 / 13.
+- **Disposition:** G5 operator status aggregate ACCEPTED. No API route, schema migration, provider, credential, alert destination or production resource changed.
+- **Next:** G4 capacity execution remains WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL; G5 values are not a capacity estimate or normalized SLO.

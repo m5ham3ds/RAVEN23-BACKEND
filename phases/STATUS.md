@@ -2,9 +2,9 @@
 
 **آخر تحديث:** 15 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified Backend main SHA:** `048412de0f49c6c63f4dfecc333414b7fd0e603f` — Docker #847 (32/32), Security #593 (12/12), Authentication #469 (12/12) and Pint #591 all SUCCESS on this exact SHA (15 December 2026). E2 lifecycle policies, G2 worker heartbeat, G3 bounded queue-attempt metrics and G4 capacity-profile readiness audit are documented and CI-verified as Backend-only work.
+**Latest fully CI-verified Backend code SHA:** `324972cbac9856120d3768d3f1751a252a8bb681` — Docker #849 (32/32), Security #595 (12/12), Authentication #471 (12/12) and Pint #593 (7/7) all SUCCESS on this exact SHA (15 December 2026). E2 lifecycle policies, G2 worker heartbeat, G3 bounded queue-attempt metrics, G4 capacity-profile readiness and G5 driver-aware queue health are CI-accepted Backend-only work.
 **Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration `2026_12_14_000023`, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No Flutter application repository was accessed.
-**Latest verified operational/release evidence:** Docker #847 on `048412de0f49c6c63f4dfecc333414b7fd0e603f` completed PostgreSQL 18 legacy rehearsal (22 pending migrations), encrypted/full-schema backup/restore, isolated rollback and SHA-bound provenance/SBOM packaging. Release bundle artifact `16838045642`; release inputs `16837073250`; synthetic Phase12 restore evidence `16837702303`. CI evidence only; no registry push, production deployment or cutover occurred.
+**Latest verified operational/release evidence:** Docker #849 on `324972cbac9856120d3768d3f1751a252a8bb681` completed PostgreSQL 18 legacy rehearsal (22 pending migrations), encrypted/full-schema backup/restore, isolated rollback and SHA-bound provenance/SBOM packaging. Release bundle artifact `16843575155`; release inputs `16843000898`; synthetic Phase12 restore evidence `16841294170`. CI evidence only; no registry push, production deployment or cutover occurred.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 
@@ -32,7 +32,7 @@
 | 10 — الجودة والإصدارات | IN_PROGRESS (10A/10C/10D/10E/10F/10G COMPLETE؛ 10B DEFERRED_BY_OWNER) | تم تأجيل إعداد حماية `main` وrequired checks يدوياً إلى ما بعد اكتمال خطة تطوير Backend؛ لا يوقف التأجيل تطوير الميزات، لكنه يبقى شرطاً قبل Phase11B2 والنشر. |
 | 11 — البنية التحتية المحمولة والنشر | IN_PROGRESS / PAUSED عند بوابات الموارد والتكامل الخارجي. D-056 يجعل Render + Neon + Cloudflare R2 التصميم الاقتصادي المرشح الحالي؛ D-057 يفرض قابلية استبدال كل مزود منفرداً أو جميعها معاً. أدلة Stage1/Stage2 المحايدة تبقى صالحة كاختبارات أساس، أما AWS-first Stage3–Stage9 فمتوقفة كمسار حالي ولا تبدأ دون إعادة تحديد نطاق وموافقة. | لا provisioning أو أسرار أو upgrade أو deploy أو cutover. لا يزال 10B مطلوباً قبل أي staging؛ 11B2 و11D–11F تبقى gated. Phase11 لا تُعلن COMPLETE قبل قبول adapters الحقيقية واختبارات الخروج. |
 | 12 — نقل البيانات والتحويل الإنتاجي | IN_PROGRESS — D1 معتمد؛ D2 cursor guards وD3 retention/ACK tests وD4 RecentlyWatched bounded-pull أصبحت CI-ACCEPTED. D4 قُبل على `63de2a07e94c907905bb7e341884f6bca6170876` مع PostgreSQL 18 rehearsal وrollback/signing. | Phase12A ما زالت مفتوحة: D5 global device barrier/aggregate manifest/delta وclient owner re-key/Firebase exchange acceptance محجوبة بقرار D-054 أو قرارات الهوية؛ 12B/12C و13B WAITING_EXTERNAL/OWNER_APPROVAL. لا live migration أو deployment. |
-| 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A baseline, G1, G2 and G3 queue telemetry are accepted; G4 capacity-profile readiness audit is documented. | Actual load/capacity test waits for an approved workload profile (queue mix, arrival rate, concurrency, payload/duration mix, SLO and resource ceiling). Alerts/live monitoring/real DR remain open; G3 metrics are not capacity certification. 13B WAITING_DEPENDENCY. |
+| 13 — تشغيل الإنتاج والتعافي | IN_PROGRESS — 13A baseline plus G1–G3 telemetry and G5 queue-health/failed-job aggregates are accepted; G4 static capacity-profile readiness audit is complete. | Actual capacity test still waits for an approved workload profile. Queue timestamp age is driver-defined and not normalized across all drivers. Alerts/live monitoring/real DR remain open; 13B WAITING_DEPENDENCY. |
 | 14 — إعدادات تشغيل التطبيق وBootstrap | PROPOSED / ENTRY BLOCKED — 14A contract and operator-publication decision only. The Flutter client expects `config/bootstrap`, but Backend has no route, controller, runtime-config storage or admin/publication surface. | Select the operator publication mechanism and approve the public settings allowlist/schema, safe defaults and ETag policy. Flutter PHASE65A remains blocked until 14B–14D and Backend CI accept the contract. |
 | 15 — الإعلانات العامة وقراءة الرسائل | PROPOSED / ENTRY BLOCKED — 15A contract/source-of-truth/operator-publishing decision only. App PHASE65B needs `GET messages/active` and `GET push/messages/{id}`; neither route nor an announcement catalog exists. | Approve source-of-truth/publication workflow, public/private DTO, ID format, owner checks, URL policy and ETag/no-store. No sender/provider is selected; D-050/D-051 keep Push disabled. |
 
@@ -1123,3 +1123,16 @@
 - لا يوجد workload profile معتمد يحدد arrival rate/queue mix/concurrency/payload size/duration mix/test duration أو SLO/error/cost limits. لذلك لم أشغّل load test ولم أخترع أرقامًا.
 - تقرير الجاهزية: `phases/reports/PRELAUNCH-SECTION-G4-CAPACITY-PROFILE-READINESS-2026-12-15.md`.
 - **Disposition:** G4 static readiness audit COMPLETE؛ actual capacity/staging load test WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. لا تشغيل على production.
+
+
+## 87. قبول G5 — تفصيل حالة الطوابير وعدّ الوظائف الفاشلة — 15 ديسمبر 2026
+
+- **SHA المقبول:** `324972cbac9856120d3768d3f1751a252a8bb681` على `main`.
+- **CI الموحد:** Docker #849 (32/32)، Security #595 (12/12)، Authentication #471 (12/12)، Pint #593 (7/7) — SUCCESS على SHA واحد.
+- **الاختبارات:** SQLite Feature 214 passed / 2,371 assertions؛ PostgreSQL Integration 44 passed / 732 assertions مع تخطي اختبارين اختياريين S3-only؛ S3Mock 2 passed / 13 assertions.
+- **سلوك status:** `notifications:outbox-status --json` يحتفظ بـ`reported_size` ويضيف pending/delayed/reserved منفصلة مع status لكل capability، وعمر مرجعي لأقدم pending فقط عندما يوفّره driver، بالإضافة إلى failed-job count لكل queue عندما يكون provider قابلًا للعد.
+- **حدود العمر المرجعي:** DatabaseQueue يستخدم `available_at`، وRedisQueue يستخدم payload `createdAt` الذي قد يتضمن scheduled delay؛ Beanstalkd وSQS لا يعيدان oldest timestamp في Laravel 13.46، لذلك يظهر `not_reported_by_driver` بدل اختراع عمر. لا يسمى هذا القياس ready-queue wait موحدًا.
+- **حدود failed counts:** database/database-uuid وfile providers القابلة للعد تعرض العدد؛ null provider يظهر `disabled` مع قيمة null، وDynamoDB يظهر `unsupported` دون تهيئة client خارجي. لا تُعرض IDs أو payloads أو exception text.
+- لا migration أو API route أو credential أو provider أو alert destination أضيفت. لا Mail/Push حقيقي أو production database أو deployment أو load test.
+- **أدلة Docker:** release bundle `16843575155`؛ release inputs `16843000898`؛ synthetic restore `16841294170`.
+- **الخطوة التالية:** G4 capacity execution ما زالت WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL؛ لا يجوز تحويل G5 metrics إلى capacity/SLO claim.
