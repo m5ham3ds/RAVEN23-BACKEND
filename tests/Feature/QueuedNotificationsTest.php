@@ -921,10 +921,10 @@ class QueuedNotificationsTest extends TestCase
 
     public function test_failed_notification_replay_rejects_expired_or_redacted_payloads(): void
     {
-        Queue::fake();
         $user = $this->createUser();
         $expiredId = app(NotificationOutboxService::class)->queuePasswordReset($user, 'expired-replay-token');
         $redactedId = app(NotificationOutboxService::class)->queuePasswordReset($user, 'redacted-replay-token');
+        Queue::fake();
 
         DB::table('notification_outbox')->where('id', $expiredId)->update([
             'status' => 'failed',
