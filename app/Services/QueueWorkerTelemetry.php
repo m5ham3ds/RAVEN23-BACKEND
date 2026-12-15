@@ -103,7 +103,7 @@ final class QueueWorkerTelemetry
             ? null
             : min(4294967295, max(0, (int) round((float) $event->duration)));
 
-        $this->safely('job_attempt', function () use ($counter, $duration, $now): void {
+        if ($this->safely('job_attempt', function () use ($counter, $duration, $now): void {
             DB::table('queue_worker_heartbeats')
                 ->where('worker_id', $this->workerId)
                 ->increment($counter, 1, [
@@ -112,9 +112,9 @@ final class QueueWorkerTelemetry
                     'last_attempt_duration_ms' => $duration,
                     'updated_at' => $now,
                 ]);
-        });
-
-        $this->lastHeartbeatTimestamp = $now->getTimestamp();
+        })) {
+            $this->lastHeartbeatTimestamp = $now->getTimestamp();
+        }
     }
 
     public function onWorkerStopping(WorkerStopping $event): void
