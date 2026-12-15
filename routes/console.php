@@ -21,3 +21,11 @@ if ((bool) config('filesystems.private_media_orphan_cleanup_enabled', false)) {
 Schedule::command('sync:prune-recent-snapshots')
     ->everyFiveMinutes()
     ->withoutOverlapping(5);
+
+Schedule::command('notifications:outbox-prune')
+    ->dailyAt('04:00')
+    ->withoutOverlapping();
+
+Schedule::command('notifications:push-subscriptions-prune')
+    ->dailyAt('04:15')
+    ->withoutOverlapping();
