@@ -6,7 +6,13 @@ use App\Jobs\DeliverNotificationOutboxJob;
 use App\Models\User;
 use App\Models\UserPushSubscription;
 use App\Services\Notifications\NotificationOutboxService;
+use App\Services\QueueWorkerTelemetry;
+use Illuminate\Queue\Events\WorkerStarting;
+use Illuminate\Queue\Events\WorkerStopping;
+use Illuminate\Queue\WorkerOptions;
+use Illuminate\Queue\WorkerStopReason;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -176,6 +182,87 @@ class PostgresNotificationOutboxTest extends TestCase
         $this->assertStringNotContainsString($token, $record->encrypted_payload);
         $this->assertDatabaseCount('notification_outbox', 1);
         Queue::assertPushedOn('push', DeliverNotificationOutboxJob::class);
+    }
+
+    public function test_postgresql_outbox_retention_redacts_expired_terminal_payloads_and_preserves_pending_rows(): void
+    {
+        $user = $this->createAccount('retention');
+        $service = app(NotificationOutboxService::class);
+        $sentId = $service->queuePasswordReset($user, 'pg-sent-retention-token');
+        $failedId = $service->queuePasswordReset($user, 'pg-failed-retention-token');
+        $pendingId = $service->queuePasswordReset($user, 'pg-pending-retention-token');
+        $processingId = $service->queuePasswordReset($user, 'pg-processing-retention-token');
+
+        $now = now();
+        DB::table('notification_outbox')->where('id', $sentId)->update([
+            'status' => 'sent',
+            'sent_at' => $now->copy()->subDays(8),
+        ]);
+        DB::table('notification_outbox')->where('id', $failedId)->update([
+            'status' => 'failed',
+            'updated_at' => $now->copy()->subDays(31),
+        ]);
+        DB::table('notification_outbox')->where('id', $pendingId)->update([
+            'created_at' => $now->copy()->subDays(100),
+            'updated_at' => $now->copy()->subDays(100),
+            'available_at' => $now->copy()->subDays(99),
+        ]);
+        DB::table('notification_outbox')->where('id', $processingId)->update([
+            'status' => 'processing',
+            'claimed_at' => $now->copy()->subDays(50),
+            'updated_at' => $now->copy()->subDays(50),
+        ]);
+
+        $originalKey = DB::table('notification_outbox')->where('id', $sentId)->value('idempotency_key');
+        $this->assertSame(0, Artisan::call('notifications:outbox-prune'));
+
+        $sent = DB::table('notification_outbox')->where('id', $sentId)->first();
+        $failed = DB::table('notification_outbox')->where('id', $failedId)->first();
+        $this->assertSame('sent', $sent->status);
+        $this->assertSame('failed', $failed->status);
+        $this->assertSame([], json_decode(Crypt::decryptString($sent->encrypted_payload), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame([], json_decode(Crypt::decryptString($failed->encrypted_payload), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertNotNull($sent->payload_redacted_at);
+        $this->assertNotNull($failed->payload_redacted_at);
+        $this->assertSame($originalKey, $sent->idempotency_key);
+        $this->assertNull(DB::table('notification_outbox')->where('id', $pendingId)->value('payload_redacted_at'));
+        $this->assertNull(DB::table('notification_outbox')->where('id', $processingId)->value('payload_redacted_at'));
+    }
+
+    public function test_postgresql_worker_heartbeat_persists_unique_process_identity_and_graceful_stop(): void
+    {
+        $displayName = 'pg-worker-test-'.Str::lower(Str::random(10));
+        $telemetry = app(QueueWorkerTelemetry::class);
+
+        try {
+            $telemetry->onWorkerStarting(new WorkerStarting(
+                'database',
+                'mail,push',
+                new WorkerOptions($displayName),
+            ));
+
+            $worker = DB::table('queue_worker_heartbeats')
+                ->where('display_name', $displayName)
+                ->sole();
+
+            $this->assertNotEmpty($worker->worker_id);
+            $this->assertSame(['mail', 'push'], json_decode($worker->queues, true, 512, JSON_THROW_ON_ERROR));
+            $this->assertNull($worker->stopped_at);
+
+            $telemetry->onWorkerStopping(new WorkerStopping(
+                0,
+                new WorkerOptions($displayName),
+                WorkerStopReason::QueueEmpty,
+            ));
+
+            $stopped = DB::table('queue_worker_heartbeats')
+                ->where('worker_id', $worker->worker_id)
+                ->sole();
+            $this->assertNotNull($stopped->stopped_at);
+            $this->assertSame('empty', $stopped->stop_reason_code);
+        } finally {
+            DB::table('queue_worker_heartbeats')->where('display_name', $displayName)->delete();
+        }
     }
 
     public function test_postgresql_outbox_status_reports_only_aggregate_counts(): void
