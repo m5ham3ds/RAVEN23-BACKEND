@@ -38,7 +38,7 @@ The workload owner must approve these inputs before any benchmark is run:
 2. **Worker scale:** baseline/steady/peak worker processes, ramp steps and maximum allowed concurrent processes; state whether multiple queues share workers or have dedicated pools.
 3. **Job shape:** payload-size distribution, CPU vs I/O profile, median/P95 execution time, scheduled-delay share, retries/backoff and failure classes. Synthetic jobs must not contain user data.
 4. **Run shape:** warm-up, steady-state duration, burst duration, drain/recovery window, number of repetitions and stopping conditions.
-5. **Acceptance bounds:** target throughput, queue-age P50/P95/P99, execution-duration P50/P95/P99, oldest due-pending age, acceptable failed/retried fraction and recovery objective. Enqueue-to-attempt age is not pure ready-queue wait because it includes scheduled delay and can reflect retry/backoff age.
+5. **Acceptance bounds:** target throughput, first-attempt enqueue-age P50/P95/P99, execution-duration P50/P95/P99, oldest due-pending age, acceptable failed/retried fraction and recovery objective. First-attempt age includes scheduled delay before the first execution; retries carry no enqueue-age metric.
 6. **Resource/financial limits:** app CPU/memory, PostgreSQL max connections/pool, database CPU/IO ceiling, permitted staging environment/region and test cost cap.
 
 Until these values are approved, they remain TBD and no numeric capacity target or SLO is published.
@@ -53,7 +53,7 @@ After approval, use an isolated disposable PostgreSQL database or separately app
 - Drain the queue and measure time to return to baseline.
 - Repeat the run to detect variance and verify that sample truncation/retention do not invalidate percentiles.
 
-Capture the exact source SHA and tested image digest, workload-profile version/hash, worker and DB settings, duration, per-queue throughput, G3 first-attempt enqueue-age and execution-duration percentiles, failure/retry rate, heartbeat state, database connection/lock/CPU indicators, container memory and backlog growth/drain.
+Capture the exact source SHA and tested image digest, workload-profile version/hash, worker and DB settings, duration, per-queue throughput, G3 first-attempt enqueue-age and execution-duration percentiles, failure/retry rate, heartbeat state, database connection/lock/CPU indicators, container memory and backlog growth/drain. Keep retry attempts in the attempt count/duration distribution, but exclude them from first-attempt enqueue-age percentiles.
 
 Define abort thresholds before running. Do not run this test against production, do not send real Mail/Push, and do not change provider/region/budget as part of the rehearsal.
 

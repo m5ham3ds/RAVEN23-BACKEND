@@ -250,9 +250,9 @@ The Backend-only source review is recorded in `reports/PRELAUNCH-SECTION-G2-WORK
 - **Accepted SHA:** `6a28ccb928abe08fe68d9ec459c4ec533be77baf`; Docker #844 (32/32), Security #590 (12/12), Authentication #466 (12/12), Pint #588 (7/7) all SUCCESS on one exact commit.
 - SQLite Feature: 212 passed / 2,333 assertions. PostgreSQL Integration: 44 passed / 732 assertions, plus two optional S3-only skips. S3Mock: 2 passed / 13 assertions.
 - PostgreSQL 18 Neon-shaped legacy rehearsal: 22 pending migrations applied, one historical ledger row preserved, second migration pass reported nothing to migrate.
-- G3 writes bounded, privacy-safe per-attempt metrics. Enqueue age is derived from Laravel payload `createdAt` to `JobProcessing` only for attempt 1; execution duration/outcome is recorded for every attempt.
+- G3 writes bounded, privacy-safe per-attempt metrics. Enqueue age is derived from Laravel payload `createdAt` to `JobProcessing` only for attempt 1 and includes scheduled delay before the first execution; retries store null age while retaining duration/outcome.
 - `queue-workers:status --json` reports queue-grouped nearest-rank P50/P95, count, window, sample limit and truncation. Defaults: 7-day metrics window, 1,000 recent samples, hard maximum 5,000. Metrics retention follows the approved 30-day telemetry horizon and bounded pruning.
-- The age includes configured delay and can include prior retry/backoff age in the underlying envelope; it is not pure ready-queue wait. No job ID/class/payload/exception/PII is stored or exposed.
+- The reported first-attempt age includes scheduled delay and is not pure ready-queue wait for delayed jobs. Retry attempts store no enqueue-age, so earlier retry/backoff does not contaminate this metric. No job ID/class/payload/exception/PII is stored or exposed.
 - **Disposition:** G3 measurement instrumentation ACCEPTED. It is not a load/capacity certification, concurrent-user target or SLO. Define and approve workload shape, concurrency, payload size, queue mix, run duration and acceptable bounds before staging load testing. No production load test.
 
 ## D4 — bounded RecentlyWatched pull implementation accepted — 14 December 2026

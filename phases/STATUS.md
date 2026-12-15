@@ -1109,8 +1109,8 @@
 - **CI الموحد:** Docker #844 (32/32)، Security #590 (12/12)، Authentication #466 (12/12)، Pint #588 (7/7) — جميعها SUCCESS على SHA نفسه.
 - **الاختبارات:** SQLite Feature 212 passed / 2,333 assertions؛ PostgreSQL Integration 44 passed / 732 assertions مع تخطي اختبارين اختياريين خاصين بـS3؛ S3Mock 2 passed / 13 assertions.
 - **الترحيل:** PostgreSQL 18 Neon-shaped rehearsal طبّق 22 migration معلقة، أبقى سجل legacy تاريخيًا واحدًا، واجتاز تمريرة idempotent الثانية (`Nothing to migrate`).
-- **القياس:** يسجل G3 عمر `createdAt → JobProcessing` للمحاولة الأولى فقط، ومدة التنفيذ لكل محاولة، ثم nearest-rank P50/P95 حسب queue ضمن نافذة 7 أيام وعينة افتراضية 1,000 (الحد الأقصى 5,000). تتم إزالة metric records بعد 30 يومًا بدفعات محدودة.
-- **الحدود:** عمر الإدراج يتضمن scheduled delay وقد يعكس retry/backoff في envelope؛ لذلك ليس pure ready-queue wait. لا يسجل النظام job IDs أو class/command أو payload أو exception details أو user/email/token. القياسات اصطناعية ولا تثبت concurrent-user capacity أو sustainable throughput أو SLO.
+- **القياس:** يسجل G3 عمر `createdAt → JobProcessing` للمحاولة الأولى فقط؛ يشمل التأخير المجدول قبل أول تنفيذ، وتكون قيمة العمر null للمحاولات اللاحقة حتى لا يدخل backoff السابق في مقياس المحاولة الأولى. تُسجل مدة التنفيذ لكل محاولة، ثم nearest-rank P50/P95 حسب queue ضمن نافذة 7 أيام وعينة افتراضية 1,000 (الحد الأقصى 5,000). تتم إزالة metric records بعد 30 يومًا بدفعات محدودة.
+- **الحدود:** عمر المحاولة الأولى يتضمن scheduled delay؛ لذلك لا يساوي pure ready-queue wait للوظائف المؤجلة. retries تسجل المدة والنتيجة فقط بلا enqueue-age. لا يسجل النظام job IDs أو class/command أو payload أو exception details أو user/email/token. القياسات اصطناعية ولا تثبت concurrent-user capacity أو sustainable throughput أو SLO.
 - **أدلة الإصدار:** release bundle artifact `16835605014`؛ release inputs `16834653726`؛ synthetic restore evidence `16834123212`. لا registry push أو deploy أو production DB أو live load.
 - **الخطوة التالية:** تعريف workload profile وقيود القبول قبل أي capacity/staging load profile؛ تبقى Phase13 IN_PROGRESS و13B WAITING_DEPENDENCY.
 

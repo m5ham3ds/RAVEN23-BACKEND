@@ -10,8 +10,8 @@ G3 adds bounded attempt-level telemetry so operators can compare enqueue-to-atte
 
 ## 2. Metric definitions
 
-- **Enqueue-to-attempt age:** difference between Laravel's queue payload `createdAt` and `JobProcessing`. It includes intentionally scheduled delay and may include time accumulated before a retry. It is not pure ready-queue wait.
-- **First-attempt enqueue age:** the same age, sampled only when Laravel reports attempt number 1. Scheduled delay remains included.
+- **Reported first-attempt enqueue age:** difference between Laravel's queue payload `createdAt` and `JobProcessing`, computed only when Laravel reports attempt number 1. It includes intentionally scheduled delay before the first execution; retries store null enqueue-age so previous backoff does not contaminate this percentile. It is not pure ready-queue wait when scheduled delays are used.
+- **Retry behavior:** attempts numbered 2 or higher still record queue, duration and outcome, but never record enqueue-age.
 - **Execution duration:** Laravel's `JobAttempted.duration` in milliseconds; includes both first attempts and retries.
 - **Percentiles:** nearest-rank P50/P95 over the most recent bounded sample window, grouped by queue. The status command reports the window, available count, sampled count, sample limit and truncation flag.
 
