@@ -1005,6 +1005,21 @@ class QueuedNotificationsTest extends TestCase
         $this->assertStringNotContainsString('synthetic', json_encode($worker, JSON_THROW_ON_ERROR));
     }
 
+    public function test_two_worker_processes_with_the_same_display_name_receive_distinct_uuids(): void
+    {
+        $first = new \App\Services\QueueWorkerTelemetry;
+        $second = new \App\Services\QueueWorkerTelemetry;
+        $options = new WorkerOptions('default');
+
+        $first->onWorkerStarting(new WorkerStarting('database', 'mail,push,default', $options));
+        $second->onWorkerStarting(new WorkerStarting('database', 'mail,push,default', $options));
+
+        $workers = DB::table('queue_worker_heartbeats')->orderBy('worker_id')->get();
+        $this->assertCount(2, $workers);
+        $this->assertCount(2, $workers->pluck('worker_id')->unique());
+        $this->assertSame(['default', 'default'], $workers->pluck('display_name')->all());
+    }
+
     public function test_queue_worker_heartbeat_is_throttled_to_the_configured_sixty_second_interval(): void
     {
         $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
