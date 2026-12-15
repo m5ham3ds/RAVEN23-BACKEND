@@ -7,11 +7,18 @@ use App\Contracts\Notifications\PushNotificationTransport;
 use App\Contracts\Storage\PrivateObjectStorage;
 use App\Services\Notifications\DisabledPushNotificationTransport;
 use App\Services\Notifications\LaravelNotificationOutboxTransport;
+use App\Services\QueueWorkerTelemetry;
 use App\Services\Storage\FilesystemPrivateObjectStorage;
 use App\Services\Storage\S3CompatiblePrivateObjectStorage;
 use Aws\S3\S3ClientInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\Looping;
+use Illuminate\Queue\Events\WorkerStarting;
+use Illuminate\Queue\Events\WorkerStopping;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(NotificationOutboxTransport::class, LaravelNotificationOutboxTransport::class);
         $this->app->singleton(PushNotificationTransport::class, DisabledPushNotificationTransport::class);
+        $this->app->singleton(QueueWorkerTelemetry::class);
 
         $this->app->singleton(PrivateObjectStorage::class, static function (): PrivateObjectStorage {
             $disk = (string) config('filesystems.private_disk', 'private_media');
@@ -57,6 +65,25 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $telemetry = $this->app->make(QueueWorkerTelemetry::class);
+
+        Event::listen(WorkerStarting::class, static function (WorkerStarting $event) use ($telemetry): void {
+            $telemetry->onWorkerStarting($event);
+        });
+        Event::listen(Looping::class, static function (Looping $event) use ($telemetry): void {
+            // Returning null is required: a non-null Looping response can stop the worker loop.
+            $telemetry->onLooping($event);
+        });
+        Event::listen(JobProcessing::class, static function (JobProcessing $event) use ($telemetry): void {
+            $telemetry->onJobProcessing($event);
+        });
+        Event::listen(JobAttempted::class, static function (JobAttempted $event) use ($telemetry): void {
+            $telemetry->onJobAttempted($event);
+        });
+        Event::listen(WorkerStopping::class, static function (WorkerStopping $event) use ($telemetry): void {
+            $telemetry->onWorkerStopping($event);
+        });
+
         $secret = (string) config('app.key');
 
         $fingerprint = static function (string $purpose, string $value) use ($secret): string {

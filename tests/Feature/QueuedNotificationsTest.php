@@ -944,6 +944,127 @@ class QueuedNotificationsTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_queue_worker_telemetry_tracks_worker_lifecycle_and_job_attempts_without_job_identifiers(): void
+    {
+        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry->onWorkerStarting(new WorkerStarting(
+            'database',
+            'mail,push,default',
+            new WorkerOptions('default'),
+        ));
+
+        $worker = DB::table('queue_worker_heartbeats')->sole();
+        $this->assertSame('default', $worker->display_name);
+        $this->assertSame('database', $worker->connection_name);
+        $this->assertSame(['mail', 'push', 'default'], json_decode($worker->queues, true, 512, JSON_THROW_ON_ERROR));
+        $this->assertNull($worker->stopped_at);
+
+        $job = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $job->shouldReceive('hasFailed')->andReturn(false);
+        $telemetry->onJobProcessing(new JobProcessing('database', $job));
+        $this->assertNotNull(DB::table('queue_worker_heartbeats')->value('current_job_started_at'));
+
+        $telemetry->onJobAttempted(new JobAttempted('database', $job, null, 123.6, 18.0));
+        $worker = DB::table('queue_worker_heartbeats')->sole();
+        $this->assertNull($worker->current_job_started_at);
+        $this->assertSame(124, (int) $worker->last_attempt_duration_ms);
+        $this->assertSame(1, (int) $worker->successful_attempts);
+        $this->assertSame(0, (int) $worker->failed_attempts);
+
+        $failedJob = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $failedJob->shouldReceive('hasFailed')->andReturn(true);
+        $telemetry->onJobProcessing(new JobProcessing('database', $failedJob));
+        $telemetry->onJobAttempted(new JobAttempted('database', $failedJob, new RuntimeException('synthetic'), 42.0, 20.0));
+
+        $telemetry->onWorkerStopping(new WorkerStopping(
+            0,
+            new WorkerOptions('default'),
+            WorkerStopReason::QueueEmpty,
+        ));
+
+        $worker = DB::table('queue_worker_heartbeats')->sole();
+        $this->assertNotNull($worker->stopped_at);
+        $this->assertSame(0, (int) $worker->exit_status);
+        $this->assertSame('empty', $worker->stop_reason_code);
+        $this->assertSame(1, (int) $worker->successful_attempts);
+        $this->assertSame(1, (int) $worker->failed_attempts);
+        $this->assertSame(42, (int) $worker->last_attempt_duration_ms);
+        $this->assertStringNotContainsString('synthetic', json_encode($worker, JSON_THROW_ON_ERROR));
+    }
+
+    public function test_queue_worker_heartbeat_is_throttled_to_the_configured_sixty_second_interval(): void
+    {
+        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
+        $before = strtotime((string) DB::table('queue_worker_heartbeats')->value('last_seen_at'));
+
+        $this->travel(59)->seconds();
+        $telemetry->onLooping(new Looping('database', 'mail', new WorkerOptions('default')));
+        $this->assertSame($before, strtotime((string) DB::table('queue_worker_heartbeats')->value('last_seen_at')));
+
+        $this->travel(2)->seconds();
+        $telemetry->onLooping(new Looping('database', 'mail', new WorkerOptions('default')));
+        $after = strtotime((string) DB::table('queue_worker_heartbeats')->value('last_seen_at'));
+        $this->assertGreaterThanOrEqual(60, $after - $before);
+    }
+
+    public function test_queue_worker_telemetry_fails_open_when_its_database_table_is_unavailable(): void
+    {
+        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
+        Schema::dropIfExists('queue_worker_heartbeats');
+
+        $this->travel(61)->seconds();
+        $telemetry->onLooping(new Looping('database', 'mail', new WorkerOptions('default')));
+        $this->assertTrue(true);
+    }
+
+    public function test_queue_worker_status_is_aggregate_and_pruning_respects_thirty_day_retention(): void
+    {
+        $telemetry = app(\App\Services\QueueWorkerTelemetry::class);
+        $telemetry->onWorkerStarting(new WorkerStarting('database', 'mail', new WorkerOptions('default')));
+        $activeId = DB::table('queue_worker_heartbeats')->value('worker_id');
+
+        DB::table('queue_worker_heartbeats')->where('worker_id', $activeId)->update([
+            'last_seen_at' => now()->subSeconds(181),
+        ]);
+
+        DB::table('queue_worker_heartbeats')->insert([
+            'worker_id' => (string) \Illuminate\Support\Str::uuid(),
+            'display_name' => 'default',
+            'connection_name' => 'database',
+            'queues' => json_encode(['mail'], JSON_THROW_ON_ERROR),
+            'started_at' => now()->subDays(31),
+            'last_seen_at' => now()->subDays(31),
+            'stopped_at' => now()->subDays(31),
+            'exit_status' => 0,
+            'stop_reason_code' => 'empty',
+            'current_job_started_at' => null,
+            'last_attempt_duration_ms' => null,
+            'successful_attempts' => 2,
+            'failed_attempts' => 1,
+            'created_at' => now()->subDays(31),
+            'updated_at' => now()->subDays(31),
+        ]);
+
+        $this->assertSame(0, Artisan::call('queue-workers:status', ['--json' => true]));
+        $status = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(2, $status['worker_count']);
+        $this->assertSame(1, $status['unclosed_instance_count']);
+        $this->assertSame(1, $status['stale_unclosed_instance_count']);
+        $this->assertSame(2, $status['successful_attempt_count']);
+        $this->assertSame(1, $status['failed_attempt_count']);
+        $this->assertArrayNotHasKey('worker_id', $status);
+        $this->assertArrayNotHasKey('display_name', $status);
+
+        $this->assertSame(0, Artisan::call('queue-workers:prune', ['--limit' => 1]));
+        $this->assertDatabaseMissing('queue_worker_heartbeats', [
+            'stop_reason_code' => 'empty',
+            'stopped_at' => now()->subDays(31),
+        ]);
+        $this->assertDatabaseHas('queue_worker_heartbeats', ['worker_id' => $activeId]);
+    }
+
     public function test_database_worker_records_unrelated_terminal_queue_failures_in_failed_jobs(): void
     {
         Queue::pushOn('mail', new FailingQueueJob);

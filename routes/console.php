@@ -29,3 +29,7 @@ Schedule::command('notifications:outbox-prune')
 Schedule::command('notifications:push-subscriptions-prune')
     ->dailyAt('04:15')
     ->withoutOverlapping();
+
+Schedule::command('queue-workers:prune')
+    ->dailyAt('04:30')
+    ->withoutOverlapping();
