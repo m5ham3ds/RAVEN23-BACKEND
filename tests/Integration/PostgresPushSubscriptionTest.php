@@ -4,8 +4,8 @@ namespace Tests\Integration;
 
 use App\Models\User;
 use App\Models\UserPushSubscription;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
