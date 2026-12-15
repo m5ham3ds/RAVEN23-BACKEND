@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\User;
 use App\Models\UserPushSubscription;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class PushSubscriptionController
@@ -53,18 +55,62 @@ class PushSubscriptionController
     private function store(Request $request, string $provider, string $token, array $data): JsonResponse
     {
         $hash = $this->tokenHash($provider, $token);
+        $userId = (int) $request->user()->getKey();
+        $limit = max(1, (int) config('notifications.push_subscription_limit_per_user_provider', 10));
+        $staleCutoff = now()->subDays(
+            max(1, (int) config('notifications.push_subscription_stale_days', 90))
+        );
 
-        DB::transaction(function () use ($request, $provider, $token, $hash, $data): void {
-            UserPushSubscription::query()->updateOrCreate(
-                ['provider' => $provider, 'token_hash' => $hash],
-                [
-                    'user_id' => $request->user()->getKey(),
-                    'token' => $token,
-                    'platform' => $data['platform'],
-                    'app_version' => $data['app_version'] ?? null,
-                    'last_seen_at' => now(),
-                ]
-            );
+        DB::transaction(function () use ($provider, $token, $hash, $data, $userId, $limit, $staleCutoff): void {
+            // Serialize registrations per account so concurrent requests cannot
+            // both observe and consume the last available subscription slot.
+            User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
+
+            $existing = UserPushSubscription::query()
+                ->where('provider', $provider)
+                ->where('token_hash', $hash)
+                ->lockForUpdate()
+                ->first();
+
+            $active = UserPushSubscription::query()
+                ->where('user_id', $userId)
+                ->where('provider', $provider)
+                ->where(static function ($query) use ($staleCutoff): void {
+                    // Unknown legacy last_seen_at values are retained conservatively.
+                    $query->whereNull('last_seen_at')
+                        ->orWhere('last_seen_at', '>=', $staleCutoff);
+                });
+
+            if ($existing !== null && (int) $existing->user_id === $userId) {
+                $active->whereKeyNot($existing->getKey());
+            }
+
+            if ($active->count() >= $limit) {
+                $field = $provider === 'fcm' ? 'fcm_token' : 'subscription_id';
+
+                throw ValidationException::withMessages([
+                    $field => ["This account already has the maximum of {$limit} active subscriptions for this provider."],
+                ]);
+            }
+
+            $attributes = [
+                'user_id' => $userId,
+                'token' => $token,
+                'platform' => $data['platform'],
+                'app_version' => $data['app_version'] ?? null,
+                'last_seen_at' => now(),
+            ];
+
+            if ($existing === null) {
+                UserPushSubscription::query()->create($attributes + [
+                    'provider' => $provider,
+                    'token_hash' => $hash,
+                ]);
+
+                return;
+            }
+
+            $existing->fill($attributes)->save();
         });
 
         return response()->json(['success' => true]);

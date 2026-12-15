@@ -159,6 +159,51 @@ class PushSubscriptionTest extends TestCase
             ->assertJsonValidationErrors('subscription_id');
     }
 
+    public function test_fcm_registration_rejects_an_eleventh_active_subscription_but_allows_idempotent_refresh(): void
+    {
+        $owner = $this->account('subscription cap');
+        $tokens = [];
+
+        for ($index = 1; $index <= 10; $index++) {
+            $token = sprintf('synthetic-fcm-cap-%02d-0123456789abcdef', $index);
+            $tokens[] = $token;
+            Auth::forgetGuards();
+            $this->withToken($owner['token'])
+                ->postJson('/api/v1/devices/register', [
+                    'fcm_token' => $token,
+                    'platform' => 'android',
+                    'app_version' => '5.0.0',
+                ])
+                ->assertOk();
+        }
+
+        $this->assertDatabaseCount('user_push_subscriptions', 10);
+
+        Auth::forgetGuards();
+        $this->withToken($owner['token'])
+            ->postJson('/api/v1/devices/register', [
+                'fcm_token' => $tokens[0],
+                'platform' => 'android',
+                'app_version' => '5.0.1',
+            ])
+            ->assertOk();
+
+        Auth::forgetGuards();
+        $this->withToken($owner['token'])
+            ->postJson('/api/v1/devices/register', [
+                'fcm_token' => 'synthetic-fcm-cap-11-0123456789abcdef',
+                'platform' => 'android',
+                'app_version' => '5.0.0',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('fcm_token');
+
+        $this->assertDatabaseCount('user_push_subscriptions', 10);
+        $this->assertSame('5.0.1', UserPushSubscription::query()
+            ->where('token_hash', hash_hmac('sha256', 'fcm:'.$tokens[0], (string) config('app.key')))
+            ->value('app_version'));
+    }
+
     public function test_account_deletion_cascades_push_subscriptions(): void
     {
         $owner = $this->account('delete');

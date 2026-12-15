@@ -12,6 +12,7 @@ use App\Notifications\PasswordResetNotification;
 use App\Services\Notifications\NotificationOutboxService;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -517,19 +518,242 @@ class QueuedNotificationsTest extends TestCase
 
         config(['services.raven23_push.enabled' => false]);
         $transport = app(NotificationOutboxTransport::class);
-
-        try {
-            (new DeliverNotificationOutboxJob($ids[0], 'push'))->handle($transport);
-            $this->fail('A queued push must not be delivered after the global switch is disabled.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('Push delivery is disabled by configuration.', $exception->getMessage());
-        }
+        (new DeliverNotificationOutboxJob($ids[0], 'push'))->handle($transport);
 
         $this->assertSame([], $fake->calls);
         $this->assertDatabaseHas('notification_outbox', [
             'id' => $ids[0],
             'status' => 'pending',
+            'attempts' => 0,
+            'claimed_at' => null,
         ]);
+        $this->assertNull(DB::table('notification_outbox')->where('id', $ids[0])->value('last_error_type'));
+    }
+
+    public function test_previously_queued_push_pauses_without_consuming_attempts_and_resumes_after_reenable(): void
+    {
+        config([
+            'services.raven23_push.enabled' => true,
+            'services.raven23_push.provider' => 'fcm',
+        ]);
+        $user = $this->createUser();
+        $token = 'synthetic-fcm-pause-resume-0123456789abcdef';
+        UserPushSubscription::query()->create([
+            'user_id' => $user->getKey(),
+            'provider' => 'fcm',
+            'token_hash' => hash_hmac('sha256', 'fcm:'.$token, (string) config('app.key')),
+            'token' => $token,
+            'platform' => 'android',
+            'last_seen_at' => now(),
+        ]);
+
+        $fake = new PushNotificationTransportFake;
+        $this->app->instance(PushNotificationTransport::class, $fake);
+        $ids = app(NotificationOutboxService::class)->queuePush(
+            $user,
+            'pause-resume:'.$user->getKey(),
+            'Security update',
+            'A security update is available.',
+        );
+        $this->assertCount(1, $ids);
+        $outboxId = $ids[0];
+        $idempotencyKey = DB::table('notification_outbox')->where('id', $outboxId)->value('idempotency_key');
+        $this->assertDatabaseCount('jobs', 1);
+
+        config(['services.raven23_push.enabled' => false]);
+        Artisan::call('queue:work', [
+            'connection' => 'database',
+            '--once' => true,
+            '--queue' => 'push',
+            '--sleep' => 0,
+            '--tries' => 5,
+            '--timeout' => 10,
+            '--quiet' => true,
+        ]);
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $this->assertSame([], $fake->calls);
+        $this->assertDatabaseHas('notification_outbox', [
+            'id' => $outboxId,
+            'status' => 'pending',
+            'attempts' => 0,
+            'claimed_at' => null,
+        ]);
+
+        $this->travel(301)->seconds();
+        config(['services.raven23_push.enabled' => true]);
+        $this->assertSame(0, Artisan::call('notifications:outbox-dispatch'));
+        $this->assertDatabaseCount('jobs', 1);
+
+        Artisan::call('queue:work', [
+            'connection' => 'database',
+            '--once' => true,
+            '--queue' => 'push',
+            '--sleep' => 0,
+            '--tries' => 5,
+            '--timeout' => 10,
+            '--quiet' => true,
+        ]);
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseHas('notification_outbox', [
+            'id' => $outboxId,
+            'status' => 'sent',
+            'attempts' => 1,
+        ]);
+        $this->assertCount(1, $fake->calls);
+        $this->assertSame($idempotencyKey, $fake->calls[0]['idempotency_key']);
+    }
+
+    public function test_push_outbox_does_not_fan_out_to_subscriptions_stale_for_more_than_ninety_days(): void
+    {
+        Queue::fake();
+        config([
+            'services.raven23_push.enabled' => true,
+            'services.raven23_push.provider' => 'fcm',
+        ]);
+        $user = $this->createUser();
+        $activeToken = 'synthetic-fcm-active-0123456789abcdef';
+        $staleToken = 'synthetic-fcm-stale-0123456789abcdef';
+        foreach ([[$activeToken, now()], [$staleToken, now()->subDays(91)]] as [$token, $lastSeen]) {
+            UserPushSubscription::query()->create([
+                'user_id' => $user->getKey(),
+                'provider' => 'fcm',
+                'token_hash' => hash_hmac('sha256', 'fcm:'.$token, (string) config('app.key')),
+                'token' => $token,
+                'platform' => 'android',
+                'last_seen_at' => $lastSeen,
+            ]);
+        }
+
+        $ids = app(NotificationOutboxService::class)->queuePush(
+            $user,
+            'active-only:'.$user->getKey(),
+            'Media ready',
+            'Your upload has finished.',
+        );
+        $this->assertCount(1, $ids);
+        $record = DB::table('notification_outbox')->where('id', $ids[0])->first();
+        $payload = json_decode(Crypt::decryptString($record->encrypted_payload), true, 512, JSON_THROW_ON_ERROR);
+        $expected = UserPushSubscription::query()
+            ->where('token_hash', hash_hmac('sha256', 'fcm:'.$activeToken, (string) config('app.key')))
+            ->value('id');
+        $this->assertSame((int) $expected, (int) $payload['subscription_id']);
+    }
+
+    public function test_outbox_retention_redacts_sent_and_failed_payloads_but_preserves_pending_and_processing(): void
+    {
+        $user = $this->createUser();
+        $ids = [];
+        foreach (['sent-old', 'failed-old', 'pending-old', 'processing-old', 'sent-boundary', 'failed-boundary'] as $token) {
+            $ids[$token] = app(NotificationOutboxService::class)->queuePasswordReset($user, $token.'-secret');
+        }
+
+        $now = now();
+        DB::table('notification_outbox')->where('id', $ids['sent-old'])->update([
+            'status' => 'sent',
+            'sent_at' => $now->copy()->subDays(8),
+        ]);
+        DB::table('notification_outbox')->where('id', $ids['failed-old'])->update([
+            'status' => 'failed',
+            'updated_at' => $now->copy()->subDays(31),
+            'last_error_type' => RuntimeException::class,
+        ]);
+        DB::table('notification_outbox')->where('id', $ids['pending-old'])->update([
+            'created_at' => $now->copy()->subDays(100),
+            'updated_at' => $now->copy()->subDays(100),
+            'available_at' => $now->copy()->subDays(99),
+        ]);
+        DB::table('notification_outbox')->where('id', $ids['processing-old'])->update([
+            'status' => 'processing',
+            'claimed_at' => $now->copy()->subDays(50),
+            'updated_at' => $now->copy()->subDays(50),
+        ]);
+        DB::table('notification_outbox')->where('id', $ids['sent-boundary'])->update([
+            'status' => 'sent',
+            'sent_at' => $now->copy()->subDays(7)->addSecond(),
+        ]);
+        DB::table('notification_outbox')->where('id', $ids['failed-boundary'])->update([
+            'status' => 'failed',
+            'updated_at' => $now->copy()->subDays(30)->addSecond(),
+        ]);
+
+        $originalKey = DB::table('notification_outbox')->where('id', $ids['sent-old'])->value('idempotency_key');
+        $originalPending = DB::table('notification_outbox')->where('id', $ids['pending-old'])->value('encrypted_payload');
+        $this->assertSame(0, Artisan::call('notifications:outbox-prune'));
+
+        $sent = DB::table('notification_outbox')->where('id', $ids['sent-old'])->first();
+        $failed = DB::table('notification_outbox')->where('id', $ids['failed-old'])->first();
+        $this->assertSame('sent', $sent->status);
+        $this->assertSame('failed', $failed->status);
+        $this->assertSame([], json_decode(Crypt::decryptString($sent->encrypted_payload), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame([], json_decode(Crypt::decryptString($failed->encrypted_payload), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertNotNull($sent->payload_redacted_at);
+        $this->assertNotNull($failed->payload_redacted_at);
+        $this->assertSame($originalKey, $sent->idempotency_key);
+        $this->assertSame($originalPending, DB::table('notification_outbox')->where('id', $ids['pending-old'])->value('encrypted_payload'));
+        $this->assertNull(DB::table('notification_outbox')->where('id', $ids['pending-old'])->value('payload_redacted_at'));
+        $this->assertNull(DB::table('notification_outbox')->where('id', $ids['processing-old'])->value('payload_redacted_at'));
+        $this->assertNull(DB::table('notification_outbox')->where('id', $ids['sent-boundary'])->value('payload_redacted_at'));
+        $this->assertNull(DB::table('notification_outbox')->where('id', $ids['failed-boundary'])->value('payload_redacted_at'));
+    }
+
+    public function test_outbox_retention_cleanup_respects_batch_limit_for_each_terminal_state(): void
+    {
+        $user = $this->createUser();
+        $ids = [];
+        for ($index = 0; $index < 4; $index++) {
+            $ids[] = app(NotificationOutboxService::class)->queuePasswordReset($user, 'batch-retention-'.$index);
+        }
+
+        $old = now()->subDays(40);
+        DB::table('notification_outbox')->whereIn('id', [$ids[0], $ids[1]])->update([
+            'status' => 'sent',
+            'sent_at' => $old,
+        ]);
+        DB::table('notification_outbox')->whereIn('id', [$ids[2], $ids[3]])->update([
+            'status' => 'failed',
+            'updated_at' => $old,
+        ]);
+
+        $this->assertSame(0, Artisan::call('notifications:outbox-prune', ['--limit' => 1]));
+        $this->assertSame(1, DB::table('notification_outbox')->where('status', 'sent')->whereNotNull('payload_redacted_at')->count());
+        $this->assertSame(1, DB::table('notification_outbox')->where('status', 'failed')->whereNotNull('payload_redacted_at')->count());
+    }
+
+    public function test_stale_push_cleanup_deletes_only_subscriptions_older_than_ninety_days(): void
+    {
+        $user = $this->createUser();
+        $stale = UserPushSubscription::query()->create([
+            'user_id' => $user->getKey(),
+            'provider' => 'fcm',
+            'token_hash' => hash_hmac('sha256', 'fcm:stale-policy-token', (string) config('app.key')),
+            'token' => 'stale-policy-token-encrypted',
+            'platform' => 'android',
+            'last_seen_at' => now()->subDays(91),
+        ]);
+        $boundary = UserPushSubscription::query()->create([
+            'user_id' => $user->getKey(),
+            'provider' => 'fcm',
+            'token_hash' => hash_hmac('sha256', 'fcm:boundary-policy-token', (string) config('app.key')),
+            'token' => 'boundary-policy-token-encrypted',
+            'platform' => 'android',
+            'last_seen_at' => now()->subDays(90),
+        ]);
+        $unknown = UserPushSubscription::query()->create([
+            'user_id' => $user->getKey(),
+            'provider' => 'onesignal',
+            'token_hash' => hash_hmac('sha256', 'onesignal:unknown-policy-token', (string) config('app.key')),
+            'token' => 'unknown-policy-token-encrypted',
+            'platform' => 'tv',
+            'last_seen_at' => null,
+        ]);
+
+        $this->assertSame(0, Artisan::call('notifications:push-subscriptions-prune'));
+        $this->assertDatabaseMissing('user_push_subscriptions', ['id' => $stale->getKey()]);
+        $this->assertDatabaseHas('user_push_subscriptions', ['id' => $boundary->getKey()]);
+        $this->assertDatabaseHas('user_push_subscriptions', ['id' => $unknown->getKey()]);
     }
 
     public function test_outbox_status_reports_aggregate_health_without_exposing_private_fields(): void

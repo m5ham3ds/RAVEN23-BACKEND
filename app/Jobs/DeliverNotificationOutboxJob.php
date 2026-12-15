@@ -53,6 +53,13 @@ class DeliverNotificationOutboxJob implements ShouldBeEncrypted, ShouldQueue
                 return ['action' => 'skip'];
             }
 
+            if (
+                $record->notification_type === 'push_delivery'
+                && ! (bool) config('services.raven23_push.enabled', false)
+            ) {
+                return ['action' => 'pause'];
+            }
+
             if (now()->lessThan($record->available_at)) {
                 return [
                     'action' => 'release',
@@ -86,6 +93,14 @@ class DeliverNotificationOutboxJob implements ShouldBeEncrypted, ShouldQueue
         });
 
         if ($claim['action'] === 'skip') {
+            return;
+        }
+
+        if ($claim['action'] === 'pause') {
+            // The Outbox row remains pending; the relay redispatches it after
+            // Push is re-enabled and the normal redispatch interval elapses.
+            $this->delete();
+
             return;
         }
 

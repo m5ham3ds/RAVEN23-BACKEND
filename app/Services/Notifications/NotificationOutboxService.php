@@ -66,19 +66,25 @@ final class NotificationOutboxService
 
         // Capture a high-water mark so subscriptions registered after this
         // fan-out starts are not pulled into a later chunk of the same event.
-        $maxSubscriptionId = UserPushSubscription::query()
+        $staleCutoff = now()->subDays(
+            max(1, (int) config('notifications.push_subscription_stale_days', 90))
+        );
+        $subscriptionsQuery = UserPushSubscription::query()
             ->where('user_id', $user->getKey())
             ->where('provider', $provider)
-            ->max('id');
+            ->where(static function ($query) use ($staleCutoff): void {
+                $query->whereNull('last_seen_at')
+                    ->orWhere('last_seen_at', '>=', $staleCutoff);
+            });
+
+        $maxSubscriptionId = (clone $subscriptionsQuery)->max('id');
 
         if ($maxSubscriptionId === null) {
             return [];
         }
 
         $outboxIds = [];
-        UserPushSubscription::query()
-            ->where('user_id', $user->getKey())
-            ->where('provider', $provider)
+        $subscriptionsQuery
             ->where('id', '<=', $maxSubscriptionId)
             ->chunkById(100, function ($subscriptions) use ($user, $provider, $message, $eventKey, &$outboxIds): void {
                 foreach ($subscriptions as $subscription) {
