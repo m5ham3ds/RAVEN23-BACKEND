@@ -1333,7 +1333,7 @@ class QueuedNotificationsTest extends TestCase
 
         $this->assertSame(0, Artisan::call('queue:work', [
             'connection' => 'database',
-            '--once' => true,
+            '--stop-when-empty' => true,
             '--queue' => 'synthetic-telemetry',
             '--sleep' => 0,
             '--tries' => 1,
@@ -1385,7 +1385,7 @@ class QueuedNotificationsTest extends TestCase
         try {
             Artisan::call('queue:work', [
                 'connection' => 'database',
-                '--once' => true,
+                '--stop-when-empty' => true,
                 '--queue' => 'mail',
                 '--sleep' => 0,
                 '--tries' => 1,
