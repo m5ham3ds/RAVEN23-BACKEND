@@ -7,14 +7,15 @@ use Tests\TestCase;
 
 class QueueCapacityProfileValidationTest extends TestCase
 {
-    private const TEMPLATE_PATH = 'phases/workload-profiles/QUEUE-CAPACITY-PROFILE-TEMPLATE-2026-12-16.json';
+    private const TEMPLATE_PATH = 'tests/Fixtures/queue-capacity-profile-draft.json';
 
     public function test_unfilled_template_is_valid_as_a_draft_but_never_authorizes_a_benchmark(): void
     {
-        $this->artisan('queue:capacity-profile:validate', [
+        $exitCode = Artisan::call('queue:capacity-profile:validate', [
             'path' => self::TEMPLATE_PATH,
             '--json' => true,
-        ])->assertExitCode(0);
+        ]);
+        $this->assertSame(0, $exitCode);
 
         $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
 
@@ -37,10 +38,11 @@ class QueueCapacityProfileValidationTest extends TestCase
         $path = $this->writeTemporaryProfile($profile);
 
         try {
-            $this->artisan('queue:capacity-profile:validate', [
-                'path' => $path,
-                '--json' => true,
-            ])->assertExitCode(1);
+            $exitCode = Artisan::call('queue:capacity-profile:validate', [
+            'path' => $path,
+            '--json' => true,
+        ]);
+        $this->assertSame(1, $exitCode);
 
             $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
 
@@ -66,10 +68,11 @@ class QueueCapacityProfileValidationTest extends TestCase
         $path = $this->writeTemporaryProfile($profile);
 
         try {
-            $this->artisan('queue:capacity-profile:validate', [
-                'path' => $path,
-                '--json' => true,
-            ])->assertExitCode(1);
+            $exitCode = Artisan::call('queue:capacity-profile:validate', [
+            'path' => $path,
+            '--json' => true,
+        ]);
+        $this->assertSame(1, $exitCode);
 
             $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
 
@@ -102,10 +105,11 @@ class QueueCapacityProfileValidationTest extends TestCase
         $path = $this->writeTemporaryProfile($profile);
 
         try {
-            $this->artisan('queue:capacity-profile:validate', [
-                'path' => $path,
-                '--json' => true,
-            ])->assertExitCode(1);
+            $exitCode = Artisan::call('queue:capacity-profile:validate', [
+            'path' => $path,
+            '--json' => true,
+        ]);
+        $this->assertSame(1, $exitCode);
 
             $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
 
@@ -122,10 +126,11 @@ class QueueCapacityProfileValidationTest extends TestCase
 
     public function test_command_rejects_paths_outside_the_repository(): void
     {
-        $this->artisan('queue:capacity-profile:validate', [
+        $exitCode = Artisan::call('queue:capacity-profile:validate', [
             'path' => '../../etc/passwd',
             '--json' => true,
-        ])->assertExitCode(1);
+        ]);
+        $this->assertSame(1, $exitCode);
 
         $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
 

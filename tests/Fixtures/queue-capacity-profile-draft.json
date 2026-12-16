@@ -1,0 +1,63 @@
+{
+  "profile_version": 1,
+  "profile_status": "draft",
+  "profile_name": null,
+  "owner_approval": {
+    "approved_by": null,
+    "approved_at_utc": null,
+    "approval_reference": null
+  },
+  "target": {
+    "kind": null,
+    "description": null,
+    "database_name": null,
+    "database_is_disposable": null,
+    "postgresql_major_version": null,
+    "region": null,
+    "budget_cap_usd": null
+  },
+  "queue_arrival_rates": [],
+  "worker_pools": [],
+  "synthetic_job_shapes": [],
+  "run_shape": {
+    "warmup_seconds": null,
+    "steady_state_seconds": null,
+    "burst_seconds": null,
+    "drain_timeout_seconds": null,
+    "repetitions": null,
+    "max_wall_clock_seconds": null
+  },
+  "acceptance_bounds": {
+    "minimum_total_throughput_jobs_per_second": null,
+    "per_queue": [],
+    "failed_attempt_fraction_max": null,
+    "retry_attempt_fraction_max": null,
+    "backlog_growth_jobs_max": null,
+    "drain_recovery_seconds_max": null
+  },
+  "resource_limits": {
+    "worker_processes_max": null,
+    "worker_cpu_cores_max": null,
+    "worker_memory_mb_max": null,
+    "postgresql_connections_max": null,
+    "postgresql_cpu_cores_max": null,
+    "postgresql_memory_mb_max": null,
+    "run_cost_usd_max": null
+  },
+  "abort_conditions": {
+    "failed_attempt_fraction_max": null,
+    "retry_attempt_fraction_max": null,
+    "postgresql_connections_max": null,
+    "database_cpu_fraction_max": null,
+    "worker_memory_mb_max": null,
+    "backlog_growth_jobs_max": null,
+    "wall_clock_seconds_max": null
+  },
+  "safety": {
+    "synthetic_jobs_only": true,
+    "real_user_data_allowed": false,
+    "external_mail_delivery_allowed": false,
+    "external_push_delivery_allowed": false,
+    "production_database_allowed": false
+  }
+}
