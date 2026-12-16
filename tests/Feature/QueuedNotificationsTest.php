@@ -32,6 +32,7 @@ use RuntimeException;
 use Tests\Fixtures\FailingQueueJob;
 use Tests\Fixtures\IdempotentNotificationOutboxTransportFake;
 use Tests\Fixtures\PushNotificationTransportFake;
+use Tests\Fixtures\SyntheticTelemetryQueueJob;
 use Tests\Fixtures\TransientFailingNotificationOutboxTransportFake;
 use Tests\TestCase;
 use Throwable;
@@ -1325,6 +1326,57 @@ class QueuedNotificationsTest extends TestCase
         $this->assertDatabaseHas('queue_worker_heartbeats', ['worker_id' => $activeId]);
     }
 
+    public function test_database_worker_executes_a_synthetic_success_and_records_real_attempt_telemetry(): void
+    {
+        Queue::pushOn('synthetic-telemetry', new SyntheticTelemetryQueueJob);
+        $this->assertDatabaseCount('jobs', 1);
+
+        $this->assertSame(0, Artisan::call('queue:work', [
+            'connection' => 'database',
+            '--once' => true,
+            '--queue' => 'synthetic-telemetry',
+            '--sleep' => 0,
+            '--tries' => 1,
+            '--timeout' => 10,
+            '--quiet' => true,
+        ]));
+
+        $this->assertDatabaseCount('jobs', 0);
+
+        $worker = DB::table('queue_worker_heartbeats')->sole();
+        $this->assertSame('database', $worker->connection_name);
+        $this->assertSame(['synthetic-telemetry'], json_decode($worker->queues, true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame(1, (int) $worker->successful_attempts);
+        $this->assertSame(0, (int) $worker->failed_attempts);
+        $this->assertNull($worker->current_job_started_at);
+
+        $metric = DB::table('queue_worker_attempt_metrics')->sole();
+        $this->assertSame('synthetic-telemetry', $metric->queue_name);
+        $this->assertSame(1, (int) $metric->attempt_number);
+        $this->assertTrue((bool) $metric->first_attempt);
+        $this->assertNotNull($metric->enqueue_to_attempt_age_ms);
+        $this->assertGreaterThanOrEqual(0, (int) $metric->enqueue_to_attempt_age_ms);
+        $this->assertNotNull($metric->duration_ms);
+        $this->assertGreaterThanOrEqual(0, (int) $metric->duration_ms);
+        $this->assertTrue((bool) $metric->successful);
+
+        $this->assertSame(0, Artisan::call('queue-workers:status', ['--json' => true]));
+        $output = Artisan::output();
+        $status = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+        $summary = $status['attempt_metrics_by_queue']['synthetic-telemetry'];
+        $this->assertSame(1, $summary['attempt_count']);
+        $this->assertSame(1, $summary['successful_attempt_count']);
+        $this->assertSame(0, $summary['failed_attempt_count']);
+        $this->assertSame(1, $summary['first_attempt_count']);
+        $this->assertSame((int) $metric->enqueue_to_attempt_age_ms, $summary['first_attempt_enqueue_age_p50_ms']);
+        $this->assertSame((int) $metric->enqueue_to_attempt_age_ms, $summary['first_attempt_enqueue_age_p99_ms']);
+        $this->assertSame((int) $metric->duration_ms, $summary['execution_duration_p99_ms']);
+        $this->assertStringNotContainsString(SyntheticTelemetryQueueJob::class, $output);
+        $this->assertStringNotContainsString('job_id', $output);
+        $this->assertStringNotContainsString('user_id', $output);
+        $this->assertStringNotContainsString('payload', $output);
+    }
+
     public function test_database_worker_records_unrelated_terminal_queue_failures_in_failed_jobs(): void
     {
         Queue::pushOn('mail', new FailingQueueJob);
@@ -1350,5 +1402,21 @@ class QueuedNotificationsTest extends TestCase
         $this->assertStringContainsString('synthetic queue worker failure', $failedJob->exception);
         $payload = json_decode($failedJob->payload, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame(FailingQueueJob::class, $payload['data']['commandName']);
+
+        $worker = DB::table('queue_worker_heartbeats')->sole();
+        $this->assertSame(0, (int) $worker->successful_attempts);
+        $this->assertSame(1, (int) $worker->failed_attempts);
+
+        $metric = DB::table('queue_worker_attempt_metrics')->sole();
+        $this->assertSame('mail', $metric->queue_name);
+        $this->assertSame(1, (int) $metric->attempt_number);
+        $this->assertTrue((bool) $metric->first_attempt);
+        $this->assertFalse((bool) $metric->successful);
+
+        $this->assertSame(0, Artisan::call('queue-workers:status', ['--json' => true]));
+        $status = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(1, $status['attempt_metrics_by_queue']['mail']['attempt_count']);
+        $this->assertSame(1, $status['attempt_metrics_by_queue']['mail']['failed_attempt_count']);
+        $this->assertSame(1, $status['failed_attempt_count']);
     }
 }
