@@ -62,3 +62,13 @@ Define abort thresholds before running. Do not run this test against production,
 - **Static readiness audit:** COMPLETE.
 - **Capacity/load execution:** WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL.
 - **Phase13:** remains IN_PROGRESS. Alert destinations, real monitoring, backup schedules, production restore and measured RPO/RTO remain separate gates.
+
+
+## 6. G4 preparation update — owner workload-profile contract — 16 December 2026
+
+- G3 P99 instrumentation is now accepted on `1767f10625b90af26048863eb82fe8b62b1ed34d`; all four code CI gates passed (Docker #851, Security #597, Authentication #473, Pint #595).
+- Added a machine-readable draft at `workload-profiles/QUEUE-CAPACITY-PROFILE-TEMPLATE-2026-12-16.json` and guidance at `workload-profiles/README.md`.
+- The template makes the previously identified missing inputs explicit and grouped: target and owner approval, per-queue arrival rates/mix, worker pools/ramp, job shape/delay/retry/failure distribution, run shape, P50/P95/P99 and backlog acceptance bounds, database/worker resource ceilings, cost cap and abort conditions.
+- All numeric workload/acceptance/resource values remain null. No default has been converted into a traffic estimate; no owner approval is implied.
+- **Disposition:** static readiness and profile-contract preparation COMPLETE. Actual capacity/load execution remains WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. No benchmark, provider resource, production database or external delivery was started. The benchmark runner/execution still requires its own isolated implementation and validation after profile approval.
+- Detailed report: `reports/PRELAUNCH-SECTION-G4-WORKLOAD-PROFILE-CONTRACT-2026-12-16.md`.

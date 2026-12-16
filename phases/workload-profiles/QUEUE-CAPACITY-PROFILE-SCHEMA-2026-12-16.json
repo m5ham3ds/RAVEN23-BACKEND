@@ -1,0 +1,1030 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raven23.invalid/schemas/queue-capacity-profile-v1.json",
+  "title": "RAVEN23 Backend Queue Capacity Workload Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_version",
+    "profile_status",
+    "profile_name",
+    "owner_approval",
+    "target",
+    "queue_arrival_rates",
+    "worker_pools",
+    "synthetic_job_shapes",
+    "run_shape",
+    "acceptance_bounds",
+    "resource_limits",
+    "abort_conditions",
+    "safety"
+  ],
+  "properties": {
+    "profile_version": {
+      "const": 1
+    },
+    "profile_status": {
+      "enum": [
+        "draft",
+        "approved"
+      ]
+    },
+    "profile_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "owner_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved_by",
+        "approved_at_utc",
+        "approval_reference"
+      ],
+      "properties": {
+        "approved_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "approval_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "description",
+        "database_name",
+        "database_is_disposable",
+        "postgresql_major_version",
+        "region",
+        "budget_cap_usd"
+      ],
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "disposable_postgresql",
+            "approved_staging",
+            null
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "database_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "database_is_disposable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "postgresql_major_version": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 13
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "budget_cap_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "queue_arrival_rates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "queue_name",
+          "average_jobs_per_second",
+          "peak_jobs_per_second",
+          "mix_percent",
+          "worker_pool"
+        ],
+        "properties": {
+          "queue_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "average_jobs_per_second": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "peak_jobs_per_second": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "mix_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "worker_pool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "worker_pools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pool_name",
+          "queues",
+          "baseline_processes",
+          "steady_processes",
+          "peak_processes",
+          "ramp_steps"
+        ],
+        "properties": {
+          "pool_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "baseline_processes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "steady_processes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "peak_processes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "ramp_steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "elapsed_seconds",
+                "processes"
+              ],
+              "properties": {
+                "elapsed_seconds": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "processes": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "synthetic_job_shapes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "queue_name",
+          "work_type",
+          "payload_bytes",
+          "execution_duration_ms",
+          "scheduled_delay_fraction",
+          "retry_attempt_fraction",
+          "failure_fraction"
+        ],
+        "properties": {
+          "queue_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "work_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cpu_bounded",
+              "io_bounded",
+              "database_write",
+              "mixed",
+              null
+            ]
+          },
+          "payload_bytes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "p50",
+              "p95",
+              "max"
+            ],
+            "properties": {
+              "p50": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "p95": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "max": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "execution_duration_ms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "p50",
+              "p95",
+              "p99"
+            ],
+            "properties": {
+              "p50": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "p95": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "p99": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "scheduled_delay_fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "retry_attempt_fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "failure_fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "run_shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warmup_seconds",
+        "steady_state_seconds",
+        "burst_seconds",
+        "drain_timeout_seconds",
+        "repetitions",
+        "max_wall_clock_seconds"
+      ],
+      "properties": {
+        "warmup_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "steady_state_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "burst_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "drain_timeout_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "repetitions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_wall_clock_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "acceptance_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_total_throughput_jobs_per_second",
+        "per_queue",
+        "failed_attempt_fraction_max",
+        "retry_attempt_fraction_max",
+        "backlog_growth_jobs_max",
+        "drain_recovery_seconds_max"
+      ],
+      "properties": {
+        "minimum_total_throughput_jobs_per_second": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "per_queue": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "queue_name",
+              "first_attempt_enqueue_age_ms_max",
+              "execution_duration_ms_max",
+              "oldest_due_pending_age_seconds_max"
+            ],
+            "properties": {
+              "queue_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "first_attempt_enqueue_age_ms_max": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p50",
+                  "p95",
+                  "p99"
+                ],
+                "properties": {
+                  "p50": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "p95": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "p99": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              },
+              "execution_duration_ms_max": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p50",
+                  "p95",
+                  "p99"
+                ],
+                "properties": {
+                  "p50": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "p95": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "p99": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              },
+              "oldest_due_pending_age_seconds_max": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "failed_attempt_fraction_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "retry_attempt_fraction_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backlog_growth_jobs_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "drain_recovery_seconds_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "resource_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worker_processes_max",
+        "worker_cpu_cores_max",
+        "worker_memory_mb_max",
+        "postgresql_connections_max",
+        "postgresql_cpu_cores_max",
+        "postgresql_memory_mb_max",
+        "run_cost_usd_max"
+      ],
+      "properties": {
+        "worker_processes_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "worker_cpu_cores_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "worker_memory_mb_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "postgresql_connections_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "postgresql_cpu_cores_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "postgresql_memory_mb_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "run_cost_usd_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "abort_conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "failed_attempt_fraction_max",
+        "retry_attempt_fraction_max",
+        "postgresql_connections_max",
+        "database_cpu_fraction_max",
+        "worker_memory_mb_max",
+        "backlog_growth_jobs_max",
+        "wall_clock_seconds_max"
+      ],
+      "properties": {
+        "failed_attempt_fraction_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "retry_attempt_fraction_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "postgresql_connections_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "database_cpu_fraction_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "worker_memory_mb_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "backlog_growth_jobs_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "wall_clock_seconds_max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "synthetic_jobs_only",
+        "real_user_data_allowed",
+        "external_mail_delivery_allowed",
+        "external_push_delivery_allowed",
+        "production_database_allowed"
+      ],
+      "properties": {
+        "synthetic_jobs_only": {
+          "const": true
+        },
+        "real_user_data_allowed": {
+          "const": false
+        },
+        "external_mail_delivery_allowed": {
+          "const": false
+        },
+        "external_push_delivery_allowed": {
+          "const": false
+        },
+        "production_database_allowed": {
+          "const": false
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "profile_status": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "profile_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "profile_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner_approval": {
+            "properties": {
+              "approved_by": {
+                "type": "string",
+                "minLength": 1
+              },
+              "approved_at_utc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "approval_reference": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "target": {
+            "properties": {
+              "database_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "database_is_disposable": {
+                "const": true
+              },
+              "postgresql_major_version": {
+                "type": "integer",
+                "minimum": 13
+              },
+              "budget_cap_usd": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "queue_arrival_rates": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "queue_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "average_jobs_per_second": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "peak_jobs_per_second": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "mix_percent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "worker_pool": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "worker_pools": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "pool_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "queues": {
+                  "minItems": 1
+                },
+                "baseline_processes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "steady_processes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "peak_processes": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "synthetic_job_shapes": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "queue_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "work_type": {
+                  "enum": [
+                    "cpu_bounded",
+                    "io_bounded",
+                    "database_write",
+                    "mixed"
+                  ]
+                },
+                "payload_bytes": {
+                  "properties": {
+                    "p50": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "p95": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "execution_duration_ms": {
+                  "properties": {
+                    "p50": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "p95": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "p99": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "scheduled_delay_fraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "retry_attempt_fraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "failure_fraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "run_shape": {
+            "properties": {
+              "steady_state_seconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "drain_timeout_seconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "repetitions": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "max_wall_clock_seconds": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "acceptance_bounds": {
+            "properties": {
+              "minimum_total_throughput_jobs_per_second": {
+                "type": "number",
+                "minimum": 0
+              },
+              "per_queue": {
+                "minItems": 1
+              },
+              "failed_attempt_fraction_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "retry_attempt_fraction_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "backlog_growth_jobs_max": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "drain_recovery_seconds_max": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "resource_limits": {
+            "properties": {
+              "worker_processes_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "worker_cpu_cores_max": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "worker_memory_mb_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "postgresql_connections_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "postgresql_cpu_cores_max": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "postgresql_memory_mb_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "run_cost_usd_max": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "abort_conditions": {
+            "properties": {
+              "failed_attempt_fraction_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "retry_attempt_fraction_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "postgresql_connections_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "database_cpu_fraction_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "worker_memory_mb_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "backlog_growth_jobs_max": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wall_clock_seconds_max": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

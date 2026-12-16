@@ -1,32 +1,42 @@
 # G3 — P99 queue-attempt percentile output
 
 **Date:** 16 December 2026  
-**State:** IMPLEMENTED / WAITING_CI  
-**Candidate code SHA:** `1767f10625b90af26048863eb82fe8b62b1ed34d`  
+**State:** ACCEPTED — code and CI  
+**Accepted code SHA:** `1767f10625b90af26048863eb82fe8b62b1ed34d`  
+**Fully CI-verified documentation SHA:** `82fbdc710aee313cbeb9cd1130aa62a15d166794`  
 **Base SHA:** `0905be3e256e439e96cb31e2f44cc2ab030714a5`
 
 ## Scope
 
-The G4 readiness report requires per-queue P50/P95/P99 for first-attempt enqueue age and execution duration. The accepted G3 operator summary exposed P50/P95 only. This bounded Backend-only change fills that reporting gap.
+G4 readiness requires per-queue P50/P95/P99 for first-attempt enqueue age and execution duration. The previously accepted G3 summary exposed P50/P95 only. This Backend-only extension completes the requested percentile fields.
 
 ## Changes
 
-- `app/Console/Commands/QueueWorkerStatus.php`: adds `first_attempt_enqueue_age_p99_ms` and `execution_duration_p99_ms` to each queue's attempt summary.
-- Both values use the existing nearest-rank percentile helper and the same bounded sample set as P50/P95.
-- `tests/Feature/QueuedNotificationsTest.php`: asserts the two JSON fields. Existing redaction assertions continue to ensure that job name, exception text, job/user identifiers and payload are not emitted.
-- No migration, database schema, API endpoint, provider, worker configuration, external send, monitoring target, deployment or production data was changed.
+- `app/Console/Commands/QueueWorkerStatus.php`: adds `first_attempt_enqueue_age_p99_ms` and `execution_duration_p99_ms` per queue.
+- Both values use the existing nearest-rank helper and the same bounded sample window/cap as P50/P95.
+- `tests/Feature/QueuedNotificationsTest.php`: asserts both new JSON fields. Existing privacy assertions continue to exclude job names, exception text, job/user identifiers and payload.
+- No migration, database schema, API endpoint, provider, worker configuration, external delivery, monitoring target, deployment or production data changed.
 
-## CI at report time
+## CI evidence
 
-| Workflow | Run | State |
+| Workflow | Run | Result |
 |---|---:|---|
-| Authentication | #473 | SUCCESS — 27 SQLite tests / 231 assertions; 4 PostgreSQL tests / 99 assertions |
-| Docker | #851 | IN_PROGRESS |
-| Security | #597 | IN_PROGRESS |
-| Pint | #595 | IN_PROGRESS |
+| Docker | #851 | SUCCESS |
+| Security | #597 | SUCCESS — zero findings in image report |
+| Authentication | #473 | SUCCESS — SQLite 27/231; PostgreSQL 4/99 |
+| Pint | #595 | SUCCESS |
 
-**Disposition:** the implementation is not accepted until all four workflows pass on the same SHA. The previous fully CI-verified code remains `324972cbac9856120d3768d3f1751a252a8bb681` until then.
+Docker #851 detailed evidence:
 
-## G4 boundary
+- SQLite Feature: 214 passed / 2,373 assertions.
+- PostgreSQL Integration: 44 passed / 732 assertions; two optional S3-only tests skipped.
+- S3Mock: 2 passed / 13 assertions.
+- PostgreSQL 18 synthetic legacy rehearsal and encrypted/full-schema backup/restore passed.
+- Isolated rollback switched traffic successfully to the known-good rollback target.
+- Release-input artifact: `16944475758`; synthetic restore artifact: `16942398444`.
 
-P99 reporting makes the requested percentile available, but does not define or approve a workload. G4 still requires owner-approved per-queue arrival rates and mix, worker count/ramp, synthetic job shape, test duration, acceptance bounds, resource ceilings, staging/disposable PostgreSQL target and budget. No capacity test is run against production.
+The following documentation-only SHA also passed all four gates: Docker #852, Security #598, Authentication #474 and Pint #596 on `82fbdc710aee313cbeb9cd1130aa62a15d166794`.
+
+## Disposition
+
+**G3 P99 is ACCEPTED.** The metrics remain bounded, first-attempt enqueue age includes intentional scheduled delay, retries carry no enqueue-age, and duration/outcome still include retries. P99 availability does not establish throughput, concurrent-user capacity or an SLO. G4 remains a separate gated exercise.
