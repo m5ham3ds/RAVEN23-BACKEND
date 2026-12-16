@@ -39,10 +39,10 @@ class QueueCapacityProfileValidationTest extends TestCase
 
         try {
             $exitCode = Artisan::call('queue:capacity-profile:validate', [
-            'path' => $path,
-            '--json' => true,
-        ]);
-        $this->assertSame(1, $exitCode);
+                'path' => $path,
+                '--json' => true,
+            ]);
+            $this->assertSame(1, $exitCode);
 
             $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
 
