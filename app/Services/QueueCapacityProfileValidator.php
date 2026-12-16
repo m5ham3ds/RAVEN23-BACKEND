@@ -45,7 +45,13 @@ final class QueueCapacityProfileValidator
             }
         });
 
-        $validator->validate();
+        if ($validator->fails()) {
+            return [
+                'valid' => false,
+                'profile_status' => (string) ($profile['profile_status'] ?? 'unknown'),
+                'errors' => $validator->errors()->toArray(),
+            ];
+        }
 
         return [
             'valid' => true,
