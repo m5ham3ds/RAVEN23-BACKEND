@@ -230,3 +230,12 @@ The static audit is recorded in `reports/PRELAUNCH-SECTION-G2-WORKER-HEARTBEAT-L
 - `JobProcessed`/`JobAttempted` provide execution duration. The payload `createdAt` is not pure ready-queue wait because scheduled delay and retries can be included. Raw payloads/IDs/exception messages remain excluded.
 - A dedicated SQL heartbeat table is the provider-neutral candidate; the default cache is not guaranteed to be shared under every supported cache configuration. A per-process row also needs an approved retention/cleanup horizon.
 - **G2 static audit COMPLETE; runtime heartbeat/latency implementation WAITING_OWNER** for heartbeat cadence, worker-record retention and stale classification. No runtime/schema/route/alert/provider change was made.
+
+
+## 17. G4 — profile validation accepted; capacity execution sequencing — 16 December 2026
+
+- The G4 JSON profile validator is accepted on Backend SHA `8173147ef5994ed6b2424f8bf48afc838d840bae` with all four CI gates green. Use `php artisan queue:capacity-profile:validate <repository-relative-json-path> --json` to check structure and the fixed safety boundary.
+- The command is read-only: no database access, queue dispatch, worker startup or benchmark execution; it emits `benchmark_started=false` and `execution_authorized=false`.
+- A blank `draft` is intentionally valid. Do not require workload-owner numbers before Backend first runs as a service.
+- **Capacity sequence:** independently approve/create disposable non-production staging → start Backend and verify health/readiness/queue worker/DB → collect a measured resource and service baseline → derive workload/acceptance profile from measurements and product requirements → obtain explicit owner approval → implement and validate the isolated runner → controlled synthetic load test.
+- No benchmark or load test was run as part of this code/CI acceptance. No production DB, real user data, external Mail/Push sender, provider, secret, deploy or cutover was used.

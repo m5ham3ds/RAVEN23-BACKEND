@@ -1,7 +1,7 @@
 # G4 — Workload-profile contract and owner-input template
 
 **Date:** 16 December 2026  
-**State:** PREPARATION ACCEPTED / CAPACITY EXECUTION WAITING OWNER PROFILE  
+**State:** PROFILE TEMPLATE + VALIDATOR ACCEPTED / CAPACITY EXECUTION DEFERRED UNTIL DISPOSABLE STAGING BASELINE  
 **Base repository HEAD:** `82fbdc710aee313cbeb9cd1130aa62a15d166794`  
 **Scope:** Backend phases/documentation only. No benchmark or load test was run.
 
@@ -36,4 +36,16 @@ The template fixes these controls: synthetic jobs only, no real user data, no ex
 - No numeric workload target, SLO, concurrency value, resource cap or budget was invented.
 - No runner, database resource, provider, secret, production database, external delivery or deployment was created.
 - **G4 preparation:** COMPLETE.
-- **G4 capacity execution:** `WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL`. The next technical slice after owner profile approval is the isolated synthetic benchmark runner and its safety/measurement tests; only after those pass may the actual controlled run be considered.
+- **G4 capacity execution:** `DEFERRED_UNTIL_DISPOSABLE_STAGING_BASELINE`. Do not ask the owner to invent workload values before Backend has been started as a service. First create an independently approved disposable non-production environment, start the service and collect a measured baseline; derive/approve the profile only afterwards.
+
+
+## 4. G4 profile validator and correct sequencing — 16 December 2026
+
+- **Accepted code SHA:** `8173147ef5994ed6b2424f8bf48afc838d840bae`; Docker #861, Security #607, Authentication #483 and Pint #605 all SUCCESS.
+- Added `app/Services/QueueCapacityProfileValidator.php`, `app/Console/Commands/ValidateQueueCapacityProfile.php`, and `tests/Feature/QueueCapacityProfileValidationTest.php` with a packaged draft fixture in `tests/Fixtures/queue-capacity-profile-draft.json`.
+- Command: `php artisan queue:capacity-profile:validate phases/workload-profiles/QUEUE-CAPACITY-PROFILE-TEMPLATE-2026-12-16.json --json`.
+- Validation tests prove: blank draft is valid; incomplete approved profile is rejected; production DB/real data/real Mail/Push/non-synthetic safety flags cannot be enabled; approved queue mix must total 100% (0.01 tolerance); paths outside the repository are rejected.
+- The command is a JSON validator only. It never opens a database, pushes a job, starts a worker, or executes a benchmark; output includes `benchmark_started=false` and `execution_authorized=false`.
+- CI totals on the accepted SHA: SQLite Feature 220/2,437 assertions; PostgreSQL 44/732 (two optional S3 skips); S3Mock 2/13; Authentication SQLite 27/231 and PostgreSQL 4/99. Security scan Clean; signed current/rollback SLSA and SBOM plus immutable release manifest; bundle artifact `16955195575`.
+- An initial CI failure was corrected: test fixtures now live under `tests/Fixtures` because Docker test images do not include documentation under `phases`; Laravel draft arrays use `present|array`, while approved-profile rules still require non-empty arrays. All four gates passed after correction.
+- **Important sequencing correction:** owner workload approval is not a prerequisite to continue current code development and should not be requested before the first staging baseline. Capacity execution is deferred until Backend has been started in a disposable non-production environment and the first measured service/resource baseline exists.

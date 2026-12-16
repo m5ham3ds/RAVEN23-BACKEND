@@ -54,7 +54,7 @@
 
 | ID | العائق والحالة | الإجراء ومعيار الإغلاق |
 |---|---|---|
-| P2-01 Capacity | اختبار 8 عمال صغير واصطناعي، ولا يثبت 1,000 مستخدم متزامن. | تعريف workload profile ثم load test تدريجي معزول وقياس P50/P95/5xx/DB connections/queue lag. |
+| P2-01 Capacity | لا توجد حتى الآن بيئة Backend فعلية/Stage أو baseline قياس خدمة؛ اختبارات CI الاصطناعية لا تمثل حمل مستخدمين. | أداة G4 profile validation أصبحت CI-ACCEPTED. **لا يُطلب ملء workload profile الآن**: أولًا بيئة disposable غير إنتاجية بموافقة مستقلة، تشغيل Backend وقياس baseline؛ ثم تستمد معدلات الأحمال والحدود من القياسات ومتطلبات المنتج، وتعتمد قبل أي controlled load test. |
 | P2-02 Retention/cost | quota الافتراضية غير محدودة والتنظيف معطل؛ E1 أثبت عدم وجود outbox payload cleanup أو subscription stale-expiry policy. قرارات retention/egress/cost مؤجلة. | اعتماد مدد retention للـsent/failed/pending، redaction آمن مع حفظ audit key، stale subscription expiry، limits/egress/cost واختبارات حدودها. |
 | P2-03 Playlist import | TMDB/IMDb import غير منفذ. | شريحة مستقلة بعد اعتماد source-resolution contract؛ ليس شرطاً للحسابات الأساسية. |
 | P2-04 Commercial billing | 09A–09F منفذة برمجياً؛ `purchases_enabled=false` و`plans=[]`. | تبقى المشتريات معطلة؛ استكمال الأسعار والشراء/webhooks بعد قرار تجاري ومزود دفع. |
@@ -300,5 +300,15 @@ All four workflows passed on the same SHA: Docker #816 (32/32 validation plus 17
 - The profile separates target/environment approval, per-queue average/peak arrival rates and mix, worker pools/ramp, synthetic job shape, test/run shape, acceptance bounds, resource ceilings and abort conditions.
 - Safety requirements are fixed in the template: synthetic jobs only; no real user data, real Mail/Push delivery or production database.
 - This deliverable defines the owner-input contract only. It does not execute a benchmark and is not an approved workload profile.
-- **Disposition:** G4 static readiness COMPLETE; actual capacity execution remains WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL. A controlled benchmark runner and execution must be validated against a completed, approved profile before capacity results can be claimed.
+- **Disposition:** G4 static readiness and profile-validation CLI are COMPLETE/CI-ACCEPTED. Actual capacity execution is **DEFERRED_UNTIL_DISPOSABLE_STAGING_BASELINE**. The owner does not need to guess traffic values while Backend has not yet been run as a service. First create/approve an isolated disposable non-production environment, start Backend and collect a measured baseline; only then derive and approve the workload profile and acceptance bounds before implementing/running the controlled harness.
 - Files: `workload-profiles/README.md`, `workload-profiles/QUEUE-CAPACITY-PROFILE-TEMPLATE-2026-12-16.json`, `workload-profiles/QUEUE-CAPACITY-PROFILE-SCHEMA-2026-12-16.json`, `reports/PRELAUNCH-SECTION-G4-WORKLOAD-PROFILE-CONTRACT-2026-12-16.md`.
+
+
+## 27. G2/G4 real-worker integration and profile validation accepted — 16 December 2026
+
+- **Accepted SHA:** `8173147ef5994ed6b2424f8bf48afc838d840bae`; Docker #861, Security #607, Authentication #483 and Pint #605 — SUCCESS on one exact SHA.
+- G2/G3/G5 worker telemetry is now covered by a true database queue worker lifecycle test, not only event fakes. A no-op synthetic job runs under `queue:work --stop-when-empty`; the test asserts persisted worker heartbeat, attempt age/duration/outcome, success/failure counters and privacy-safe queue status.
+- G4 adds `queue:capacity-profile:validate {path} --json`. The CLI validates JSON from inside repository root and blocks traversal; draft profiles can preserve nulls/empty arrays, approved profiles require complete owner/target/workload/run/acceptance/resource/abort fields, queue mix must total 100% (0.01 tolerance), and the safety boundary cannot be weakened.
+- Every validator response states `benchmark_started=false`; even a complete approved profile is not an execution command. The CLI never connects to a database, dispatches work, starts a worker, or starts a benchmark.
+- CI evidence: SQLite Feature 220/2,437 assertions; PostgreSQL 44/732 assertions (two optional S3 skips); S3Mock 2/13; Auth SQLite 27/231 and PostgreSQL 4/99. Gitleaks/Trivy passed with a clean production image scan. Signed release bundle: `16955195575`.
+- **G4 actual capacity execution is deferred**, not blocked on owner guesses: defer until the Backend service is first started in a disposable non-production environment and a real baseline is collected. Do not infer customer load, throughput, worker counts, SLOs or spending from CI defaults. No external provider, secret, production DB, sender, deploy or cutover is enabled.

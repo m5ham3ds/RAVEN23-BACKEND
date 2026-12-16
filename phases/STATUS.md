@@ -2,11 +2,11 @@
 
 **آخر تحديث:** 16 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified Backend code SHA:** `1767f10625b90af26048863eb82fe8b62b1ed34d` — Docker #851, Security #597, Authentication #473 and Pint #595 all SUCCESS on this exact SHA. G3 P99 first-attempt enqueue-age and execution-duration metrics are accepted.
-**Latest fully CI-verified repository/documentation SHA:** `82fbdc710aee313cbeb9cd1130aa62a15d166794` — Docker #852, Security #598, Authentication #474 and Pint #596 all SUCCESS on this exact SHA.
+**Latest fully CI-verified Backend code SHA:** `8173147ef5994ed6b2424f8bf48afc838d840bae` — Docker #861, Security #607, Authentication #483 and Pint #605 all SUCCESS on this exact SHA. The G4 workload-profile validator and real synthetic queue-worker lifecycle acceptance tests are included.
+**Previous verified documentation baseline:** `82fbdc710aee313cbeb9cd1130aa62a15d166794`; the G4 documentation update is recorded below and has its own CI run after this commit.
 **G3/G5 queue telemetry:** G1–G5 accepted as provider-neutral Backend implementation/CI. The P99 extension adds nearest-rank P99 alongside P50/P95 without changing API or schema.
-**Latest G3/Docker evidence:** SQLite Feature 214/2,373 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy rehearsal, encrypted/full-schema restore, isolated rollback and tested-image release-input packaging passed. Synthetic restore artifact `16942398444`; release inputs artifact `16944475758`. No registry push, production deployment or cutover occurred.
-**Authentication:** SQLite 27/231 assertions and PostgreSQL 4/99 assertions passed. **Security:** Trivy image summary Clean; no security findings detected. **Pint:** changed PHP files passed.
+**Latest Docker evidence:** SQLite Feature 220/2,437 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy rehearsal, encrypted/full-schema restore, isolated loopback rollback, and SHA-bound release packaging passed. Synthetic restore artifact `16953368931`; release inputs `16955302119`; signed release bundle `16955195575`. No registry push, production deployment or cutover occurred.
+**Authentication:** SQLite 27/231 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks/Trivy completed successfully; production image reported Clean (no security findings), report artifact `16954397107`. **Pint:** successful on the same SHA.
 **Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration `2026_12_14_000023`, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No Flutter application repository was accessed.
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
@@ -1138,3 +1138,17 @@
 - لا migration أو API route أو credential أو provider أو alert destination أضيفت. لا Mail/Push حقيقي أو production database أو deployment أو load test.
 - **أدلة Docker:** release bundle `16843575155`؛ release inputs `16843000898`؛ synthetic restore `16841294170`.
 - **الخطوة التالية:** G4 capacity execution ما زالت WAITING_WORKLOAD_PROFILE_AND_OWNER_APPROVAL؛ لا يجوز تحويل G5 metrics إلى capacity/SLO claim.
+
+
+## 88. قبول اختبارات دورة العامل الفعلية ومتحقق ملف أحمال G4 — 16 ديسمبر 2026
+
+- **SHA المقبول:** `8173147ef5994ed6b2424f8bf48afc838d840bae` على `main`.
+- **البوابات الأربع:** Docker #861، Security #607، Authentication #483، Pint #605 — جميعها SUCCESS على SHA نفسه. نجح أيضًا trusted-main signing job وإنتاج release bundle موقّع.
+- **دورة العامل الفعلية:** اختبارات اصطناعية تشغّل `queue:work --stop-when-empty` بدل الاكتفاء بمحاكاة أحداث Laravel أو خيار `--once`؛ تتحقق من تسجيل heartbeat ومحاولة ناجحة ومحاولة فاشلة وقياسات المحاولات وظهور الملخص دون job IDs أو payload أو user data. لا يتم إرسال أي بريد أو Push.
+- **G4 profile validator:** أضيف الأمر `php artisan queue:capacity-profile:validate {path} --json` مع خدمة تحقق واختبارات تغطي مسودة القالب الفارغة، رفض profile معتمد ناقص، منع تغيير safety boundary، مجموع mix غير 100%، ومنع مسار ملف خارج المستودع. الأمر يقرأ JSON فقط؛ لا يتصل بقاعدة، ولا يرسل Queue job، ولا يبدأ worker أو benchmark، ويصدر دائمًا `benchmark_started=false` و`execution_authorized=false`.
+- **سلوك الملف:** القالب الفارغ يظل `draft` صالحًا ولا يتطلب من المالك تعبئة أرقام الآن. عند تحويل profile إلى `approved` تطلب قواعد التحقق مدخلات المالك الكاملة، قاعدة PostgreSQL قابلة للتخلص منها، أحمال ومقاييس وحدود وميزانية واعتمادًا صريحًا. قيود synthetic-only وعدم استخدام بيانات حقيقية أو Mail/Push خارجي أو production DB ثابتة ولا يمكن إرخاؤها من الملف.
+- **الاختبارات:** SQLite Feature 220/2,437 assertions؛ PostgreSQL Integration 44/732 assertions (تخطي اختبارين اختياريين خاصين بـS3)؛ S3Mock 2/13؛ Authentication SQLite 27/231 وPostgreSQL 4/99.
+- **الأمان والإصدار:** Security Clean؛ تجربة PostgreSQL 18 الاصطناعية طبقت 22 migration معلقة وحافظت على ledger row التاريخي؛ النسخ الاحتياطي المشفر/full-schema restore وrollback المحلي نجحت. توقيعات SLSA/SBOM الحالية والتراجع وrelease manifest verified؛ bundle artifact `16955195575`.
+- **تصحيح CI:** أصلحنا اعتماد الاختبار على مجلد docs غير الموجود في test image بنقل draft إلى `tests/Fixtures`، واستخدمنا `Artisan::call` للتحقق من exit code/machine output، ثم صححنا Laravel `required|array` ليدعم المصفوفات الفارغة في draft مع إبقاء `min:1` على حقول approved. جميع البوابات نجحت بعد الإصلاح.
+- **حدود الحالة:** لا load test، لا benchmark runner execution، لا خدمة Backend منشورة أو Staging، لا production DB/data، لا provider أو secrets أو external send، لا registry push أو deploy أو cutover.
+- **القرار:** G2 real-worker lifecycle acceptance وG4 static profile validation ACCEPTED ككود واختبارات. **G4 capacity execution مؤجل إلى ما بعد إنشاء بيئة تشغيل disposable غير إنتاجية، تشغيل الخدمة فيها، وقياس خط أساس أولي**؛ بعد ذلك فقط يمكن بناء/اعتماد workload profile من القياسات ومتطلبات المنتج. لا يُطلب من المالك تخمين rates أو SLOs قبل تشغيل الخدمة، ولا يمنع ذلك تطوير Backend المستقل.
