@@ -68,7 +68,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image="dunglas/frankenphp:1.13.6-php8.4-trixie"
+          image="dunglas/frankenphp:1.14.1-php8-trixie"
           inspect="$(docker buildx imagetools inspect "$image")"
           printf '%s\n' "$inspect"
           digest="$(printf '%s\n' "$inspect" | awk '$1 == "Digest:" { print $2; exit }')"

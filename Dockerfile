@@ -2,7 +2,7 @@
 
 # Build and validate the committed Laravel application with the same PHP
 # minor version used by the production runtime.
-FROM php:8.4-cli-bookworm AS build
+FROM php:8.6-cli-trixie AS build
 
 # Avoid saturating GitHub's package archive endpoint during parallel CI image builds.
 ENV COMPOSER_MAX_PARALLEL_HTTP=4
@@ -87,7 +87,7 @@ CMD ["php", "artisan", "test", "tests/Integration/PostgresAuthLifecycleTest.php"
 
 # Production runtime: pinned FrankenPHP/PHP 8.4 image, Caddy HTTP server,
 # PHP production settings, and no Render/Neon-specific startup behaviour.
-FROM dunglas/frankenphp:1.13.6-php8.4-trixie@sha256:bbe6057527f8dd9e270d9e2a33315f26b264ce8b0dbd19b67b0855a7899960ec AS runtime
+FROM dunglas/frankenphp:1.14.1-php8-trixie@sha256:daa6a68f8d59f5d09a1d0ea981e8193c6a9edb8ea81b3071d2b9915fb1b1ba69 AS runtime
 
 ENV COMPOSER_MAX_PARALLEL_HTTP=4
 

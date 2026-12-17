@@ -29,7 +29,20 @@ mkdir -p "$evidence"
 
 docker tag raven23-backend:ci "$current_image"
 git archive "$rollback_sha" | tar -x -C "$context"
-docker build --pull --build-arg "RAVEN23_SOURCE_COMMIT=$rollback_sha" -t "$rollback_image" "$context"
+
+# Rebuild the previous application source with the exact current security-fix
+# build recipe and Composer lock. The historical composer.json must match byte
+# for byte so the lock content hash is still valid; otherwise fail closed.
+if ! cmp -s "$context/composer.json" "$GITHUB_WORKSPACE/composer.json"; then
+  echo "::error::Rollback source composer.json differs from the current release; a patched lock overlay is not safe."
+  exit 1
+fi
+cp "$GITHUB_WORKSPACE/composer.lock" "$context/composer.lock"
+cp "$GITHUB_WORKSPACE/Dockerfile" "$context/Dockerfile"
+docker build --pull \
+  --build-arg "RAVEN23_SOURCE_COMMIT=$rollback_sha" \
+  --build-arg "RAVEN23_DEPENDENCY_LOCK_COMMIT=$GITHUB_SHA" \
+  -t "$rollback_image" "$context"
 
 image_sha() {
   docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$1" | sed -n 's/^RAVEN23_SOURCE_COMMIT=//p' | tail -n 1
@@ -94,6 +107,8 @@ jq -n \
   --arg dockerfile "$(sha256sum "$context/Dockerfile" | awk '{print $1}')" \
   --arg composer "$(sha256sum "$context/composer.json" | awk '{print $1}')" \
   --arg lock "$(sha256sum "$context/composer.lock" | awk '{print $1}')" \
+  --arg lock_source_commit "$GITHUB_SHA" \
+  --arg dockerfile_source_commit "$GITHUB_SHA" \
   --arg archive "$(basename "$rollback_archive")" --arg archive_sha "$rollback_archive_sha" \
   --arg sbom "$(basename "$rollback_sbom")" --arg sbom_sha "$rollback_sbom_sha" \
   --arg sbom_generator "Anchore Syft v1.57.1" --arg sbom_component_count "$rollback_sbom_count" \
@@ -102,7 +117,7 @@ jq -n \
     source:{repository:$repo,commit:$commit},
     builder:{workflowCommit:$workflow_commit,runId:$run},
     image:{tag:$image,configDigest:$digest,platform:$platform},
-    materials:{runtimeBase:$base,dockerfileSha256:$dockerfile,composerJsonSha256:$composer,composerLockSha256:$lock},
+    materials:{runtimeBase:$base,dockerfileSourceCommit:$dockerfile_source_commit,composerLockSourceCommit:$lock_source_commit,dockerfileSha256:$dockerfile,composerJsonSha256:$composer,composerLockSha256:$lock},
     artifacts:{dockerArchive:{file:$archive,sha256:$archive_sha},sbom:{file:$sbom,format:"CycloneDX JSON",generator:$sbom_generator,componentCount:($sbom_component_count|tonumber),sha256:$sbom_sha}}
   }' > "$evidence/raven23-backend-rollback.provenance.json"
 
