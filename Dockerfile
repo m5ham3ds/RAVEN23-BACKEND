@@ -92,10 +92,10 @@ CMD ["php", "artisan", "test", "tests/Integration/PostgresAuthLifecycleTest.php"
 FROM dunglas/frankenphp:1.14-builder-php8-trixie@sha256:8d7698d565d625eba0a8203f02018cad72b9b16ae15f83290cd6dbefc6829f4f AS frankenphp-patched
 
 WORKDIR /go/src/app
-RUN go get golang.org/x/net@v0.65.0 && go mod download
+RUN go get golang.org/x/net@v0.65.0 && go mod tidy && go mod download
 
 WORKDIR /go/src/app/caddy
-RUN go get golang.org/x/net@v0.65.0 && go mod download
+RUN go get golang.org/x/net@v0.65.0 && go mod tidy && go mod download
 
 WORKDIR /go/src/app/caddy/frankenphp
 RUN GOBIN=/usr/local/bin ../../go.sh install -ldflags "-w -s -X 'github.com/caddyserver/caddy/v2.CustomVersion=FrankenPHP v1.14.1 PHP 8.6.0 Caddy' -X 'github.com/caddyserver/caddy/v2.CustomBinaryName=frankenphp' -X 'github.com/caddyserver/caddy/v2/modules/caddyhttp.ServerHeader=FrankenPHP Caddy'" -buildvcs=true && go version -m /usr/local/bin/frankenphp | grep -Fq 'golang.org/x/net v0.65.0'
