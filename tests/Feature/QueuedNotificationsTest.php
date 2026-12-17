@@ -137,6 +137,41 @@ class QueuedNotificationsTest extends TestCase
         $this->assertStringContainsString('password-reset-render-token', $passwordResetHtml);
     }
 
+
+    public function test_auth_action_urls_preserve_base_query_and_encode_recovery_email(): void
+    {
+        config([
+            'services.raven23_auth.action_url' => 'https://links.raven23.test/auth/action?source=mobile&campaign=account-recovery',
+        ]);
+
+        $user = $this->createUser();
+        $user->forceFill(['email' => 'queue+recovery@example.test'])->save();
+
+        $verification = (new EmailVerificationNotification(
+            (int) $user->getKey(),
+            'verification-query-token',
+            60,
+        ))->toMail($user);
+        $verificationQuery = [];
+        parse_str((string) parse_url((string) $verification->actionUrl, PHP_URL_QUERY), $verificationQuery);
+
+        $this->assertSame('mobile', $verificationQuery['source']);
+        $this->assertSame('account-recovery', $verificationQuery['campaign']);
+        $this->assertSame('verify-email', $verificationQuery['action']);
+        $this->assertSame((string) $user->getKey(), (string) $verificationQuery['user_id']);
+        $this->assertSame('verification-query-token', $verificationQuery['token']);
+
+        $passwordReset = (new PasswordResetNotification('password-reset-query-token'))->toMail($user);
+        $passwordResetQuery = [];
+        parse_str((string) parse_url((string) $passwordReset->actionUrl, PHP_URL_QUERY), $passwordResetQuery);
+
+        $this->assertSame('mobile', $passwordResetQuery['source']);
+        $this->assertSame('account-recovery', $passwordResetQuery['campaign']);
+        $this->assertSame('reset-password', $passwordResetQuery['action']);
+        $this->assertSame('queue+recovery@example.test', $passwordResetQuery['email']);
+        $this->assertSame('password-reset-query-token', $passwordResetQuery['token']);
+    }
+
     public function test_database_worker_delivers_an_outbox_notification_through_the_local_array_mailer(): void
     {
         config([

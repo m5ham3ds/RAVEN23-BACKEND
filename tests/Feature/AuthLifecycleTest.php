@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\AuthController;
 use App\Jobs\DeliverNotificationOutboxJob;
 use App\Models\User;
+use App\Services\Notifications\NotificationOutboxService;
 use App\Support\GoogleIdTokenVerifier;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
@@ -336,6 +337,85 @@ class AuthLifecycleTest extends TestCase
             'password' => 'Raven-New-Password-42!',
             'password_confirmation' => 'Raven-New-Password-42!',
         ])->assertStatus(422);
+    }
+
+
+    public function test_forgot_password_fails_closed_when_mail_is_disabled_or_action_url_is_unsafe(): void
+    {
+        config([
+            'services.raven23_auth.mail_enabled' => false,
+            'services.raven23_auth.action_url' => 'https://links.raven23.test/auth',
+            'mail.default' => 'array',
+        ]);
+
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $email = (string) $registration->json('user.email');
+
+        $existingDisabled = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $email,
+        ])->assertStatus(503)->json();
+        $unknownDisabled = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'missing-account@example.test',
+        ])->assertStatus(503)->json();
+
+        $this->assertSame($existingDisabled, $unknownDisabled);
+
+        config([
+            'services.raven23_auth.mail_enabled' => true,
+            'services.raven23_auth.action_url' => 'https://user:secret@links.raven23.test/auth',
+        ]);
+
+        $existingUnsafe = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $email,
+        ])->assertStatus(503)->json();
+        $unknownUnsafe = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'missing-account@example.test',
+        ])->assertStatus(503)->json();
+
+        $this->assertSame($existingUnsafe, $unknownUnsafe);
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+        $this->assertDatabaseCount('notification_outbox', 0);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_password_reset_outbox_enqueue_failure_cleans_the_broker_token_and_logs_safe_context(): void
+    {
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $user = User::findOrFail($registration->json('user.id'));
+        $email = (string) $user->email;
+
+        $this->enableTestAuthMail();
+
+        $outbox = Mockery::mock(NotificationOutboxService::class);
+        $outbox->shouldReceive('queuePasswordReset')
+            ->once()
+            ->withArgs(static function ($target, $token) use ($user): bool {
+                return $target instanceof User
+                    && $target->is($user)
+                    && is_string($token)
+                    && $token !== '';
+            })
+            ->andThrow(new RuntimeException('Synthetic notification outbox persistence failure.'));
+        $this->app->instance(NotificationOutboxService::class, $outbox);
+
+        Log::spy();
+
+        $response = $this->postJson('/api/v1/auth/forgot-password', ['email' => $email])
+            ->assertAccepted()
+            ->assertJsonPath('message', 'If the account exists, a password reset link has been sent.');
+
+        $this->assertSame(202, $response->status());
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $email]);
+        $this->assertDatabaseCount('notification_outbox', 0);
+        Queue::assertNothingPushed();
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(static function (string $message, array $context): bool {
+            return $message === 'RAVEN23 password reset delivery failed'
+                && array_key_exists('request_id', $context)
+                && ($context['exception_type'] ?? null) === RuntimeException::class
+                && ! array_key_exists('email', $context)
+                && ! array_key_exists('token', $context);
+        });
     }
 
     public function test_device_listing_and_revocation_are_scoped_to_the_authenticated_account(): void
