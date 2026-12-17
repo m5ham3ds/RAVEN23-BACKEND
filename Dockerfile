@@ -85,9 +85,30 @@ FROM build AS postgres-test
 WORKDIR /opt/raven
 CMD ["php", "artisan", "test", "tests/Integration/PostgresAuthLifecycleTest.php"]
 
+# Rebuild the pinned FrankenPHP 1.14.1 binary with the patched Go networking module.
+# The upstream release image contains golang.org/x/net v0.63.0; Trivy reports
+# CVE-2026-97044 and CVE-2026-97047 as fixed in v0.64.0. Keep the upstream
+# FrankenPHP release unchanged and apply the dependency-only v0.65.0 update.
+FROM dunglas/frankenphp:1.14-builder-php8-trixie@sha256:8d7698d565d625eba0a8203f02018cad72b9b16ae15f83290cd6dbefc6829f4f AS frankenphp-patched
+
+WORKDIR /go/src/app
+RUN go get golang.org/x/net@v0.65.0 \\
+    && go mod download
+
+WORKDIR /go/src/app/caddy
+RUN go get golang.org/x/net@v0.65.0 \\
+    && go mod download
+
+WORKDIR /go/src/app/caddy/frankenphp
+RUN GOBIN=/usr/local/bin ../../go.sh install \\
+      -ldflags "-w -s -X 'github.com/caddyserver/caddy/v2.CustomVersion=FrankenPHP v1.14.1 PHP 8.6.0 Caddy' -X 'github.com/caddyserver/caddy/v2.CustomBinaryName=frankenphp' -X 'github.com/caddyserver/caddy/v2/modules/caddyhttp.ServerHeader=FrankenPHP Caddy'" \\
+      -buildvcs=true \\
+    && go version -m /usr/local/bin/frankenphp | grep -Fq 'golang.org/x/net v0.65.0'
+
 # Production runtime: pinned FrankenPHP/PHP 8.6 image, Caddy HTTP server,
 # PHP production settings, and no Render/Neon-specific startup behaviour.
 FROM dunglas/frankenphp:1.14.1-php8-trixie@sha256:daa6a68f8d59f5d09a1d0ea981e8193c6a9edb8ea81b3071d2b9915fb1b1ba69 AS runtime
+COPY --from=frankenphp-patched /usr/local/bin/frankenphp /usr/local/bin/frankenphp
 
 ENV COMPOSER_MAX_PARALLEL_HTTP=4
 
