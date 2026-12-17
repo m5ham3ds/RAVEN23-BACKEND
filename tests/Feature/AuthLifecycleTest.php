@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\AuthController;
 use App\Jobs\DeliverNotificationOutboxJob;
 use App\Models\User;
-use App\Services\Notifications\NotificationOutboxService;
 use App\Support\GoogleIdTokenVerifier;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
@@ -377,7 +376,7 @@ class AuthLifecycleTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_password_reset_outbox_enqueue_failure_cleans_the_broker_token_and_logs_safe_context(): void
+    public function test_password_reset_outbox_insert_failure_cleans_the_broker_token_and_logs_safe_context(): void
     {
         $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
         $user = User::findOrFail($registration->json('user.id'));
@@ -385,17 +384,14 @@ class AuthLifecycleTest extends TestCase
 
         $this->enableTestAuthMail();
 
-        $outbox = Mockery::mock(NotificationOutboxService::class);
-        $outbox->shouldReceive('queuePasswordReset')
-            ->once()
-            ->withArgs(static function ($target, $token) use ($user): bool {
-                return $target instanceof User
-                    && $target->is($user)
-                    && is_string($token)
-                    && $token !== '';
-            })
-            ->andThrow(new RuntimeException('Synthetic notification outbox persistence failure.'));
-        $this->app->instance(NotificationOutboxService::class, $outbox);
+        DB::unprepared("
+            CREATE TRIGGER reject_password_reset_outbox
+            BEFORE INSERT ON notification_outbox
+            WHEN NEW.notification_type = 'password_reset'
+            BEGIN
+                SELECT RAISE(ABORT, 'Synthetic notification outbox persistence failure.');
+            END;
+        ");
 
         Log::spy();
 
@@ -411,7 +407,8 @@ class AuthLifecycleTest extends TestCase
         Log::shouldHaveReceived('warning')->once()->withArgs(static function (string $message, array $context): bool {
             return $message === 'RAVEN23 password reset delivery failed'
                 && array_key_exists('request_id', $context)
-                && ($context['exception_type'] ?? null) === RuntimeException::class
+                && is_string($context['exception_type'] ?? null)
+                && str_contains($context['exception_type'], 'QueryException')
                 && ! array_key_exists('email', $context)
                 && ! array_key_exists('token', $context);
         });
