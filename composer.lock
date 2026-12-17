@@ -1071,7 +1071,7 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "v8.8.1",
+            "version": "8.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
@@ -1287,7 +1287,7 @@
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "v3.6.2",
+            "version": "3.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
