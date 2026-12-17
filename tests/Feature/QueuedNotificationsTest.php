@@ -137,7 +137,6 @@ class QueuedNotificationsTest extends TestCase
         $this->assertStringContainsString('password-reset-render-token', $passwordResetHtml);
     }
 
-
     public function test_auth_action_urls_preserve_base_query_and_encode_recovery_email(): void
     {
         config([

@@ -339,7 +339,6 @@ class AuthLifecycleTest extends TestCase
         ])->assertStatus(422);
     }
 
-
     public function test_forgot_password_fails_closed_when_mail_is_disabled_or_action_url_is_unsafe(): void
     {
         config([
