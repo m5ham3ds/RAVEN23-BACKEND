@@ -99,7 +99,7 @@ RUN go get golang.org/x/net@v0.65.0 && go mod tidy && go mod edit -require=golan
 
 WORKDIR /go/src/app/caddy/frankenphp
 RUN GOBIN=/usr/local/bin ../../go.sh install -ldflags "-w -s -X 'github.com/caddyserver/caddy/v2.CustomVersion=FrankenPHP v1.14.1 PHP 8.6.0 Caddy' -X 'github.com/caddyserver/caddy/v2.CustomBinaryName=frankenphp' -X 'github.com/caddyserver/caddy/v2/modules/caddyhttp.ServerHeader=FrankenPHP Caddy'" -buildvcs=true
-RUN go version -m /usr/local/bin/frankenphp | tee /tmp/frankenphp-build-info && grep -F 'golang.org/x/net' /tmp/frankenphp-build-info && grep -F 'golang.org/x/net v0.65.0' /tmp/frankenphp-build-info
+RUN go version -m /usr/local/bin/frankenphp | tee /tmp/frankenphp-build-info && grep -F 'golang.org/x/net' /tmp/frankenphp-build-info && grep -E 'golang.org/x/net[[:space:]]+v0\.65\.0' /tmp/frankenphp-build-info
 
 # Production runtime: pinned FrankenPHP/PHP 8.6 image, Caddy HTTP server,
 # PHP production settings, and no Render/Neon-specific startup behaviour.
