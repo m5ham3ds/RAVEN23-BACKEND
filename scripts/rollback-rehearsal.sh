@@ -47,8 +47,13 @@ docker build --pull \
 image_sha() {
   docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$1" | sed -n 's/^RAVEN23_SOURCE_COMMIT=//p' | tail -n 1
 }
+image_dependency_lock_sha() {
+  docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$1" | sed -n 's/^RAVEN23_DEPENDENCY_LOCK_COMMIT=//p' | tail -n 1
+}
 test "$(image_sha "$current_image")" = "$GITHUB_SHA"
 test "$(image_sha "$rollback_image")" = "$rollback_sha"
+test "$(image_dependency_lock_sha "$current_image")" = "$GITHUB_SHA"
+test "$(image_dependency_lock_sha "$rollback_image")" = "$GITHUB_SHA"
 current_digest="$(docker image inspect --format '{{.Id}}' "$current_image")"
 rollback_digest="$(docker image inspect --format '{{.Id}}' "$rollback_image")"
 [[ "$current_digest" =~ ^sha256:[0-9a-f]{64}$ ]]

@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
-# Build and validate the committed Laravel application with the same PHP
-# minor version used by the production runtime.
-FROM php:8.6-cli-trixie AS build
+# Run the CI test/build stage on the PHP 8.4 CLI baseline within composer.json's ^8.3 contract.
+# Production is PHP 8.6 via the separately tested, pinned FrankenPHP runtime below.
+FROM php:8.4-cli-trixie AS build
 
 # Avoid saturating GitHub's package archive endpoint during parallel CI image builds.
 ENV COMPOSER_MAX_PARALLEL_HTTP=4
@@ -85,14 +85,18 @@ FROM build AS postgres-test
 WORKDIR /opt/raven
 CMD ["php", "artisan", "test", "tests/Integration/PostgresAuthLifecycleTest.php"]
 
-# Production runtime: pinned FrankenPHP/PHP 8.4 image, Caddy HTTP server,
+# Production runtime: pinned FrankenPHP/PHP 8.6 image, Caddy HTTP server,
 # PHP production settings, and no Render/Neon-specific startup behaviour.
 FROM dunglas/frankenphp:1.14.1-php8-trixie@sha256:daa6a68f8d59f5d09a1d0ea981e8193c6a9edb8ea81b3071d2b9915fb1b1ba69 AS runtime
 
 ENV COMPOSER_MAX_PARALLEL_HTTP=4
 
 ARG RAVEN23_SOURCE_COMMIT=unknown
+ARG RAVEN23_DEPENDENCY_LOCK_COMMIT=${RAVEN23_SOURCE_COMMIT}
 ENV RAVEN23_SOURCE_COMMIT=${RAVEN23_SOURCE_COMMIT}
+ENV RAVEN23_DEPENDENCY_LOCK_COMMIT=${RAVEN23_DEPENDENCY_LOCK_COMMIT}
+LABEL org.opencontainers.image.revision=${RAVEN23_SOURCE_COMMIT}
+LABEL io.raven23.dependencies-lock-revision=${RAVEN23_DEPENDENCY_LOCK_COMMIT}
 ENV PORT=10000 \
     APP_ENV=production \
     APP_DEBUG=false \
@@ -114,6 +118,7 @@ COPY docker/php-production.ini /usr/local/etc/php/conf.d/99-raven23-production.i
 RUN set -eu; \
     cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"; \
     install-php-extensions curl dom mbstring opcache pdo_pgsql xml; \
+    php -r '$required = ["curl", "dom", "mbstring", "openssl", "pdo_pgsql", "tokenizer", "xml"]; foreach ($required as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "Missing production PHP extension: ".$extension.PHP_EOL); exit(1); } }'; \
     composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader; \
     apt-get update && \
     apt-get upgrade -y --no-install-recommends && \
