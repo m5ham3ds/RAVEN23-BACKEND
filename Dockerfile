@@ -142,7 +142,7 @@ RUN set -eu; \
     apt-get install -y --no-install-recommends libcap2-bin; \
     groupadd --gid 10001 raven; \
     useradd --uid 10001 --gid 10001 --create-home --no-log-init --shell /usr/sbin/nologin raven; \
-    setcap -r /usr/local/bin/frankenphp; \
+    if getcap /usr/local/bin/frankenphp | grep -q .; then setcap -r /usr/local/bin/frankenphp; fi; \
     mkdir -p /data /config storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs; \
     chown -R raven:raven /data /config storage bootstrap/cache; \
     chmod 755 /usr/local/bin/raven23-entrypoint /usr/local/bin/raven23-queue-worker; \
