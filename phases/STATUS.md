@@ -1,13 +1,16 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 16 ديسمبر 2026
+**آخر تحديث:** 17 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified Backend code SHA:** `8173147ef5994ed6b2424f8bf48afc838d840bae` — Docker #861, Security #607, Authentication #483 and Pint #605 all SUCCESS on this exact SHA. The G4 workload-profile validator and real synthetic queue-worker lifecycle acceptance tests are included.
-**Previous verified documentation baseline:** `82fbdc710aee313cbeb9cd1130aa62a15d166794`; the G4 documentation update is recorded below and has its own CI run after this commit.
-**G3/G5 queue telemetry:** G1–G5 accepted as provider-neutral Backend implementation/CI. The P99 extension adds nearest-rank P99 alongside P50/P95 without changing API or schema.
-**Latest Docker evidence:** SQLite Feature 220/2,437 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy rehearsal, encrypted/full-schema restore, isolated loopback rollback, and SHA-bound release packaging passed. Synthetic restore artifact `16953368931`; release inputs `16955302119`; signed release bundle `16955195575`. No registry push, production deployment or cutover occurred.
-**Authentication:** SQLite 27/231 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks/Trivy completed successfully; production image reported Clean (no security findings), report artifact `16954397107`. **Pint:** successful on the same SHA.
-**Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration `2026_12_14_000023`, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No Flutter application repository was accessed.
+**Latest fully CI-verified Backend main SHA:** `013448688e3816d3edc4dd3f7f0836942e4a99d7` — Docker #876, Security #622, Authentication #498 and Pint #620 all SUCCESS on this exact SHA.
+**Latest Docker evidence:** SQLite Feature 223/2,465 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy migration rehearsal; encrypted and full-schema backup/restore; non-root FrankenPHP runtime/readiness; isolated HTTP rollback; SHA-bound release evidence. No live Neon migration, registry push, production deployment or cutover occurred.
+**Authentication:** SQLite 29/249 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks passed and Trivy reported zero vulnerabilities in the Debian 13.8, FrankenPHP Go binary and Composer vendor targets. **Pint:** workflow succeeded; the final head commit changed no PHP files, so its changed-file Pint step correctly reported no files to validate.
+**Latest build security correction:** FrankenPHP was rebuilt with `golang.org/x/net v0.65.0`; Docker verified the resulting Go build metadata. The build also validates Go metadata whitespace and removes capabilities only when present.
+**Account recovery regression:** the query-preserving, plus-address-safe action-link test passed on Docker #876, including `source=mobile`, retained base query parameters and `queue+recovery@example.test`. This proves link construction/encoding and local tests, not external email delivery.
+**Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. No current-turn work accessed the Android application repository.
+**نطاق CI:** `main` فقط؛ branch listing يعيد main وحده. Phase10B branch protection/required checks ما زالت موثقة كشرط مفتوح قبل Staging والنشر.
+
+
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
 
 ## خطة الإغلاق الحالية — 9 ديسمبر 2026
@@ -1152,3 +1155,18 @@
 - **تصحيح CI:** أصلحنا اعتماد الاختبار على مجلد docs غير الموجود في test image بنقل draft إلى `tests/Fixtures`، واستخدمنا `Artisan::call` للتحقق من exit code/machine output، ثم صححنا Laravel `required|array` ليدعم المصفوفات الفارغة في draft مع إبقاء `min:1` على حقول approved. جميع البوابات نجحت بعد الإصلاح.
 - **حدود الحالة:** لا load test، لا benchmark runner execution، لا خدمة Backend منشورة أو Staging، لا production DB/data، لا provider أو secrets أو external send، لا registry push أو deploy أو cutover.
 - **القرار:** G2 real-worker lifecycle acceptance وG4 static profile validation ACCEPTED ككود واختبارات. **G4 capacity execution مؤجل إلى ما بعد إنشاء بيئة تشغيل disposable غير إنتاجية، تشغيل الخدمة فيها، وقياس خط أساس أولي**؛ بعد ذلك فقط يمكن بناء/اعتماد workload profile من القياسات ومتطلبات المنتج. لا يُطلب من المالك تخمين rates أو SLOs قبل تشغيل الخدمة، ولا يمنع ذلك تطوير Backend المستقل.
+
+
+## 89. مزامنة main وقبول إصلاحات صورة الإنتاج والتحقق من الاستعادة — 17 ديسمبر 2026
+
+- **رأس main المتحقق:** `013448688e3816d3edc4dd3f7f0836942e4a99d7`، بلا فروع إضافية؛ أحدث commit في سجل GitHub هو إصلاح إزالة capabilities في FrankenPHP بصورة مشروطة.
+- **البوابات الأربع على SHA نفسه:** Docker #876 SUCCESS، Security #622 SUCCESS، Authentication #498 SUCCESS، Pint #620 SUCCESS.
+- **Docker #876:** SQLite Feature 223 passed / 2,465 assertions؛ PostgreSQL Integration 44 passed / 732 assertions مع تخطي اختبارين اختياريين S3-only؛ S3Mock 2 passed / 13 assertions. نجح PostgreSQL 18 synthetic legacy rehearsal، والنسخ الاحتياطي المشفر والاستعادة المستقلة، ومقارنة full-schema/rows/fingerprints/sequences، وتشغيل FrankenPHP بغير root مع readiness، وتمرين rollback المعزول.
+- **Security #622:** Gitleaks نجح؛ ملخص Trivy لصورة الإنتاج أظهر 0 vulnerabilities في Debian 13.8 وFrankenPHP Go binary وComposer vendor. تم تأكيد تضمين `golang.org/x/net v0.65.0` في الثنائي المعاد بناؤه.
+- **Authentication #498:** SQLite 29 passed / 249 assertions؛ PostgreSQL 4 passed / 99 assertions.
+- **Pint #620:** SUCCESS. لم يتضمن الالتزام النهائي ملفات PHP متغيرة؛ لذلك لم توجد ملفات PHP لتشغيل فحص Pint المتعلق بتغييرات ذلك الالتزام.
+- **Account recovery:** نجح اختبار حفظ `source=mobile` وبقية query parameters وترميز البريد الذي يحتوي `+`، مع اختبارات outbox/retry عبر local array mailer. الإرسال الخارجي لا يزال معطلاً ولم يتم إثبات وصول بريد فعلي.
+- **القرار:** إصلاحات بناء/أمان FrankenPHP وقبول CI لهذه الشريحة COMPLETE. لا يعني ذلك قبول Neon الحقيقية أو Google Android أو Firebase exchange أو مزود بريد/Push أو R2 أو Staging.
+- **بوابات الانتقال التالية:** D5 ما زال app-owned وخاضعًا لـD-054؛ Firebase exchange ينتظر قرارات مصدر الهوية وربط الحساب؛ P0-02 وPhase12B/12C تنتظر source/target حقيقيين ونسخة احتياطية/استعادة وموافقة؛ G4 capacity ينتظر disposable non-production staging baseline؛ Phase10B branch protection وPhase14/15 عقودها/قراراتها ما تزال مفتوحة. لا تبدأ أي عملية محجوبة بمجرد نجاح CI.
+- لم يتم نشر صورة إلى Registry، أو إنشاء/تعديل موارد خارجية أو أسرار، أو تشغيل migration على Neon، أو التعامل مع مستودع التطبيق الأساسي.
+
