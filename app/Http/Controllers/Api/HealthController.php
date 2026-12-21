@@ -22,6 +22,19 @@ class HealthController extends Controller
             'device_id', 'device_name', 'platform',
             'created_at', 'updated_at',
         ],
+        // AuthController::session() writes these rows before issuing a token.
+        // Treat an incomplete account foundation as not-ready, not as a later
+        // registration/login HTTP 500 caused by a missing relation/column.
+        'user_profiles' => [
+            'user_id', 'profile_id', 'photo_url', 'created_at', 'updated_at',
+        ],
+        'user_preferences' => [
+            'user_id', 'locale', 'timezone', 'revision', 'created_at', 'updated_at',
+        ],
+        'user_devices' => [
+            'id', 'user_id', 'device_id', 'device_name', 'platform',
+            'first_seen_at', 'last_seen_at', 'created_at', 'updated_at',
+        ],
         'cache' => ['key', 'value', 'expiration'],
         'cache_locks' => ['key', 'owner', 'expiration'],
         'sessions' => [
