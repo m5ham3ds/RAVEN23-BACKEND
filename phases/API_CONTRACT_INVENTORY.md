@@ -1,10 +1,10 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
-**آخر مزامنة المصدر:** 8 ديسمبر 2026
-**Latest Backend source snapshot:** `3511b279a1f39a3adc4901e018fae5c819f8172d`; the API manifest remains at 41 route/method/auth records. Docker #745, Security #491, Authentication #367 and Pint #489 all passed on this SHA; no notification read route was added.
-**Android reference baseline (historical only):** 6d12023e446db3d444716c3b407572a89cf545be — not re-validated in this sync under D-054.
-**الحالة:** COMPLETE — جرد source-level لمسارات Backend ومستهلكي Laravel الأساسية؛ التكامل الحي يؤجل إلى staging.
-
+**آخر مزامنة المصدر:** 21 ديسمبر 2026
+**Backend main head عند المراجعة:** 2dddb8d062d9633ea887d12fbacbecaecb2cdf0e؛ آخر code-verified source 013448688e3816d3edc4dd3f7f0836942e4a99d7، وCI #877/#623/#499/#621 ناجح على main docs head السابق.
+**API manifest:** 9a71792808e21634f4c4cb115ce9fbda1c1e09d6 — 42 route/method/auth records.
+**Android reference:** m5ham3ds/RAVEN23@69129e97862af2bc1b6255d960acd300926079c3؛ CI #384 كان قيد التنفيذ وقت المزامنة.
+**الحالة:** جرد source-level محدث لهذه اللقطة؛ التكامل الحي على staging/هاتف حقيقي لم يُقبل بعد.
 ## 1. قاعدة العنوان والعقد العام
 
 - يضبط تطبيق Flutter عنوان Laravel عبر LARAVEL_API_URL أو --dart-define=LARAVEL_API_URL.
@@ -61,58 +61,64 @@
 
 المصادر الأساسية: lib/data/repositories/auth_repository.dart، lib/data/sources/laravel_api.dart، lib/data/models/auth_requests.dart، lib/data/models/auth_session.dart، lib/services/raven23_auth_service.dart، lib/presentation/session/session_view_model.dart.
 
-| طلب العميل | Backend الحالي | ملاحظة توافق |
+| طلب / وظيفة العميل | Backend الحالي | نتيجة المقارنة |
 |---|---|---|
-| POST auth/guest | موجود | العميل يتوقع token وuser.id |
-| POST auth/register | موجود | العميل يرسل name/email/username/password/profile_id وبيانات الجهاز |
-| POST auth/login | موجود | العميل يرسل email/password وبيانات الجهاز وguest_token عند وجوده |
-| POST auth/google | موجود | يحتاج اختبار Google حقيقي من Android؛ لا يكفي mock |
-| POST auth/firebase/exchange | غير موجود | يستخدمه FirebaseSessionBridge القديم عند تفعيل ENABLE_FIREBASE |
-| GET user/profile | موجود | يتوقع envelope success وكائن user |
-| PUT user/profile | موجود | الحقول المتوقعة متوافقة مبدئيًا |
-| POST user/change-email | موجود | يتطلب current_password |
-| POST user/change-password | موجود | بعد التغيير العميل يمسح الجلسة |
-| POST auth/logout | موجود | token الحالي فقط |
-| DELETE user/account | موجود | العميل قد يرسل acknowledge_wallet_credit؛ Backend يقبل الحقل لكنه لا ينفذ wallet policy حاليًا |
-| GET users/check-username | موجود | العميل يقرأ available: bool |
-| POST auth/forgot-password | موجود شكليًا | يرجع 503؛ لا يوجد mail flow مكتمل |
-| POST auth/reset-password | موجود شكليًا | يرجع 503؛ لا يوجد reset token flow مكتمل |
+| POST auth/guest | موجود | ينشئ مستخدم ضيف خادميًا ويصدر Sanctum token؛ التطبيق يحفظ guest:<id> والرمز ويختبر الاستعادة والترقية. |
+| POST auth/register | موجود | العميل يرسل name/email/username/password/profile_id وبيانات الجهاز وguest_token عند وجوده؛ الخادم يفرض كلمة مرور لا تقل عن 8 أحرف ويمكنه ترقية حساب ضيف مملوك. |
+| POST auth/login | موجود | email/password وبيانات الجهاز وguest_token الاختياري؛ الخادم يصدر جلسة Sanctum. |
+| POST auth/google | موجود | العميل يرسل Google ID token من Google Sign-In المستقل؛ Backend يتحقق من التوقيع والجمهور والـclaims ويمنع takeover الصامت للحساب الموجود. اختبار Google الحقيقي على Android لم يثبت بعد. |
+| POST auth/firebase/exchange | غير موجود | تستخدمه آلية جلسة Firebase القديمة عند تفعيلها صراحةً؛ لا يجوز استعمال Google verifier بدل Firebase Secure Token verifier. |
+| GET/PUT user/profile | موجود | يتوقع العميل success envelope وكائن user؛ الحقول الأساسية متوافقة من القراءة الساكنة. |
+| POST user/change-email | موجود | يطلب current_password، ويمسح حالة التحقق عند تغير البريد ويصدر مسار إعادة تحقق؛ تسليم الرسالة متوقف. |
+| POST user/change-password | موجود | الخادم يفرض min:8 ويلغي جميع Sanctum tokens؛ شاشة Flutter حاليًا تتحقق من 7 أحرف فقط. |
+| POST auth/logout | موجود | يلغي token الحالي؛ العميل يمسح الجلسة المحلية. |
+| DELETE user/account | موجود | يرفض الحذف بـ422 عند وجود رصيد موجب دون acknowledge_wallet_credit=true؛ التطبيق يعرض إقرارًا ثم يعيد الطلب. |
+| POST auth/forgot-password | موجود، لكنه fail-closed | يرجع 503 حاليًا لأن RAVEN23_AUTH_MAIL_ENABLED=false؛ لا يوجد إرسال خارجي مثبت. |
+| POST auth/reset-password | موجود | one-time token flow موجود ويقبل كلمة مرور min:8؛ لا يمكن إتمام الرحلة حتى يصل token صالح، وواجهة reset/deep-link غير مكتملة في Flutter. |
+| POST auth/email/verification-notification | موجود، لكنه يرجع 503 عند تعطيل البريد | التطبيق لا يملك wrapper وواجهة مكتملين لإعادة إرسال التحقق. |
+| POST auth/verify-email | موجود | يقبل user_id وone-time token ويمنع replay/expiry؛ ربط الرابط العميق داخل Flutter غير مكتمل. |
+| GET/DELETE user/devices وDELETE user/devices/{tokenId} | موجود | يوفر الخادم listing وإلغاء جلسة واحدة أو الجميع؛ Flutter لا يملك شاشة/Repository لإدارة Sanctum devices. |
+| GET users/check-username | موجود | العميل يقرأ available:boolean. |
 
-**ملاحظة مهمة:** AuthRepository يحتوي exchangeFirebaseSession ويرسل id_token إلى auth/firebase/exchange. لا توجد route أو controller مقابلة في Backend الحالي. لا تحذف Firebase bridge أو SDK قبل حسم توافق الحسابات القديمة واختبار الترحيل.
+### حدود البريد والتحقق
+
+- اختبارات Backend تثبت hashing/expiry/replay والحماية من enumeration وoutbox عبر اختبارات محلية؛ لا تثبت تسليم رسالة حقيقية.
+- MAIL_MAILER=log وRAVEN23_AUTH_MAIL_ENABLED=false يمنعان الاستعادة والتحقق الفعليين.
+- لا يُختَر مزود أو action URL أو تفعيل إرسال خارجي في هذه المرحلة بسبب D-050/D-051. يجب توثيق deep-link contract واختباره محليًا أولًا.
+- لا تخلط is_verified مع شارة الحساب الإدارية؛ في App model توجد isAccountVerified منفصلة عن حالة البريد.
+
+### هوية Google مقابل Firebase
+
+Google Sign-In المعتاد يرسل Google ID token إلى POST /auth/google، وهو منفصل عن Firebase Authentication. حسابات Firebase القديمة تحتاج Secure Token verifier وربط UID إلى Laravel owner وسياسة تعارض معتمدة؛ Phase12A/65C ما زالت غير مغلقة. لا حذف للـlegacy SDK أو owner namespaces أو بيانات SQLite/journals قبل قبول هذه البوابات.
 
 ## 4. مسارات يتوقعها كود العميل وحالتها في Backend الحالي
 
-المسارات التالية ظهرت في repositories أو integration tests في مستودع RAVEN23. يعرض الجدول حالة التنفيذ الحالية؛ يظل CI غير معتمد على SHA Phase06 بسبب عدم تخصيص runner.
-
-| المجال | المسارات المتوقعة من العميل | وضع Backend |
+| المجال | المسارات المتوقعة من العميل | وضع Backend على main |
 |---|---|---|
-| Bootstrap/config | GET config/bootstrap مع ETag | غير موجود |
-| إعلانات | GET ads، POST ads/{id}/impression، POST ads/{id}/click | غير موجود |
-| المفضلة | POST sync/bookmarks، DELETE sync/bookmarks/{type}/{id} | موجود ومختبر ضمن Docker SQLite/PostgreSQL على main |
-| سجل المشاهدة والتقدم | POST sync/recently-watched | موجود ومختبر ضمن Docker SQLite/PostgreSQL على main |
-| Wellness/viewing sessions | POST sync/wellness مع pagination/revision | موجود؛ owner-scoped وrevision/cursor وtombstones، واختبارات SQLite/PostgreSQL |
-| القوائم | POST sync/playlists | موجود ومختبر ضمن Docker SQLite/PostgreSQL على main |
-| استيراد القوائم | POST playlist-imports، GET playlist-imports/{id}، DELETE playlist-imports/{id}، POST playlist-imports/{id}/commit | غير موجود |
-| مشاركة القوائم | PUT playlists/{id}/sharing، GET shared-lists/{code} | موجود ومختبر على `00f809b`؛ owner scoped، public-only read، code ثابت، sync revision/change stream |
-| تسجيل جهاز/FCM | POST devices/register | موجود؛ token مشفر وHMAC lookup وidempotent؛ لا يوجد sender أو delivery |
-| OneSignal | POST push/subscriptions، DELETE push/subscriptions/{id} | موجود؛ UUID مشفر وowner-scoped؛ لا يوجد sender أو delivery |
-| رسائل/إشعارات داخلية | `GET messages/active` و`GET push/messages/{id}` | غير موجود — Phase15 مقترحة / 15A محجوبة لحين اعتماد مصدر الإعلانات وطريقة نشرها وعقد ملكية الرسائل الخاصة |
-| الاشتراكات والصلاحيات | GET billing/plans، GET user/entitlements | غير موجود |
-| المحفظة | GET wallet، GET wallet/transactions، POST wallet/topups، GET wallet/topups/{id}، POST wallet/topups/{id}/payment، POST wallet/topups/{id}/reconcile، POST wallet/topup-link | غير موجود |
-| إدارة الاشتراك | GET billing/coins، PUT/PATCH billing/subscription/wallet، POST billing/coupons/redeem | غير موجود |
-| Flix AI | flix-ai/usage، flix-ai/conversations، flix-ai/messages ومسارات المحادثة | repository عميل موجود؛ تشغيله من injector ومسارات الخادم يحتاجان تحققًا إضافيًا |
+| Auth/session | register, login, google, guest, logout, profile | موجودة ومختبرة بعقود SQLite/PostgreSQL؛ Google live Android E2E غير مثبت. |
+| Email recovery/verification | forgot/reset/verify/resend | المسارات الخادمية موجودة؛ التسليم الخارجي معطل، وFlutter reset/deep-link/resend UI غير مكتمل. |
+| Account devices | GET/DELETE user/devices | متوفر في Backend owner-scoped؛ لا توجد إدارة كاملة من واجهة Flutter حتى الآن. |
+| Bootstrap/config | GET config/bootstrap مع ETag | غير موجود؛ Phase14 محجوبة. |
+| Hosted Ads | GET ads، POST ads/{id}/impression، POST ads/{id}/click | غير موجود؛ App commit 69129e9 عطّل ads في MigrationFlags الافتراضي، لكن HostedAdsRepository كان لا يزال يهيأ في main.dart ويجب تعطيل الجلب الفعلي. |
+| Announcements | GET messages/active وGET push/messages/{id} | غير موجود — Phase15 ENTRY BLOCKED؛ لا sender أو provider مختار. |
+| Bookmarks | POST sync/bookmarks، DELETE sync/bookmarks/{type}/{id} | موجود ومختبر على SQLite/PostgreSQL. |
+| RecentlyWatched | POST sync/recently-watched وPOST sync/recently-watched/ack | موجود؛ bounded pull/materialized snapshots وACK مقبولة في Backend. |
+| Playlists | POST sync/playlists، PUT playlists/{id}/sharing، GET shared-lists/{code} | موجود ومختبر؛ owner-scoped وقراءة public-only. |
+| Preferences/Wellness | POST sync/preferences، POST sync/wellness | موجودة ومختبرة؛ يجب مطابقة DTO العميل بصورة مستقلة. |
+| Device subscriptions | POST devices/register، POST/DELETE push/subscriptions | endpoints لتسجيل tokens/الاشتراكات فقط؛ لا delivery/sender ولا اختيار FCM/OneSignal. |
+| Private user media | GET/POST/DELETE user/media وsigned temporary URL | موجود؛ local private disk واختبارات S3Mock لا تثبت bucket حقيقية. |
+| Billing/entitlements | GET billing/plans، GET user/entitlements، GET wallet، GET wallet/transactions | مسارات القراءة موجودة؛ purchases_enabled=false وكتالوج الخطط لا يفعل شراء أو top-ups. |
+| Wallet top-ups/payment | POST wallet/topups، reconcile، payment، provider callbacks | غير موجودة؛ لا مزود دفع أو مشتريات. |
+| Playlist imports | preview/start/status/cancel/commit | غير موجودة. |
+| Flix AI | flix-ai usage/conversations/messages | يتطلب contract audit مستقلًا؛ لا تعتبره مفعلاً في Backend دون route مثبتة. |
 
-### أولوية هذا الفرق
+### وضع تشغيل Flutter بعد آخر تعديل مرصود
 
-في MigrationFlags.fromRuntime، عندما يكون Firebase معطّلًا وLOCAL_DEV_MODE معطّلًا وRAVEN23_AUTH_ONLY غير مفعّل، تكون flags الافتراضية auth,ads,sync. أي إن wellness وبعض مزايا sync غير المنفذة، وكذلك الإعلانات، قد تكون مفعّلة في build عادي رغم غياب routes الخادم المقابلة. أما bookmarks وrecently-watched وplaylists فلها routes على main الحالي.
-
-الملفات التي تتحكم بذلك:
-- lib/core/config/migration_flags.dart
-- lib/core/config/app_runtime.dart
-- lib/core/di/injector.dart
-- lib/main.dart
-
-هذا تناقض عملي بين comment في إعداد flags وبين القيمة الافتراضية الفعلية، ويجب حسمه في مراحل التنفيذ؛ لم يتم تعديل Flutter أو Backend أثناء هذه المرحلة.
+- AppRuntime.firebaseEnabled معطل افتراضيًا.
+- MigrationFlags.fromRuntime() في App main 69129e9 يعيد auth,sync في المسار العادي؛ Hosted Ads ليس ضمن مجموعة التشغيل الافتراضية.
+- Firebase explicit opt-in ما زال يسمح ببعض adapters الانتقالية؛ لا يعني ذلك قبول Firebase كهوية Google ولا اكتمال legacy exchange.
+- إيقاف flag لا يغلق وحده كل مستهلك؛ HostedAdsRepository.instance.configure(...) كان يتم دائمًا في main.dart. يجب إيقاف التهيئة والجلب نفسه واختبار عدم صدور HTTP request.
+- LARAVEL_API_URL منفصل عن RAVEN23_API_URL الذي يخدم scraper/source APIs. عنوان debug الافتراضي 10.0.2.2 مخصص لمحاكي Android وليس هاتفًا فعليًا.
 
 ## 5. اختبارات العقد الموجودة في تطبيق RAVEN23
 
@@ -395,3 +401,17 @@ SyncTransport يضيف client_time_utc إلى كل POST sync payload ويطلب 
 ## 8. مزامنة Backend الحالية — 8 ديسمبر 2026
 
 تمت مطابقة المسارات الـ41 في `routes/api.php` مع manifest والاختبار التعاقدي على `3511b279a1f39a3adc4901e018fae5c819f8172d`. لم يضف هذا التحديث route جديداً. تظل endpoints التالية غير موجودة: `POST /auth/firebase/exchange`، playlist-import preview/start/status/cancel/commit، `GET /config/bootstrap)، ads catalog/impression/click، `GET /messages/active)، و`GET /push/messages/{id}`. مرجع التطبيق في أعلى المستند تاريخي ولا يمثل فحصاً حديثاً للتطبيق؛ D-054 يحصر هذا التدقيق في Backend.
+
+
+## 9. إعادة المزامنة العابرة للمستودعين — 21 ديسمبر 2026
+
+- أعاد المالك فتح مستودع RAVEN23 صراحةً؛ D-054 superseded للوصول إلى المستودع فقط حسب D-061. كل العمل على main فقط.
+- App main عند المراجعة 69129e97862af2bc1b6255d960acd300926079c3، وCI #384 كان قيد التنفيذ. Backend main 2dddb8d062d9633ea887d12fbacbecaecb2cdf0e.
+- manifest الحالي 9a71792808e21634f4c4cb115ce9fbda1c1e09d6 ويحتوي 42 سجلًا. هذا الجرد يصحح الرقم القديم 41.
+- Auth register/login/Google/guest/profile/logout/change email/password/delete موجودة. Verify-email/resend-email/device-list/revoke routes موجودة في الخادم، لكن واجهات Flutter المقابلة غير مكتملة.
+- forgot-password يرجع 503 حاليًا بسبب تعطيل البريد الخارجي؛ reset-password endpoint موجود ولا يكون قابلاً للاستخدام قبل وصول token صالح. Google live Android E2E غير مثبت.
+- Google OAuth المعتاد منفصل عن Firebase legacy exchange؛ الأخير غير موجود ولا يجوز تنفيذه باستخدام Google verifier.
+- Hosted Ads/config/bootstrap/announcements routes غير موجودة. يجب تعطيل مسار جلب الكتالوج فعليًا وليس migration flag وحده.
+- Flutter change-password تسمح بسبعة أحرف بينما Backend يفرض ثمانية.
+- لا staging URL أو live E2E؛ لم تُرسل رسائل بريد ولم تُستخدم بيانات حقيقية.
+- النتيجة: source-level inventory محدث؛ Phase16 implementation IN_PROGRESS.
