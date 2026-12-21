@@ -1,0 +1,66 @@
+# Phase16 — Flutter client integration with RAVEN23 Laravel Backend
+
+**Status:** IN_PROGRESS — cross-repository source audit completed; implementation and real end-to-end acceptance remain open.
+**Date opened:** 21 December 2026
+**App repository:** m5ham3ds/RAVEN23
+**Backend repository:** m5ham3ds/RAVEN23-BACKEND
+**Branch policy:** main only in both repositories. No branches.
+
+## 1. Owner direction
+
+The owner explicitly reopened the primary Flutter repository for integration with the Backend on 21 December 2026. Backend D-054 is superseded only for repository access, as recorded in D-061. Laravel remains authoritative for accounts and sessions. Google Sign-In remains independent from Firebase Authentication.
+
+## 2. Audited baselines
+
+- Backend main: 763ce00f4c247afc7a5221a8e3e43e55a305a749; Docker #877, Security #623, Authentication #499 and Pint #621 succeeded on this docs head.
+- Backend last code-verified source SHA: 013448688e3816d3edc4dd3f7f0836942e4a99d7; Docker #876, Security #622, Authentication #498 and Pint #620 succeeded.
+- API manifest: 9a71792808e21634f4c4cb115ce9fbda1c1e09d6, 42 route/method/auth records.
+- App main at audit start: 69129e97862af2bc1b6255d960acd300926079c3; Android CI #384 was in progress. OAuth metadata test, Flutter setup, formatting, analyze and focused Flutter tests had succeeded through the pre-build test step; Android wrapper/build gates had not completed.
+- Both repositories were inspected on main; no new branch was created.
+
+## 3. Confirmed API coverage
+
+Backend exposes email/password register and login; Google OAuth; guest; logout; profile/update; change-email/password; account deletion; password reset request/consume; email verify/resend; signed-in device list and revocation; preferences and supported bookmarks/recently-watched/playlists/Wellness sync.
+
+Flutter already has Laravel repositories/session management for email/password, Google, guest sessions, restore, logout, profile, email/password change, deletion, forgot request, and several sync functions.
+
+## 4. Confirmed gaps and mismatches
+
+1. Flutter change-password accepts 7 characters; Backend enforces at least 8.
+2. Backend has no hosted ads catalog/impression/click routes. App commit 69129e9 disables the ads flag by default, but main.dart still unconditionally configures HostedAdsRepository. The loader must be disabled and tested for zero HTTP requests.
+3. AuthRepository has a reset method, but Raven23AuthService/screen/deep-link workflow is not complete. Backend password recovery returns 503 while RAVEN23_AUTH_MAIL_ENABLED=false.
+4. Backend email verify and notification endpoints exist; Flutter has no complete resend/receive/deep-link/verify flow. Real delivery remains disabled.
+5. Backend supports signed-in device listing and session revocation; Flutter currently has push-subscription registration rather than a full device-session management UI.
+6. POST /auth/firebase/exchange does not exist. Phase12A and app Phase65C remain open. Do not substitute Google ID verification, match solely by email, or delete local source data/legacy owner namespaces.
+7. No disposable staging or physical Android E2E URL was identified. Emulator 10.0.2.2 is not a physical-phone endpoint.
+8. Other absent contracts: config/bootstrap, hosted ads, announcements/messages, playlist imports and payment/top-up flows.
+
+## 5. Ordered implementation gates
+
+- 16A — Route/DTO reconciliation: compare every consumed endpoint, method, auth mode, payload/response/error shape and feature flag to routes/api.php and contracts/api-v1.json.
+- 16B — Auth client correctness: align password validation and response mapping; test register/login/Google/guest/restore/profile/logout/change-email/change-password/delete with mock adapter and Backend feature tests.
+- 16C — Unsupported features off: disable Hosted Ads catalogue loading when its feature flag is false, not merely telemetry. Keep unrelated network banner providers unchanged.
+- 16D — Recovery and verification UX: add client wrappers and safe error state; complete user-facing flow only after action-link/deep-link scheme is specified. No provider or real delivery.
+- 16E — Device sessions: implement owner-scoped client model/repository/UI for GET/DELETE user/devices. Tests must prove device IDs cannot be used across accounts.
+- 16F — Sync contract verification: test actual app payloads against Backend v1 while preserving sessionOwner/syncOwner guards. Do not silently change D5 owner-rekey behavior.
+- 16G — Disposable E2E: only after a separately approved non-production target exists, run synthetic register/login/test-Google/guest/restore/profile/sync/logout/delete from Android.
+
+Each subphase needs exact changed-file lists, both relevant CI evidence and a phase report. Mocks do not count as live E2E.
+
+## 6. External and production boundaries
+
+Mail/Push/payment/hosting providers remain deferred by D-050/D-051. No credentials, console settings, provider environment, bucket, staging/production provisioning, deployment, DNS or cutover is changed. Legacy Firebase exchange is not added without the Secure Token verifier, UID mapping and conflict decisions. No real user accounts, production DB, destructive migration or owner re-key.
+
+## 7. Protected-scope impact
+
+This phase does not reopen unrelated protected feature changes by implication. Unchanged protected areas: online/offline player; source/provider catalog and PRIMARY/BACKUP order; quality policy; downloads/cache/recovery/DCIM export; subtitle discovery/selection/export; Manga/reader; Home/navigation; unrelated network banners; local data stores except explicitly tested auth-owner integration boundaries. Any required protected file touch must explain the direct auth dependency and include focused regression tests.
+
+## 8. Initial change log — 21 December 2026
+
+App commit 69129e97862af2bc1b6255d960acd300926079c3 changed only:
+- lib/core/config/migration_flags.dart
+- test/core/migration_flags_test.dart
+
+It disables Hosted Ads in the default feature set and adds assertions for normal and Firebase-opt-in modes. This is not yet a complete ads fetch shutdown. CI #384 was still running when this document was authored.
+
+**Disposition:** IN_PROGRESS; no live or production readiness claim.

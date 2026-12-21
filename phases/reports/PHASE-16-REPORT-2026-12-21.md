@@ -1,0 +1,51 @@
+# Phase16 report — Flutter / Laravel integration reconciliation
+
+**Date:** 21 December 2026
+**Backend baseline:** 763ce00f4c247afc7a5221a8e3e43e55a305a749
+**App baseline at review:** 69129e97862af2bc1b6255d960acd300926079c3
+**Backend API manifest:** 9a71792808e21634f4c4cb115ce9fbda1c1e09d6 (42 records)
+**State:** Source audit completed for this snapshot; implementation remains IN_PROGRESS.
+
+## Executive result
+
+The app does not need a new authentication stack. It already has Laravel repositories, bearer/session handling, and flows for email/password, Google OAuth and guest sessions. The Backend has matching routes and extensive local/SQLite/PostgreSQL tests. Remaining work includes client API completeness, UX/deep-link integration, policy mismatches and real-device/staging acceptance.
+
+## Confirmed evidence
+
+- Backend current main docs head 763ce00: Docker #877, Security #623, Authentication #499 and Pint #621 all SUCCESS.
+- Backend code SHA 0134486: Docker #876, Security #622, Authentication #498 and Pint #620 all SUCCESS.
+- App commit 69129e9: CI #384 was in progress. OAuth metadata test, Flutter setup/SDK, formatting, analyze and focused Flutter tests succeeded through the pre-build test step. Gradle wrapper and subsequent Android stages had not completed.
+- Manifest 9a71792 contains exactly 42 route/method/auth records.
+
+## Source-to-source findings
+
+1. Email/password, Google and guest auth routes exist. Google ID-token verification is separate from Firebase.
+2. Backend supports profile/account operations.
+3. Backend verifies one-time email and password-reset tokens, but external delivery is fail-closed (RAVEN23_AUTH_MAIL_ENABLED=false). Flutter lacks a complete reset-token/deep-link and email-verification UI.
+4. Backend signed-in device GET/DELETE routes exist; Flutter has no full session list/revoke UI.
+5. Flutter change-password accepts 7-character new passwords, while Laravel requires at least 8.
+6. Hosted Ads/config/announcements routes are absent; app commit 69129e9 disables ads in MigrationFlags but main.dart still unconditionally configures HostedAdsRepository.
+7. Legacy Firebase session exchange remains absent; Phase12A and app Phase65C remain open.
+8. No disposable staging or physical Android E2E target was identified; 10.0.2.2 is emulator loopback, not an address for a physical phone.
+
+## Work performed
+
+- Reopened the app repository scope pursuant to owner direction; D-061 records D-054 supersession limited to app-repository access.
+- Added the Phase16 cross-repository plan and this report.
+- Backend API inventory is being reconciled to the 42-record manifest, including verify/resend/device endpoints and read-only billing routes.
+- App commit 69129e9 changed only lib/core/config/migration_flags.dart and test/core/migration_flags_test.dart. It disables Hosted Ads in the default feature set but does not yet prove the catalog loader is disabled.
+
+## Not performed
+
+No Backend runtime PHP/schema/migration changes. No OAuth/Firebase console or provider settings. No external mail, Push, payment or storage provider selection/activation. No secrets, real accounts, production database, migration, deployment, DNS or cutover. No live Google login or physical-device call to the Backend.
+
+## Next acceptance work
+
+1. Complete app CI #384 before adding follow-up code to avoid cancelling the active build.
+2. Disable HostedAdsRepository end-to-end when ads is false and prove it sends no request.
+3. Correct password length to 8 in the Flutter change-password screen and add a widget regression test.
+4. Implement reset/verify/deep-link wrappers/UI only after action-link scheme is specified; leave mail delivery disabled until provider decision.
+5. Add signed-in device list/revoke client functionality using existing owner-scoped routes.
+6. Run both repositories' relevant CI. Defer live E2E until disposable staging is separately approved.
+
+**Conclusion:** the source-level account/API foundation is materially present, but not fully integrated in real usage. Phase16 remains IN_PROGRESS and the project is not production-ready.

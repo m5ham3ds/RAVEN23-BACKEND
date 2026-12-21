@@ -1,8 +1,9 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 17 ديسمبر 2026
+**آخر تحديث:** 21 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest fully CI-verified Backend main SHA:** `013448688e3816d3edc4dd3f7f0836942e4a99d7` — Docker #876, Security #622, Authentication #498 and Pint #620 all SUCCESS on this exact SHA.
+**Latest Backend main head:** `763ce00f4c247afc7a5221a8e3e43e55a305a749` — التزام توثيقي؛ Docker #877، Security #623، Authentication #499 وPint #621 all SUCCESS على هذا الرأس.
+**Latest code-verified Backend SHA:** `013448688e3816d3edc4dd3f7f0836942e4a99d7` — Docker #876، Security #622، Authentication #498 وPint #620 all SUCCESS.
 **Latest Docker evidence:** SQLite Feature 223/2,465 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy migration rehearsal; encrypted and full-schema backup/restore; non-root FrankenPHP runtime/readiness; isolated HTTP rollback; SHA-bound release evidence. No live Neon migration, registry push, production deployment or cutover occurred.
 **Authentication:** SQLite 29/249 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks passed and Trivy reported zero vulnerabilities in the Debian 13.8, FrankenPHP Go binary and Composer vendor targets. **Pint:** workflow succeeded; the final head commit changed no PHP files, so its changed-file Pint step correctly reported no files to validate.
 **Latest build security correction:** FrankenPHP was rebuilt with `golang.org/x/net v0.65.0`; Docker verified the resulting Go build metadata. The build also validates Go metadata whitespace and removes capabilities only when present.
@@ -1170,3 +1171,15 @@
 - **بوابات الانتقال التالية:** D5 ما زال app-owned وخاضعًا لـD-054؛ Firebase exchange ينتظر قرارات مصدر الهوية وربط الحساب؛ P0-02 وPhase12B/12C تنتظر source/target حقيقيين ونسخة احتياطية/استعادة وموافقة؛ G4 capacity ينتظر disposable non-production staging baseline؛ Phase10B branch protection وPhase14/15 عقودها/قراراتها ما تزال مفتوحة. لا تبدأ أي عملية محجوبة بمجرد نجاح CI.
 - لم يتم نشر صورة إلى Registry، أو إنشاء/تعديل موارد خارجية أو أسرار، أو تشغيل migration على Neon، أو التعامل مع مستودع التطبيق الأساسي.
 
+
+
+## 90. فتح التكامل مع تطبيق RAVEN23 — Phase16 — 21 ديسمبر 2026
+
+- أعاد المالك فتح مستودع التطبيق الأساسي للتكامل صراحةً. D-054 أصبح superseded بخصوص منع قراءة/فحص/تعديل مستودع التطبيق فقط؛ يستمر العمل على main وحده في المستودعين دون فروع.
+- App baseline عند التدقيق: 69129e97862af2bc1b6255d960acd300926079c3. CI #384 كان قيد التنفيذ؛ نجحت اختبارات Google OAuth metadata وFlutter setup وformat وanalyze والاختبارات المركزة حتى خطوة Gradle wrapper، ولم تكتمل بعد بوابات Android.
+- Backend baseline: 763ce00f4c247afc7a5221a8e3e43e55a305a749؛ Docker #877 وSecurity #623 وAuthentication #499 وPint #621 SUCCESS.
+- manifest الحالي 9a71792808e21634f4c4cb115ce9fbda1c1e09d6 يحتوي 42 route/method/auth records. توجد routes لتسجيل/تسجيل الدخول بالبريد، Google، guest، verify-email، resend notification، وقائمة/إلغاء جلسات الأجهزة.
+- الفجوات المثبتة في Flutter: reset/deep-link UI، resend/verify UI، signed-in device management UI؛ شاشة تغيير كلمة المرور تسمح بسبعة أحرف بينما الخادم يفرض ثمانية؛ Hosted Ads flag أُوقف لكن جلب الكتالوج ما زال مهيأً في main.dart ويحتاج تعطيلًا فعليًا.
+- Google live Android، البريد الخارجي، Firebase legacy exchange، staging/phone E2E لم تعتمد. لا مزود أو موارد أو أسرار أو deploy أو بيانات إنتاج.
+- التغيير في Backend ضمن هذه المزامنة توثيقي فقط؛ لا تغييرات PHP/schema/migrations. التقرير: phases/reports/PHASE-16-REPORT-2026-12-21.md.
+- النتيجة: Phase16 IN_PROGRESS ولا تعلن جاهزية تشغيل حقيقي أو Production.
