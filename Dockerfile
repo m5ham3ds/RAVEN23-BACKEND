@@ -64,7 +64,8 @@ RUN set -eu; \
     find app bootstrap config database docker public routes tests -type f -name '*.php' -print0 \
       | xargs -0 -r -n1 php -l; \
     php artisan --version; \
-    sh -n docker/queue-worker.sh; \
+    sh -n docker/entrypoint.sh docker/run-release-migrations.sh docker/queue-worker.sh; \
+    sh tests/Operational/entrypoint-migration-guard.sh; \
     APP_ENV=testing APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' \
       DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= \
       CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array \
