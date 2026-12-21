@@ -22,7 +22,7 @@ The app does not need a new authentication stack. It already has Laravel reposit
 1. Email/password, Google and guest auth routes exist. Google ID-token verification is separate from Firebase.
 2. Backend supports profile/account operations.
 3. Backend verifies one-time email and password-reset tokens, but external delivery is fail-closed (RAVEN23_AUTH_MAIL_ENABLED=false). Flutter lacks a complete reset-token/deep-link and email-verification UI.
-4. Backend signed-in device GET/DELETE routes exist; Flutter has no full session list/revoke UI.
+4. At audit start, Backend signed-in device GET/DELETE routes existed but Flutter had no full session list/revoke UI. This client gap is now implemented in App main commit `b738d43a2be11d8d380eb6c57abcc9a5ce3bf5c5`; CI #390 is pending.
 5. Flutter change-password accepts 7-character new passwords, while Laravel requires at least 8.
 6. Hosted Ads/config/announcements routes are absent; app commit 69129e9 disables ads in MigrationFlags but main.dart still unconditionally configures HostedAdsRepository.
 7. Legacy Firebase session exchange remains absent; Phase12A and app Phase65C remain open.
@@ -60,3 +60,12 @@ No Backend runtime PHP/schema/migration changes. No OAuth/Firebase console or pr
 - Pint #624: SUCCESS.
 - App CI #384: SUCCESS on App SHA `69129e97862af2bc1b6255d960acd300926079c3`; Flutter format/analyze, focused tests, Android ABI/offline tests, ARM64 APK build and ABI/size audit all passed. The subsequent current app fixes are in SHA `2639d79dc21345cf6b9ec2d1f75b0d00d61182f5`, with App CI #386 pending/running at report refresh.
 - No live E2E, Google production login, external mail, staging deployment, production DB or real accounts were used.
+
+
+## Addendum — App-side signed-in device sessions — 21 December 2026
+
+The owner authorized direct integration work on the Flutter repository, still using `main` only. App commit `b738d43a2be11d8d380eb6c57abcc9a5ce3bf5c5` adds the account device-session page and owner-scoped client calls for the existing Backend list/revoke routes. The client explicitly maps Laravel's `device_name` and `created_at` response fields, uses no-store requests with the current session owner, and clears the local session after revoking the current device or all tokens. Repository and widget tests were added to Android CI. App CI #390 is the validation run for this implementation; it is not yet accepted at this report timestamp.
+
+The standalone smoke test and optional migration E2E were aligned to the implemented health and billing catalog routes. Missing bootstrap, ads and active-message endpoints are no longer treated as existing routes by those tests. This does not implement or approve Phases14/15, enable purchases, or enable external providers.
+
+Backend source SHA remains `a481b52b6ae5cc085d98889498bc42d52e7f7b89`; Docker #881, Security #627, Authentication #503 and Pint #625 are all SUCCESS. No Backend PHP, route, migration, database or infrastructure changes were made in this client-only slice. Phase16 remains IN_PROGRESS until the app CI gates, remaining email/deep-link flows and disposable non-production live E2E are accepted.

@@ -1200,3 +1200,15 @@
 - Docker شغّل PostgreSQL schema/app-role integration suites، rehearsal لقاعدة Neon 18 synthetic schema، encrypted backup/restore، role restrictions، readiness، runtime non-root وrollback rehearsal.
 - Security scan انتهى SUCCESS دون فشل HIGH/CRITICAL قابل للإصلاح حسب gate.
 - هذا قبول CI للتوثيق والمصدر الحالي فقط؛ لا يثبت اتصال تطبيق Android بخادم حي أو اختيار مزود/تشغيل بريد/Push أو جاهزية Production.
+
+
+## 93. تحديث تنفيذ Phase16 — إدارة جلسات التطبيق على main — 21 ديسمبر 2026
+
+- **Backend main المتحقق:** `a481b52b6ae5cc085d98889498bc42d52e7f7b89`. البوابات الأربع Docker #881، Security #627، Authentication #503، Pint #625 — جميعها SUCCESS.
+- **App main:** الالتزام `b738d43a2be11d8d380eb6c57abcc9a5ce3bf5c5` أضاف شاشة الجلسات النشطة من صفحة تعديل الحساب، قراءة `GET /api/v1/user/devices`، إلغاء جلسة واحدة `DELETE /api/v1/user/devices/{tokenId}`، وإلغاء جميع الجلسات `DELETE /api/v1/user/devices`.
+- يرسل العميل `sessionOwner` و`CachePolicy.noStore` في كل طلب. جرى تحويل حقول Laravel `device_name` و`created_at` إلى نموذج الجهاز الحالي. تأكيد الإلغاء مطلوب، وعند إلغاء رمز الجهاز الحالي أو جميع الرموز ينهي SessionViewModel الجلسة المحلية حتى لا تبقى واجهة الحساب مفتوحة برمز ملغى.
+- الاختبارات الجديدة تغطي parsing لعقد Laravel، bearer/current-owner guard، مسارات DELETE الفردية والجماعية، malformed payload، وعرض سجلات الأجهزة في الواجهة.
+- تم تصحيح smoke/E2E test لتستخدم `GET /health` و`GET /billing/plans` الموجودة فعلاً. أزيلت التوقعات القديمة لواجهات `config/bootstrap` و`ads` و`messages/active` غير الموجودة. E2E الكتابي يبقى opt-in فقط مع URL غير إنتاجي قابل للتخلص منه وموافقة تشغيله عبر متغيرات الاختبار الموجودة.
+- **App CI #390:** بدأ للتحقق من هذا الالتزام؛ لم يُقبل بعد في هذا التقرير. إلغاء #388 ليس فشل اختبار، لكن لم يكن إثبات APK كاملاً.
+- لا تغييرات Backend runtime/PHP/routes/schema/migrations في هذه الشريحة. Phase16 تبقى IN_PROGRESS حتى اكتمال App CI، وتصميم/تنفيذ reset/verify action links، إثبات Google Android live، multi-device sync E2E، وبيئة staging اصطناعية معتمدة.
+- لا مزود بريد/Push/دفع، لا Firebase project/console، لا أسرار، لا تشغيل على production DB أو حسابات حقيقية، ولا deployment أو cutover.

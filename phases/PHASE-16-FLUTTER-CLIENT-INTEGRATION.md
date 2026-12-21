@@ -64,3 +64,15 @@ App commit 69129e97862af2bc1b6255d960acd300926079c3 changed only:
 It disables Hosted Ads in the default feature set and adds assertions for normal and Firebase-opt-in modes. This is not yet a complete ads fetch shutdown. CI #384 was still running when this document was authored.
 
 **Disposition:** IN_PROGRESS; no live or production readiness claim.
+
+
+## Implementation checkpoint — Flutter device sessions and live-contract test alignment — 21 December 2026
+
+- App owner authorized direct integration on `main` only; app commit: `b738d43a2be11d8d380eb6c57abcc9a5ce3bf5c5`.
+- 16E client implementation is now present: owner-scoped `GET /api/v1/user/devices`, `DELETE /api/v1/user/devices/{tokenId}`, and `DELETE /api/v1/user/devices`; the client maps Laravel `device_name` and `created_at` into the existing device view model and sends `sessionOwner` plus no-store cache policy.
+- An account settings entry opens the signed-in devices page. Revoking a single session or all sessions is confirmed before the request; if the current token is revoked, the client clears the local session through the existing session controller.
+- App tests cover response mapping, authenticated owner scoping, one-device and all-device revocation, malformed payload rejection, and rendering the server-provided sessions.
+- The app's explicit foundation smoke test and opt-in migration E2E now use actual public routes (`health`, `billing/plans`) rather than unsupported `config/bootstrap`, `ads` or `messages/active` endpoints. The optional write-enabled E2E still requires an explicitly disposable non-production URL and the existing write authorization guard.
+- App Android CI #390 is pending/running against the new commit at the time of this checkpoint; 16E must not be marked CI-accepted until its full test, Android ABI/offline and ARM64 APK gates pass.
+- Backend main remains `a481b52b6ae5cc085d98889498bc42d52e7f7b89`; Docker #881, Security #627, Authentication #503 and Pint #625 all completed SUCCESS. No Backend runtime/API/schema changes were needed for this client-side slice.
+- Phase16 remains IN_PROGRESS: reset/verification action-link UX and real mail delivery, live Google Android E2E, sync multi-device integration, and disposable staging/phone acceptance remain open. No production readiness is claimed.
