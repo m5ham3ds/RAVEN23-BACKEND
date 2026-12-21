@@ -42,9 +42,11 @@ cp "$GITHUB_WORKSPACE/Dockerfile" "$context/Dockerfile"
 
 # The rollback build intentionally uses an older application source archive
 # with the current hardened Dockerfile. Overlay the current release-only
-# migration helper and its operational regression test because the new
-# Dockerfile references them even when the historical source predates them.
+# migration helper, the current entrypoint that invokes it, and its
+# operational regression test because the current Dockerfile references them
+# even when the historical application source predates these release guards.
 mkdir -p "$context/docker" "$context/tests/Operational"
+cp "$GITHUB_WORKSPACE/docker/entrypoint.sh" "$context/docker/entrypoint.sh"
 cp "$GITHUB_WORKSPACE/docker/run-release-migrations.sh" "$context/docker/run-release-migrations.sh"
 cp "$GITHUB_WORKSPACE/tests/Operational/entrypoint-migration-guard.sh" "$context/tests/Operational/entrypoint-migration-guard.sh"
 
