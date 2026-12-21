@@ -39,6 +39,15 @@ if ! cmp -s "$context/composer.json" "$GITHUB_WORKSPACE/composer.json"; then
 fi
 cp "$GITHUB_WORKSPACE/composer.lock" "$context/composer.lock"
 cp "$GITHUB_WORKSPACE/Dockerfile" "$context/Dockerfile"
+
+# The rollback build intentionally uses an older application source archive
+# with the current hardened Dockerfile. Overlay the current release-only
+# migration helper and its operational regression test because the new
+# Dockerfile references them even when the historical source predates them.
+mkdir -p "$context/docker" "$context/tests/Operational"
+cp "$GITHUB_WORKSPACE/docker/run-release-migrations.sh" "$context/docker/run-release-migrations.sh"
+cp "$GITHUB_WORKSPACE/tests/Operational/entrypoint-migration-guard.sh" "$context/tests/Operational/entrypoint-migration-guard.sh"
+
 docker build --pull \
   --build-arg "RAVEN23_SOURCE_COMMIT=$rollback_sha" \
   --build-arg "RAVEN23_DEPENDENCY_LOCK_COMMIT=$GITHUB_SHA" \
