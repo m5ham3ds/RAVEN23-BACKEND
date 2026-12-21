@@ -54,6 +54,26 @@ class RuntimeHealthTest extends TestCase
             ->assertJsonPath('schema', 'ready');
     }
 
+    public function test_readiness_returns_503_when_account_foundation_schema_is_incomplete(): void
+    {
+        $this->prepareReadyDatabase();
+
+        Schema::drop('user_profiles');
+
+        $this->getJson('/ready')
+            ->assertStatus(503)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('status', 'not_ready')
+            ->assertJsonPath('checks.database', 'ok')
+            ->assertJsonPath('checks.schema', 'incomplete');
+
+        $this->getJson('/api/v1/health')
+            ->assertStatus(503)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('database', 'connected')
+            ->assertJsonPath('schema', 'incomplete');
+    }
+
     public function test_readiness_returns_503_when_postgresql_connection_is_refused(): void
     {
         config([
