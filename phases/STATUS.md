@@ -1,15 +1,15 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 21 ديسمبر 2026
+**آخر تحديث:** 22 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest Backend main head:** `484479641e382fe17a368ba82c58fa525a7317ba` — تحديث توثيقي فقط؛ latest code-verified source remains `013448688e3816d3edc4dd3f7f0836942e4a99d7`. Docker #888, Security #634, Authentication #510 and Pint #632 all SUCCESS on this exact main SHA.
-**Latest code-verified Backend SHA:** `013448688e3816d3edc4dd3f7f0836942e4a99d7` — Docker #876، Security #622، Authentication #498 وPint #620 all SUCCESS.
-**Latest Docker evidence:** SQLite Feature 223/2,465 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy migration rehearsal; encrypted and full-schema backup/restore; non-root FrankenPHP runtime/readiness; isolated HTTP rollback; SHA-bound release evidence. No live Neon migration, registry push, production deployment or cutover occurred.
+**Latest Backend code SHA:** `7115168af60f691394c7c4b119d200eb1debc256`. Render production is live on `6ea80bd0ac879c47e0afa533aac481cb71a7b987` (deploy `dep-dckr1hi9lscs73a64tn0`). Current main additionally contains the rollback-context CI correction; Docker #901 is running on this SHA.
+**Production auth repair:** Neon production migration ledger 31 rows (30/30 current source migrations plus one preserved historical row); 42 public tables. Existing users 96, Sanctum tokens 18, sessions 112; profile and preference backfill 96/96. See `phases/reports/PRODUCTION-AUTH-MIGRATION-AND-DEPLOY-2026-12-22.md`.
+**Latest release evidence:** Render Docker build and live deploy succeeded on `6ea80bd`; Laravel ran all 22 pending migrations successfully before FrankenPHP startup. Auth #523 and Pint #645 passed on `7115168`; Security #647 and Docker #901 are in progress. Docker #900 failed only in the historical rollback-image build; the current entrypoint overlay fix is in #901.
 **Authentication:** SQLite 29/249 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks passed and Trivy reported zero vulnerabilities in the Debian 13.8, FrankenPHP Go binary and Composer vendor targets. **Pint:** workflow succeeded; the final head commit changed no PHP files, so its changed-file Pint step correctly reported no files to validate.
 **Latest build security correction:** FrankenPHP was rebuilt with `golang.org/x/net v0.65.0`; Docker verified the resulting Go build metadata. The build also validates Go metadata whitespace and removes capabilities only when present.
 **Account recovery regression:** the query-preserving, plus-address-safe action-link test passed on Docker #876, including `source=mobile`, retained base query parameters and `queue+recovery@example.test`. This proves link construction/encoding and local tests, not external email delivery.
 **Latest API contract SHA:** `63de2a07e94c907905bb7e341884f6bca6170876` — additive RecentlyWatched v2 bounded-pull contract, materialized snapshot/checkpoint migration, signed cursor continuation, final-page ACK gate and bounded snapshot cleanup. At 17 Dec this snapshot predated the owner's 21 Dec D-061 reopening of the Android application repository; see Phase16 and D-061.
-**نطاق CI:** `main` فقط؛ branch listing يعيد main وحده. Phase10B branch protection/required checks ما زالت موثقة كشرط مفتوح قبل Staging والنشر.
+**نطاق CI:** `main` فقط؛ Phase10B branch protection/required checks ما زالت مفتوحة كحوكمة مستقبلية. الترحيل والنشر الإنتاجيان الموثقان هنا نُفذا بتفويض مباشر من المالك، مع فصل دور التطبيق عن دور الترحيل.
 
 
 **نطاق CI:** `main` فقط؛ GitHub branch listing يعيد main وحده، ولا توجد PRs مفتوحة. Phase10B branch protection/required checks مؤجلة بقرار المالك لما بعد خطة Backend.
@@ -19,7 +19,7 @@
 - الخطة التفصيلية: `phases/PRELAUNCH-REMEDIATION-PLAN.md`.
 - تقرير التدقيق وتصنيف العوائق: `phases/reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md`.
 - الأقسام A–H تفصل P0/P1/P2 وبوابات النشر. التنفيذ يبدأ بالقسم A للملفات الخاصة والـstreaming.
-- لا نشر أو migration إنتاجية أو secrets/resources خارجية؛ D-054 وD-050/D-051 وD-056/D-057 مستمرة.
+- تحديث تاريخي لخطة 9 ديسمبر: شرط عدم إجراء migration إنتاجية تم تجاوزه بتفويض المالك في 22 ديسمبر؛ التنفيذ ونتائجه موثقان في تقرير الإنتاج بتاريخ 22 ديسمبر.
 
 ## 1. ملخص المراحل
 
