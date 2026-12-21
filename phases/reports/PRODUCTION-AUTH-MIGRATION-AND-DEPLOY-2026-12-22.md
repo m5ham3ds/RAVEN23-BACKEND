@@ -39,7 +39,8 @@ All 96 existing users received one profile and one preference row. No user accou
 The 18 token rows were assessed by aggregate ownership only:
 - 11 untagged tokens reference currently existing users.
 - 7 tokens have a `device_id` but reference no existing user. These were not copied into `user_devices` and were not deleted.
-- Therefore `user_devices` is currently empty. New login requests that include a valid device identity can populate it through the existing `AuthController::ensureAccountData` path. This does not block basic email/password session issuance.
+- Therefore `user_devices` is currently empty. The Flutter app's `AppInjector` wires `AuthRepository.deviceFields` to `DeviceIdentity(preferences).fields`; each install persists a stable `session.device_id` and sends `device_id`, `device_name`, and `platform` with login/register/Google requests. The backend's existing `AuthController::ensureAccountData` path will create the device row on the next successful login. This does not block basic email/password session issuance.
+- Flutter source inspected read-only on `RAVEN23` main: `lib/core/di/injector.dart`, `lib/data/sources/device_identity.dart`, and `lib/data/repositories/auth_repository.dart`.
 
 ## Least-privilege roles and secrets
 
