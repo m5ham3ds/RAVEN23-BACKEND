@@ -34,8 +34,13 @@ fi
 
 export PORT APP_ENV APP_DEBUG LOG_CHANNEL
 
-# No database checks, writes, or migrations occur here. Database migrations
-# are an explicit one-off release task, not part of web process startup.
+# An explicitly supplied release flag runs Laravel migrations with the
+# dedicated migration identity. The helper removes DB_MIGRATION_URL before
+# this process starts the long-running web server.
+/usr/local/bin/raven23-run-release-migrations
+
+# Keep the historical custom-command behaviour, but never pass the migration
+# credential or release flag to a user-supplied process either.
 if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
