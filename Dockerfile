@@ -130,6 +130,7 @@ WORKDIR /var/www/html
 COPY --from=build /opt/raven /var/www/html
 COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 COPY docker/entrypoint.sh /usr/local/bin/raven23-entrypoint
+COPY docker/run-release-migrations.sh /usr/local/bin/raven23-run-release-migrations
 COPY docker/queue-worker.sh /usr/local/bin/raven23-queue-worker
 COPY docker/php-production.ini /usr/local/etc/php/conf.d/99-raven23-production.ini
 
@@ -146,7 +147,7 @@ RUN set -eu; \
     if getcap /usr/local/bin/frankenphp | grep -q .; then setcap -r /usr/local/bin/frankenphp; fi; \
     mkdir -p /data /config storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs; \
     chown -R raven:raven /data /config storage bootstrap/cache; \
-    chmod 755 /usr/local/bin/raven23-entrypoint /usr/local/bin/raven23-queue-worker; \
+    chmod 755 /usr/local/bin/raven23-entrypoint /usr/local/bin/raven23-run-release-migrations /usr/local/bin/raven23-queue-worker; \
     apt-get purge -y libcap2-bin linux-libc-dev; \
     apt-get autoremove -y --purge; \
     rm -rf /var/lib/apt/lists/*
