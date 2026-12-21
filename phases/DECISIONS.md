@@ -551,3 +551,13 @@
 - supersedes D-054 فقط في نطاق الحظر الإجرائي للوصول إلى مستودع التطبيق. لا يعني أن Firebase legacy exchange اكتمل أو أن بيانات المستخدم يجوز نقلها/مسحها.
 - لا يغيّر D-050/D-051 أو قرارات المزودين؛ لا يجيز اختيار/تفعيل البريد أو Push أو الدفع أو الاستضافة، ولا credentials أو provisioning أو deploy أو production DB أو DNS/cutover.
 - يستمر احترام protected-scope declarations على مستوى ميزات التطبيق؛ فتح المستودع ليس تصريحًا ضمنيًا لتغيير player/download/subtitle/Manga/navigation وغيرها خارج نطاق التكامل.
+
+## D-062 — قبول تكامل Flutter/Laravel عبر HTTP حقيقي داخل CI دون Cloud Staging — 21 ديسمبر 2026
+
+- **الحالة:** توجيه مالك صريح؛ نافذ لنطاق Phase16/66G.
+- **القرار:** لا حاجة لإنشاء خدمة Cloud Staging منفصلة لمواصلة دمج التطبيق والباك إند. يُقبل اختبار HTTP حقيقي من Flutter إلى Laravel داخل GitHub Actions باستخدام PostgreSQL مؤقتة لكل تشغيل، وبيانات حساب/جهاز اصطناعية فريدة. لا تستخدم FakeDio أو محاكاة شبكة في هذا الاختبار.
+- **الإثبات:** App main `790dc28b922f109288e9797bbd109c597411ec0f`؛ [Laravel HTTP Integration #9 SUCCESS](https://github.com/m5ham3ds/RAVEN23/actions/runs/50732531622). اختبر التشغيل Backend main `ffb20470cb02e03476ba5c5bbe06c979d530b575` فعلياً عبر خادم Laravel محلي وPostgreSQL خدمة CI، ونجح التسجيل، وإعادة الدخول على الجهاز نفسه، وprofile، وقائمة الجلسات، وRecently Watched v2 snapshot/ACK، ثم logout ورفض الطلب غير المصادق عليه.
+- **النطاق المقبول:** 16G1 — real HTTP protocol integration داخل CI. PostgreSQL محلية مؤقتة تُنشأ وتُهدم مع التشغيل؛ migration guard يرفض أي قاعدة ليست قاعدة CI المسماة على loopback. البريد الخارجي مغلق.
+- **اختبار الجهاز:** 16G2 — تثبيت APK والاختبار على الهاتف عبر عنوان API المنشور — لم ينفذ بعد، ولا يثبت نجاح CI اتصال Render الحقيقي أو أن النسخة المنشورة محدثة.
+- **حدود القرار:** لا يُنشأ Cloud Staging، ولا يُنشر Backend على Render، ولا تُغير خدمة Render الحالية أو Neon/production database أو secrets أو DNS أو mail/Google/Firebase/Push. لا destructive migration أو truncate أو reset. تصريح المالك بأنه المستخدم الوحيد ولا توجد حسابات قديمة لا يجيز حذف/تفريغ أي مورد قائم.
+- **السياسة:** `main` فقط في المستودعين؛ لا فروع إضافية. D-062 لا يغير D-050/D-051/D-056/D-057، ولا يحول Phase16 إلى COMPLETE. تبقى live Google OAuth، وmail delivery، وFirebase identity exchange/policy وPreferences consumer/policy مفتوحة.

@@ -104,3 +104,15 @@ Backend source SHA remains `a481b52b6ae5cc085d98889498bc42d52e7f7b89`; Docker #8
 - APK artifact ID `17405104699`; diagnostics/report artifact ID `17406206058`.
 - No Backend PHP/API/schema/migration/runtime changes, no live server/Google/mail/production account, no Staging or physical-phone E2E. Preference synchronization remains without an app consumer pending the per-device vs account-wide policy.
 - Phase16 remains IN_PROGRESS; 66G live Staging and phone acceptance remains WAITING_EXTERNAL.
+
+## Addendum — 16G1 real Flutter-to-Laravel HTTP integration accepted — 21 December 2026
+
+- **App source:** `790dc28b922f109288e9797bbd109c597411ec0f`.
+- **Workflow:** [RAVEN23 Laravel HTTP Integration #9 — SUCCESS](https://github.com/m5ham3ds/RAVEN23/actions/runs/50732531622).
+- **Backend source checked out and tested:** `ffb20470cb02e03476ba5c5bbe06c979d530b575`.
+- Job created an ephemeral PostgreSQL 16 service, installed the current Backend dependencies, ran all migrations only after a strict CI database guard, started Laravel on `127.0.0.1`, and checked its health route.
+- Flutter then used the production app's real Dio IO client against that Laravel HTTP server. The successful test covered register, session owner/token, same-device login replacing the older token, authenticated profile, signed-in device list, Recently Watched v2 full snapshot, server ACK and cursor persistence after ACK, logout and rejection of an unauthenticated profile call. Test result: `00:00 +1: All tests passed!`.
+- First two attempts failed because `TestWidgetsFlutterBinding` intercepted HttpClient requests and returned synthetic HTTP 400 responses; the Laravel server only saw readiness probes. The fix removed explicit widget binding and SharedPreferences mock use from this pure HTTP test, replacing preferences with the existing `FakeKvStore` while retaining real Dio networking. #9 is the successful corrected attempt.
+- This is **16G1 PASS** and not a Cloud Staging deployment, a Render round trip, or a physical-phone test. It uses only synthetic CI data and a disposable test database.
+- The owner explicitly directed that a separate Cloud Staging environment is not required for this integration slice. See D-062. This does not authorize deployment to the current Render service or production database operations.
+- No Backend runtime/API/schema/migration code changed; no production data or account was read, modified or deleted. Phase16 remains IN_PROGRESS; 16G2 phone check and external Google/mail/Firebase/Preferences gates remain open.

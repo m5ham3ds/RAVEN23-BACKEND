@@ -114,3 +114,14 @@ It disables Hosted Ads in the default feature set and adds assertions for normal
 - APK artifact ID `17405104699`; build report/diagnostics artifact ID `17406206058`.
 - Backend application source and API contracts were not changed in this slice; current Backend main `9d2465560ac861458f9ed3bebdb176559e2378a6` is documentation-only after the last code-verified source SHA `013448688e3816d3edc4dd3f7f0836942e4a99d7`.
 - This is automated verification, not real cross-device/Staging E2E. 16G/66G live acceptance remains WAITING_EXTERNAL until a disposable non-production Backend target and synthetic account/device setup are approved. Mail delivery, live Google OAuth, Firebase exchange policy and Preferences consumer/policy remain open.
+
+## 10. Addendum — 16G1 real HTTP acceptance without Cloud Staging — 21 December 2026
+
+The owner directed the project to skip a separate Cloud Staging deployment and proceed directly with `main` integration. D-062 records the exact scope and safety boundary.
+
+- **16G1 ACCEPTED:** App `790dc28b922f109288e9797bbd109c597411ec0f` passed [Laravel HTTP Integration #9](https://github.com/m5ham3ds/RAVEN23/actions/runs/50732531622). Flutter uses the real app `Dio`, `AuthInterceptor`, `AuthRepository`, `DeviceRepository`, and `RecentlyWatchedRepository`; requests reach a running Laravel HTTP server connected to an ephemeral PostgreSQL CI service.
+- The workflow cloned and tested Backend main `ffb20470cb02e03476ba5c5bbe06c979d530b575`. Registration, same-device re-login/token replacement, authenticated profile, signed-in device listing, Recently Watched v2 full snapshot and ACK, cursor persistence after ACK, logout, and unauthorized profile rejection all passed.
+- This is real client/server HTTP integration, not a mocked network; it is still CI-local and does not establish connectivity to the deployed Render service or physical Android behavior.
+- **16G2 remains OPEN:** physical-phone verification must use a published Backend version that matches the accepted main contract. No Cloud Staging is required by D-062, but no production deployment is implied or authorized by that direction.
+- No Backend runtime/PHP/routes/schema/migrations, production DB, Render/Neon resources, secrets, mail, OAuth/Firebase settings, DNS or external providers were changed by this acceptance slice.
+- Phase16 remains IN_PROGRESS. Live Google Android OAuth, real email delivery, Firebase exchange/UID/account-linking policy and Preferences consumer/policy remain unaccepted.

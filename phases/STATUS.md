@@ -1267,3 +1267,12 @@
 - **Disposition:** 66F accepted as automated client-contract/build verification only. It does not prove a live Android-to-Backend request, cross-device data round trip, Staging capacity, or physical-device behavior.
 - **Still open:** Phase16/66G disposable non-production Staging and physical-phone E2E; live Google Android OAuth; real mail delivery (still disabled); Firebase Secure Token/UID mapping and account-linking decision; Preferences account-wide vs per-device language/timezone policy (no Flutter consumer currently exists).
 - No production accounts/data, production DB, secrets, real email, external provider, deployment, DNS, migration/cutover or Backend resource was touched. Phase16 remains IN_PROGRESS.
+
+## 95. Phase16 16G1 — real client-to-server HTTP integration accepted without Cloud Staging — 21 December 2026
+
+- Owner direction D-062: skip a separately provisioned Cloud Staging environment for the app/backend integration; continue direct work on `main` only. No new branches.
+- App commit `790dc28b922f109288e9797bbd109c597411ec0f` passed [Laravel HTTP Integration #9](https://github.com/m5ham3ds/RAVEN23/actions/runs/50732531622). Backend main tested by that workflow: `ffb20470cb02e03476ba5c5bbe06c979d530b575`.
+- The workflow uses a PostgreSQL 16 service scoped to a single GitHub Actions run, guarded loopback database name/host/username and empty DB_URL/DB_MIGRATION_URL; Laravel migrations run only there. It starts Laravel over HTTP and executes Flutter's real Dio/app repositories (not FakeDio).
+- PASS: register, same-device re-login with prior token replacement, authenticated profile, device session list, Recently Watched v2 full snapshot + ACK + cursor persistence after ACK, sign-out and unauthenticated rejection. Test printed `00:00 +1: All tests passed!`.
+- This accepts 16G1 only. It does not test Render, live OAuth, real mail or a physical phone. Render deployment is not performed; no Neon/production DB/secrets/provider/DNS changes or destructive migration occurred.
+- 16G2 physical-device check remains open until the current Backend version is deliberately made available at the API endpoint and the owner installs/tests the APK. Phase16 remains IN_PROGRESS; Google/mail/Firebase/Preferences policies stay open.
