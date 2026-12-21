@@ -1223,3 +1223,11 @@
 - App Android CI #392 is running against `32292eb`; Phase16 16E is still CI-PENDING and must not be accepted until the full Flutter, Android ABI/offline and ARM64 APK/audit gates pass.
 - Backend main remains `147560a30fdb6346fb33494049a294feaf196a39`. No Backend runtime, route, database, migration or infrastructure changes were made for these App-side test repairs. Backend full CI at source `a481b52b6ae5cc085d98889498bc42d52e7f7b89` remains Docker #881, Security #627, Authentication #503 and Pint #625 — all SUCCESS.
 - No live Google, real email, physical-phone-to-staging, production DB, external provider, deployment or production-readiness claim is made.
+
+
+## App CI #392 result and isolated widget-test correction — 21 December 2026
+
+- App CI #392 also timed out after 10 minutes in the same `signed_in_devices_screen_test`; 554 other focused tests passed. Replacing `pumpAndSettle` with six bounded frames did not resolve the wait, so the previous diagnosis was incomplete.
+- The test has now been decoupled from `SessionHarness` and pre-authentication setup in App main commit `94ee9d4b8ef7a5716aa8d9f12456af4c2488a64b`. The UI receives an injected `DeviceRepository` and owner in the widget test; production still resolves the repository/session from `AuthRuntime`. Authenticated bearer, owner-scoping and stale-owner rejection remain independently covered in `device_repository_test.dart`.
+- App Android CI #393 is running against `94ee9d4`. The signed-in-device UI/API integration remains unaccepted until CI's focused tests, Android ABI/offline gates and ARM64 APK/audit pass.
+- No Backend runtime changes are associated with this repair. Backend source at `a481b52` retained Docker #881, Security #627, Authentication #503, Pint #625 all SUCCESS. No provider, production DB or deployment was touched.
