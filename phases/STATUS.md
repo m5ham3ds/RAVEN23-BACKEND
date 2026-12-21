@@ -1231,3 +1231,14 @@
 - The test has now been decoupled from `SessionHarness` and pre-authentication setup in App main commit `94ee9d4b8ef7a5716aa8d9f12456af4c2488a64b`. The UI receives an injected `DeviceRepository` and owner in the widget test; production still resolves the repository/session from `AuthRuntime`. Authenticated bearer, owner-scoping and stale-owner rejection remain independently covered in `device_repository_test.dart`.
 - App Android CI #393 is running against `94ee9d4`. The signed-in-device UI/API integration remains unaccepted until CI's focused tests, Android ABI/offline gates and ARM64 APK/audit pass.
 - No Backend runtime changes are associated with this repair. Backend source at `a481b52` retained Docker #881, Security #627, Authentication #503, Pint #625 all SUCCESS. No provider, production DB or deployment was touched.
+
+
+## App CI #394 — Phase16 16E signed-in sessions ACCEPTED — 21 December 2026
+
+- App main validation SHA: `a9e9a5ae68322ac066a6b0dae8bf2132d29d4afb`.
+- App Android CI #394 completed SUCCESS; all 33 workflow steps succeeded, including Flutter formatting/analysis, focused Flutter regression tests, Android ABI/offline-download tests, ARM64-only release APK build, ABI/size audit, and artifact/diagnostic uploads.
+- The implementation covers the existing Backend Sanctum routes: `GET /api/v1/user/devices`, `DELETE /api/v1/user/devices/{tokenId}`, and `DELETE /api/v1/user/devices`. Client maps `device_name` and `created_at`, uses no-store requests with account-owner scope, asks for confirmation before revocation, and clears local auth state when current/all tokens are revoked.
+- Regression coverage verifies token bearer header, current-owner checks, stale-owner rejection, JSON mapping, revoke-one/revoke-all and widget rendering. The UI widget test uses an injected repository; production path uses AuthRuntime's authenticated session.
+- CI #390–#393 were intermediate test-harness setup/lifecycle/matcher failures; #394 is the first full run to pass every workflow step. The old statements that #393 is pending are superseded by this acceptance note.
+- This establishes automated Flutter/Android build and mocked-contract acceptance only. It does not establish a live Android-to-Backend round trip or production readiness.
+- Phase16 remains IN_PROGRESS for recovery/verification action links and real mail (provider disabled), Google Android live E2E, Firebase exchange policy/endpoint, multi-device sync E2E, disposable staging and physical-device verification. No Backend PHP, route, schema, migration, database or infrastructure change was required for 16E.
