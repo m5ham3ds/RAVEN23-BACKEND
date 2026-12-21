@@ -1242,3 +1242,14 @@
 - CI #390–#393 were intermediate test-harness setup/lifecycle/matcher failures; #394 is the first full run to pass every workflow step. The old statements that #393 is pending are superseded by this acceptance note.
 - This establishes automated Flutter/Android build and mocked-contract acceptance only. It does not establish a live Android-to-Backend round trip or production readiness.
 - Phase16 remains IN_PROGRESS for recovery/verification action links and real mail (provider disabled), Google Android live E2E, Firebase exchange policy/endpoint, multi-device sync E2E, disposable staging and physical-device verification. No Backend PHP, route, schema, migration, database or infrastructure change was required for 16E.
+
+
+## App-side Phase16 66D action-link integration — CI pending — 21 December 2026
+
+- App main commit: `b001c8094581fa254af9046f10cf140aa6bd331c`.
+- The Flutter client now includes a strict HTTPS `flix.quest/auth/action` parser for `reset-password` and `verify-email`, Android App Link path registration, password reset completion using a separate `password_confirmation` field, public email-verification consumption, and authenticated resend-verification UX.
+- Client requests target the existing Backend contracts: `POST /api/v1/auth/reset-password`, `POST /api/v1/auth/verify-email`, and `POST /api/v1/auth/email/verification-notification`. No Backend runtime/API/schema/migration change is required by this client slice.
+- Parser tests cover allowlisted host/scheme/path, plus-address email decoding, action-specific token length, positive user ID, unknown action, malformed email and duplicate action/token parameters. Auth repository contract tests assert the reset confirmation payload and public/authenticated verification endpoint behavior.
+- App Android CI #396 is running on App commit `b001c80`. Flutter format/analyze and the focused pre-build test suite have passed; Gradle Wrapper generation passed; Android ABI/offline contract tests are still in progress. ARM64 APK build and audit have not completed yet. Do not mark 66D accepted until all Android gates pass.
+- External mail remains disabled/fail-closed as designed. The resend action may correctly return the Backend's unavailable response until a mail provider is separately approved and configured. No external mail, Firebase exchange, production credentials, production database or deployment was enabled.
+- Phase16 remains IN_PROGRESS; live Google Android E2E, Firebase identity exchange decision, disposable staging and physical-phone validation remain outstanding.
