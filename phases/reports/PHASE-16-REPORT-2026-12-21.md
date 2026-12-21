@@ -116,3 +116,16 @@ Backend source SHA remains `a481b52b6ae5cc085d98889498bc42d52e7f7b89`; Docker #8
 - This is **16G1 PASS** and not a Cloud Staging deployment, a Render round trip, or a physical-phone test. It uses only synthetic CI data and a disposable test database.
 - The owner explicitly directed that a separate Cloud Staging environment is not required for this integration slice. See D-062. This does not authorize deployment to the current Render service or production database operations.
 - No Backend runtime/API/schema/migration code changed; no production data or account was read, modified or deleted. Phase16 remains IN_PROGRESS; 16G2 phone check and external Google/mail/Firebase/Preferences gates remain open.
+
+
+## Addendum — 16G1 expanded real HTTP verification: guest upgrade and multi-device session revocation — 21 December 2026
+
+- **App main:** `cbc4e689f1c6b201241bc2639d21456956551faf`.
+- **Laravel HTTP Integration #14:** [SUCCESS](https://github.com/m5ham3ds/RAVEN23/actions/runs/50830822360) — two tests passed.
+- **Backend main tested by the workflow:** `484479641e382fe17a368ba82c58fa525a7317ba`.
+- The test starts a real Laravel HTTP server and uses a PostgreSQL service isolated to the GitHub Actions run. The Flutter app's real Dio client and repositories issue the requests; account and device values are synthetic.
+- In addition to the earlier register/login/profile, device listing and Recently Watched v2 snapshot/ACK, the first test signs in a secondary device, revokes that device, proves its token receives HTTP 401 while the primary stays authenticated, revokes all sessions, and proves the primary token also receives HTTP 401.
+- The second test upgrades a tracked guest account to a registered account, confirms the user ID is retained, confirms the token changes, and proves the old guest token is rejected.
+- This extends **16G1 PASS**. The earlier HTTP integration #9 remains historical evidence; #14 is the newer, stronger run on the current App and Backend main heads.
+- This does not test the deployed Render service or a physical Android phone. No Cloud Staging, deployment, Neon/production DB, credentials/secrets, DNS, mail, Push, Google/Firebase settings or external provider was changed. No Backend runtime code change was needed.
+- **16G2 remains open:** the owner must install an ARM64 APK and verify the configured published API endpoint once a compatible Backend version is deliberately made available. Phase16 remains IN_PROGRESS; live Google OAuth, external mail delivery, Firebase exchange/identity policy and Preferences consumer/policy remain open.

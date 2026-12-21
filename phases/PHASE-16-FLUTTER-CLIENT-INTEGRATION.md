@@ -43,7 +43,7 @@ Flutter already has Laravel repositories/session management for email/password, 
 - 16D — Recovery and verification UX: ACCEPTED at automated client/build level by App CI #396. Action-link parsing, reset completion, email-verification consumption and resend wrapper are implemented. External mail delivery remains disabled/fail-closed.
 - 16E — Device sessions: ACCEPTED by App CI #394 on app SHA `a9e9a5a`; owner-scoped list, revoke-one, revoke-all, response mapping and local session clearing are covered by repository/widget tests.
 - 16F — Sync contract verification: ACCEPTED at automated client/contract level by App CI #402. Recently Watched v2 device-bound snapshot/page/ACK, owner-transfer replay and local tombstone precedence are covered. Bookmark, Playlist and Wellness tests are included in CI. Live cross-device E2E remains under 16G.
-- 16G — Disposable/live Android E2E: WAITING_EXTERNAL until a disposable non-production target and synthetic account/device plan are approved; then verify register/login/Google/guest/restore/profile/sync/logout/delete from a physical Android device.
+- 16G1 — ACCEPTED through real Flutter-to-Laravel HTTP in GitHub Actions (E2E #14, App `cbc4e68`, Backend `4844796`): register/login/profile, Recently Watched v2 snapshot/ACK, guest upgrade/token rotation, revoke-one and revoke-all with old-token HTTP 401 checks. Uses a per-run PostgreSQL database and local Laravel server; no Cloud Staging is required per D-062. 16G2 — physical Android verification against a compatible published API remains WAITING_EXTERNAL/OWNER_TEST; no deployment is implied or authorized.
 
 Each subphase needs exact changed-file lists, both relevant CI evidence and a phase report. Mocks do not count as live E2E.
 
@@ -125,3 +125,15 @@ The owner directed the project to skip a separate Cloud Staging deployment and p
 - **16G2 remains OPEN:** physical-phone verification must use a published Backend version that matches the accepted main contract. No Cloud Staging is required by D-062, but no production deployment is implied or authorized by that direction.
 - No Backend runtime/PHP/routes/schema/migrations, production DB, Render/Neon resources, secrets, mail, OAuth/Firebase settings, DNS or external providers were changed by this acceptance slice.
 - Phase16 remains IN_PROGRESS. Live Google Android OAuth, real email delivery, Firebase exchange/UID/account-linking policy and Preferences consumer/policy remain unaccepted.
+
+
+## 11. Addendum — 16G1 expanded real HTTP guest/device-session acceptance — 21 December 2026
+
+- **App source:** `cbc4e689f1c6b201241bc2639d21456956551faf`.
+- **Workflow:** [RAVEN23 Laravel HTTP Integration #14 — SUCCESS](https://github.com/m5ham3ds/RAVEN23/actions/runs/50830822360).
+- **Backend source checked out and tested:** `484479641e382fe17a368ba82c58fa525a7317ba`.
+- The workflow ran Laravel over HTTP on loopback with a fresh PostgreSQL service for that run. It used the app's real Dio/AuthInterceptor/repositories and synthetic users/device identifiers.
+- **PASS — test 1:** register and re-login, authenticated profile, current device list, Recently Watched v2 full snapshot and ACK with cursor persistence, a second device login, revoke-one, secondary token rejected (401), primary token still valid, revoke-all, and primary token rejected (401).
+- **PASS — test 2:** anonymous guest account upgrades to a registered account without changing the numeric user ID; its token rotates and the old guest token is rejected (401).
+- No production or legacy-user data was used. No separate Cloud Staging service was created. No Render/Neon/production resource, secret, DNS, mail, Push, Google/Firebase or payment provider was modified. No Backend PHP/API/schema/migration/runtime change was required.
+- This accepts the CI-local **16G1 HTTP integration slice**, not a physical phone or production deployment. **16G2 remains open** for the owner's APK install and phone verification against a compatible published API. Phase16 remains IN_PROGRESS.

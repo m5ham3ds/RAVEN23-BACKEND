@@ -2,7 +2,7 @@
 
 **آخر تحديث:** 21 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest Backend main head:** `5fe45c8afa60a67ca9fca4b5ac34bfcbb688fd8a` — تحديث توثيقي؛ آخر كود متحقق `013448688e3816d3edc4dd3f7f0836942e4a99d7`. Docker #880، Security #626، Authentication #502 وPint #624 جميعها SUCCESS على هذا الرأس.
+**Latest Backend main head:** `484479641e382fe17a368ba82c58fa525a7317ba` — تحديث توثيقي فقط؛ latest code-verified source remains `013448688e3816d3edc4dd3f7f0836942e4a99d7`. Docker #888, Security #634, Authentication #510 and Pint #632 all SUCCESS on this exact main SHA.
 **Latest code-verified Backend SHA:** `013448688e3816d3edc4dd3f7f0836942e4a99d7` — Docker #876، Security #622، Authentication #498 وPint #620 all SUCCESS.
 **Latest Docker evidence:** SQLite Feature 223/2,465 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy migration rehearsal; encrypted and full-schema backup/restore; non-root FrankenPHP runtime/readiness; isolated HTTP rollback; SHA-bound release evidence. No live Neon migration, registry push, production deployment or cutover occurred.
 **Authentication:** SQLite 29/249 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks passed and Trivy reported zero vulnerabilities in the Debian 13.8, FrankenPHP Go binary and Composer vendor targets. **Pint:** workflow succeeded; the final head commit changed no PHP files, so its changed-file Pint step correctly reported no files to validate.
@@ -1276,3 +1276,14 @@
 - PASS: register, same-device re-login with prior token replacement, authenticated profile, device session list, Recently Watched v2 full snapshot + ACK + cursor persistence after ACK, sign-out and unauthenticated rejection. Test printed `00:00 +1: All tests passed!`.
 - This accepts 16G1 only. It does not test Render, live OAuth, real mail or a physical phone. Render deployment is not performed; no Neon/production DB/secrets/provider/DNS changes or destructive migration occurred.
 - 16G2 physical-device check remains open until the current Backend version is deliberately made available at the API endpoint and the owner installs/tests the APK. Phase16 remains IN_PROGRESS; Google/mail/Firebase/Preferences policies stay open.
+
+
+## 96. Phase16 16G1 — expanded real HTTP integration: guest upgrade and device-session revocation — 21 December 2026
+
+- App main `cbc4e689f1c6b201241bc2639d21456956551faf` passed [Laravel HTTP Integration #14](https://github.com/m5ham3ds/RAVEN23/actions/runs/50830822360). The workflow checked out and tested Backend main `484479641e382fe17a368ba82c58fa525a7317ba` exactly.
+- The run used the real Flutter Dio client, a live Laravel HTTP server, and a per-run ephemeral PostgreSQL service. Database setup remained guarded to the named loopback CI database; all accounts and device IDs were synthetic.
+- Both HTTP tests passed. The first covers registration, re-login, profile, device listing, Recently Watched v2 full snapshot/ACK and cursor persistence, then a second device login, revoke-one, confirmation that the revoked token receives HTTP 401 while the primary token remains valid, revoke-all, and confirmation that the primary token also receives HTTP 401.
+- The second covers guest-account upgrade: the user ID is preserved, the Sanctum token rotates, the upgraded profile remains available, and the former guest token is rejected with HTTP 401.
+- This extends 16G1 to real HTTP guest-upgrade and multi-device session-revocation acceptance. It does not establish Render connectivity, physical-phone behavior, live Google OAuth, or external mail delivery.
+- Backend runtime/PHP/routes/schema/migrations were not modified for this App-side test expansion. No Cloud Staging, Render deployment/configuration, Neon/production DB, secrets, DNS, mail, Push, Firebase or payment provider was changed.
+- 16G2 phone-to-published-API verification remains open until a compatible Backend version is deliberately available at the configured API endpoint and the owner installs/tests the APK. Phase16 remains IN_PROGRESS; Google/mail/Firebase identity policy and Preferences consumer/policy remain open.
