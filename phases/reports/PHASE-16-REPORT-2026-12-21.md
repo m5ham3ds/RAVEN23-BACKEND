@@ -49,3 +49,14 @@ No Backend runtime PHP/schema/migration changes. No OAuth/Firebase console or pr
 6. Run both repositories' relevant CI. Defer live E2E until disposable staging is separately approved.
 
 **Conclusion:** the source-level account/API foundation is materially present, but not fully integrated in real usage. Phase16 remains IN_PROGRESS and the project is not production-ready.
+
+
+## CI refresh — 21 December 2026
+
+- Backend main at this CI refresh: `5fe45c8afa60a67ca9fca4b5ac34bfcbb688fd8a` (documentation-only changes).
+- Docker #880: SUCCESS — PostgreSQL integration role, synthetic Neon PostgreSQL 18 migration rehearsal, encrypted backup/restore, non-root HTTP/readiness and isolated release rollback gates completed.
+- Security #626: SUCCESS — secret, dependency, filesystem and exact production-image gates completed without a reported gate failure.
+- Authentication #502: SUCCESS.
+- Pint #624: SUCCESS.
+- App CI #384: SUCCESS on App SHA `69129e97862af2bc1b6255d960acd300926079c3`; Flutter format/analyze, focused tests, Android ABI/offline tests, ARM64 APK build and ABI/size audit all passed. The subsequent current app fixes are in SHA `2639d79dc21345cf6b9ec2d1f75b0d00d61182f5`, with App CI #386 pending/running at report refresh.
+- No live E2E, Google production login, external mail, staging deployment, production DB or real accounts were used.

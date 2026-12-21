@@ -2,7 +2,7 @@
 
 **آخر تحديث:** 21 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
-**Latest Backend main head at prior status refresh:** `763ce00f4c247afc7a5221a8e3e43e55a305a749` — docs head سابق؛ لاحقًا أضيف D-061 وPhase16 وحدث جرد API على main. آخر head عند هذا التحديث: `a3a9bbdccdb4b26d86d1268c4b7bd6f690c99e02`. Auth #501، Security #625، Pint #623 SUCCESS؛ Docker #879 كان IN_PROGRESS عند آخر فحص.
+**Latest Backend main head:** `5fe45c8afa60a67ca9fca4b5ac34bfcbb688fd8a` — تحديث توثيقي؛ آخر كود متحقق `013448688e3816d3edc4dd3f7f0836942e4a99d7`. Docker #880، Security #626، Authentication #502 وPint #624 جميعها SUCCESS على هذا الرأس.
 **Latest code-verified Backend SHA:** `013448688e3816d3edc4dd3f7f0836942e4a99d7` — Docker #876، Security #622، Authentication #498 وPint #620 all SUCCESS.
 **Latest Docker evidence:** SQLite Feature 223/2,465 assertions; PostgreSQL Integration 44/732 assertions (two optional S3-only skips); S3Mock 2/13; PostgreSQL 18 synthetic legacy migration rehearsal; encrypted and full-schema backup/restore; non-root FrankenPHP runtime/readiness; isolated HTTP rollback; SHA-bound release evidence. No live Neon migration, registry push, production deployment or cutover occurred.
 **Authentication:** SQLite 29/249 assertions and PostgreSQL 4/99 assertions passed. **Security:** Gitleaks passed and Trivy reported zero vulnerabilities in the Debian 13.8, FrankenPHP Go binary and Composer vendor targets. **Pint:** workflow succeeded; the final head commit changed no PHP files, so its changed-file Pint step correctly reported no files to validate.
@@ -1191,3 +1191,12 @@
 - App baseline `69129e97862af2bc1b6255d960acd300926079c3`؛ CI #384 اجتاز OAuth metadata/Flutter setup/format/analyze/focused Flutter tests/Gradle wrapper/25 focused Android ABI & offline tests؛ APK ARM64 step ما زال active وقت آخر poll.
 - Backend current head قبل هذا التحديث `a3a9bbdccdb4b26d86d1268c4b7bd6f690c99e02`; Auth #501 SUCCESS، Pint #623 SUCCESS، Security #625 SUCCESS، Docker #879 IN_PROGRESS عند آخر poll.
 - لم يبدأ live API E2E أو رسائل بريد حقيقية أو Google identity فعلية، ولم يُشغّل أي deployment أو staging أو بيانات مستخدمين.
+
+
+## 92. إغلاق بوابات CI لتوثيق Phase16 وجرد API — 21 ديسمبر 2026
+
+- Backend main `5fe45c8afa60a67ca9fca4b5ac34bfcbb688fd8a` (توثيق فقط؛ لا تغييرات runtime أو schema).
+- Docker #880 SUCCESS؛ Security #626 SUCCESS؛ Authentication #502 SUCCESS؛ Pint #624 SUCCESS.
+- Docker شغّل PostgreSQL schema/app-role integration suites، rehearsal لقاعدة Neon 18 synthetic schema، encrypted backup/restore، role restrictions، readiness، runtime non-root وrollback rehearsal.
+- Security scan انتهى SUCCESS دون فشل HIGH/CRITICAL قابل للإصلاح حسب gate.
+- هذا قبول CI للتوثيق والمصدر الحالي فقط؛ لا يثبت اتصال تطبيق Android بخادم حي أو اختيار مزود/تشغيل بريد/Push أو جاهزية Production.
