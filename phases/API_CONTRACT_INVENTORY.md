@@ -1,7 +1,7 @@
 # جرد عقد API بين تطبيق RAVEN23 وRAVEN23-BACKEND
 
 **آخر مزامنة المصدر:** 21 ديسمبر 2026
-**Backend main head عند المراجعة:** 2dddb8d062d9633ea887d12fbacbecaecb2cdf0e؛ آخر code-verified source 013448688e3816d3edc4dd3f7f0836942e4a99d7، وCI #877/#623/#499/#621 ناجح على main docs head السابق.
+**Backend main head عند تحديث هذا الجرد:** a3a9bbdccdb4b26d86d1268c4b7bd6f690c99e02 (توثيق؛ آخر كود متحقق 013448688e3816d3edc4dd3f7f0836942e4a99d7). CI بعد تحديثات الوثائق الأخيرة: Auth #501 SUCCESS، Pint #623 SUCCESS، Security #625 SUCCESS؛ Docker #879 كان قيد التنفيذ عند آخر فحص.
 **API manifest:** 9a71792808e21634f4c4cb115ce9fbda1c1e09d6 — 42 route/method/auth records.
 **Android reference:** m5ham3ds/RAVEN23@69129e97862af2bc1b6255d960acd300926079c3؛ CI #384 كان قيد التنفيذ وقت المزامنة.
 **الحالة:** جرد source-level محدث لهذه اللقطة؛ التكامل الحي على staging/هاتف حقيقي لم يُقبل بعد.
@@ -15,38 +15,52 @@
 
 ## 2. المسارات الموجودة في Backend الحالي
 
-المصدر الحالي: `routes/api.php` و`contracts/api-v1.json` على main SHA `3511b279a1f39a3adc4901e018fae5c819f8172d`; manifest يحتوي 41 route/method/auth records ويُراجع آليًا بواسطة ApiV1ContractTest. آخر إضافة وظيفية إلى عقد API المعروف هي مشاركة القوائم على `00f809bbad92c6a0709e159802cd8db0bd0c05b5`؛ لا تغييرات routes بعده في شريحة CI/tooling والوثائق اللاحقة.
+المصدر المرجعي: `routes/api.php` مع `contracts/api-v1.json` على SHA `9a71792808e21634f4c4cb115ce9fbda1c1e09d6`. يحتوي manifest الحالي 42 سجلًا للطريقة والمسار وحدود المصادقة. `/up` مسار Laravel liveness من bootstrap وليس ضمن manifest v1.
 
-| الطريقة | المسار | المصادقة | وضع التنفيذ |
+| الطريقة | المسار | المصادقة | الغرض |
 |---|---|---|---|
-| GET | /up | عام | Laravel health من bootstrap |
-| GET | /api/v1/health | عام | يفحص PostgreSQL ومخطط users وSanctum؛ يعرض حاليًا تفاصيل runtime أكثر مما ينبغي |
-| POST | /api/v1/auth/register | عام | إنشاء حساب بريد وإصدار Sanctum token |
-| POST | /api/v1/auth/login | عام | تسجيل الدخول بالبريد وكلمة المرور |
-| POST | /api/v1/auth/google | عام | تحقق Google ID token ثم إصدار session |
-| POST | /api/v1/auth/guest | عام | إنشاء حساب ضيف خادمي |
-| POST | /api/v1/auth/forgot-password | عام | PasswordBroker flow موجود؛ تسليم البريد معطل حتى اعتماد mail provider/action URL |
-| POST | /api/v1/auth/reset-password | عام | one-time reset flow موجود؛ التسليم الخارجي للرسائل معطل حتى اعتماد المزود |
-| GET | /api/v1/users/check-username | عام | التحقق من توفر اسم المستخدم |
-| POST | /api/v1/auth/logout | Bearer | إلغاء token الحالي |
-| POST | /api/v1/devices/register | Bearer | تسجيل/تحديث FCM token مشفر ومرتبط بالمستخدم الحالي؛ fcm_token, platform, app_version |
-| POST | /api/v1/push/subscriptions | Bearer | تسجيل/تحديث OneSignal subscription UUID مشفر وidempotent؛ subscription_id, platform, app_version |
-| DELETE | /api/v1/push/subscriptions/{subscriptionId} | Bearer | إلغاء OneSignal subscription ضمن نطاق مالك الحساب الحالي |
-| GET | /api/v1/user/media/{owner}/{media}/temporary | رابط signed مؤقت | قراءة ملف يملكه المسار؛ التوقيع ووقت الانتهاء إلزاميان، TTL الافتراضي 5 دقائق (حد أقصى 15) |
-| POST | /api/v1/user/media | Bearer | رفع avatar أو attachment؛ validation للمحتوى والنوع والحجم والحصة الاختيارية |
-| GET | /api/v1/user/media/{media} | Bearer | تنزيل/عرض ملف المالك فقط |
-| DELETE | /api/v1/user/media/{media} | Bearer | حذف metadata للمالك وجدولة object cleanup مشفر after-commit |
-| GET | /api/v1/user/profile | Bearer | قراءة ملف المستخدم |
-| PUT | /api/v1/user/profile | Bearer | تحديث الاسم وusername وprofile_id وphoto_url |
-| POST | /api/v1/user/change-email | Bearer | تغيير البريد مع تحقق كلمة المرور |
-| POST | /api/v1/user/change-password | Bearer | تغيير كلمة المرور وإلغاء جميع tokens |
-| DELETE | /api/v1/user/account | Bearer | حذف الحساب مع cascade؛ يمنع حذف الحساب ذي wallet credit موجب حتى تأكيد acknowledge_wallet_credit=true (HTTP 422) |
-| POST | /api/v1/sync/bookmarks | Bearer | مزامنة movie/tv bookmarks، owner-scoped |
-| DELETE | /api/v1/sync/bookmarks/{type}/{id} | Bearer | حذف bookmark idempotent للمستخدم الحالي |
-| POST | /api/v1/sync/recently-watched | Bearer | مزامنة movie/episode progress مع revision/tombstones |
-| POST | /api/v1/sync/playlists | Bearer | مزامنة القوائم والعناصر بالعمليات والإصدارات والصفحات الثابتة |
-| PUT | /api/v1/playlists/{playlist}/sharing | Bearer | تغيير public/private للمالك؛ يحفظ share code ويرفع playlist revision |
-| GET | /api/v1/shared-lists/{code} | عام | قراءة قائمة صريحة public فقط؛ private/unknown كلاهما 404 |
+| GET | /api/v1/health | عام أو signed وفق middleware | API health and schema readiness summary |
+| GET | /api/v1/billing/plans | عام أو signed وفق middleware | Public catalog; purchases stay disabled until commercial approval |
+| GET | /api/v1/shared-lists/{code} | عام أو signed وفق middleware | Read an explicitly public playlist by its share code |
+| GET | /api/v1/user/media/{owner}/{media}/temporary | عام أو signed وفق middleware | Signed short-lived media URL; signed middleware is required |
+| POST | /api/v1/auth/register | عام أو signed وفق middleware | Create account and initial Sanctum session |
+| POST | /api/v1/auth/login | عام أو signed وفق middleware | Password login and Sanctum session |
+| POST | /api/v1/auth/google | عام أو signed وفق middleware | Verified Google login and Sanctum session |
+| POST | /api/v1/auth/guest | عام أو signed وفق middleware | Create guest account and session |
+| POST | /api/v1/auth/forgot-password | عام أو signed وفق middleware | Non-enumerating password recovery request |
+| POST | /api/v1/auth/reset-password | عام أو signed وفق middleware | One-time password reset |
+| POST | /api/v1/auth/verify-email | عام أو signed وفق middleware | One-time email verification |
+| GET | /api/v1/users/check-username | عام أو signed وفق middleware | Username availability |
+| POST | /api/v1/auth/logout | Bearer / Sanctum | Revoke the current Sanctum token |
+| POST | /api/v1/devices/register | Bearer / Sanctum | Register authenticated FCM installation |
+| POST | /api/v1/push/subscriptions | Bearer / Sanctum | Register authenticated OneSignal subscription |
+| DELETE | /api/v1/push/subscriptions/{subscriptionId} | Bearer / Sanctum | Remove an owned OneSignal subscription |
+| POST | /api/v1/auth/email/verification-notification | Bearer / Sanctum | Request verification notification |
+| GET | /api/v1/user/devices | Bearer / Sanctum | List the authenticated account's device sessions |
+| DELETE | /api/v1/user/devices | Bearer / Sanctum | Revoke all device sessions for the authenticated account |
+| DELETE | /api/v1/user/devices/{tokenId} | Bearer / Sanctum | Revoke one owned device session |
+| GET | /api/v1/user/media/{media} | Bearer / Sanctum | Read owned private media metadata/content |
+| POST | /api/v1/user/media | Bearer / Sanctum | Create private media record |
+| DELETE | /api/v1/user/media/{media} | Bearer / Sanctum | Delete owned private media record |
+| GET | /api/v1/user/entitlements | Bearer / Sanctum | Read server-calculated entitlements |
+| GET | /api/v1/wallet | Bearer / Sanctum | Read authenticated account wallet |
+| GET | /api/v1/wallet/transactions | Bearer / Sanctum | Read owner-scoped cursor-paginated wallet ledger |
+| GET | /api/v1/user/profile | Bearer / Sanctum | Read authenticated account profile |
+| PUT | /api/v1/user/profile | Bearer / Sanctum | Update allowed profile fields |
+| GET | /api/v1/user/preferences | Bearer / Sanctum | Read authenticated account preferences |
+| PUT | /api/v1/user/preferences | Bearer / Sanctum | Update authenticated account preferences |
+| GET | /api/v1/user/data-export | Bearer / Sanctum | Export the authenticated account's server-held data |
+| POST | /api/v1/user/change-email | Bearer / Sanctum | Request account email change |
+| POST | /api/v1/user/change-password | Bearer / Sanctum | Change account password |
+| DELETE | /api/v1/user/account | Bearer / Sanctum | Delete authenticated account with wallet-credit acknowledgement rule |
+| POST | /api/v1/sync/bookmarks | Bearer / Sanctum | Bookmark full/delta synchronization |
+| DELETE | /api/v1/sync/bookmarks/{type}/{id} | Bearer / Sanctum | Delete one owned bookmark |
+| POST | /api/v1/sync/recently-watched | Bearer / Sanctum | Recently-watched synchronization; opt-in v2 bounded materialized snapshot paging |
+| POST | /api/v1/sync/recently-watched/ack | Bearer / Sanctum | Acknowledge a device-applied RecentlyWatched v2 snapshot or delta revision |
+| PUT | /api/v1/playlists/{playlist}/sharing | Bearer / Sanctum | Owner-scoped public/private playlist visibility and share-link management |
+| POST | /api/v1/sync/playlists | Bearer / Sanctum | Playlist synchronization |
+| POST | /api/v1/sync/preferences | Bearer / Sanctum | Preference revision synchronization |
+| POST | /api/v1/sync/wellness | Bearer / Sanctum | Wellness session and daily-summary synchronization |
 
 ### User media
 
