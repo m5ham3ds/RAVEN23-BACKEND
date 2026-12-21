@@ -1253,3 +1253,17 @@
 - App Android CI #396 is running on App commit `b001c80`. Flutter format/analyze and the focused pre-build test suite have passed; Gradle Wrapper generation passed; Android ABI/offline contract tests are still in progress. ARM64 APK build and audit have not completed yet. Do not mark 66D accepted until all Android gates pass.
 - External mail remains disabled/fail-closed as designed. The resend action may correctly return the Backend's unavailable response until a mail provider is separately approved and configured. No external mail, Firebase exchange, production credentials, production database or deployment was enabled.
 - Phase16 remains IN_PROGRESS; live Google Android E2E, Firebase identity exchange decision, disposable staging and physical-phone validation remain outstanding.
+
+
+## 94. App Phase16 / Phase66 sync-contract verification — Android CI #402 ACCEPTED — 21 December 2026
+
+- **App main:** `56cd9e73196258739a6b8a20d964e825e60adda1`; **Android CI #402:** SUCCESS, all 33 steps passed. [Workflow #402](https://github.com/m5ham3ds/RAVEN23/actions/runs/50723690316)
+- **Backend main at this review:** `9d2465560ac861458f9ed3bebdb176559e2378a6`. Its application/runtime code remains based on the last code-verification SHA `013448688e3816d3edc4dd3f7f0836942e4a99d7`; intervening Backend commits are documentation-only. No Backend PHP, routes, schema, migrations, jobs, database or infrastructure were changed for this app-side slice.
+- App Recently Watched now consumes the existing Backend v2 protocol: device-bound Sanctum identity, stable paginated snapshots, validation of snapshot ID/revision/server time, local application before ACK, cursor advancement only after acknowledged revision, and replay of pending local writes after first/full pull ACK.
+- The client rejects v2 identity errors without fallback to v1, preserves local pending writes not acknowledged by the server, rechecks the owner before ACK, and uses the same effective timestamp/tombstone precedence as Laravel (server wins ties).
+- Test fixtures for guest remap and legacy-owner-transfer now use v2 full-snapshot, ACK and replay response shapes. The Android CI focused suite now includes Recently Watched v2, Bookmark Sync, Wellness repository/engine and existing Playlist/owner-transfer coverage.
+- **App CI #402 evidence:** 76 focused Flutter test files / 571 tests passed; Flutter format/analyze passed; 25 Android JVM contract tests passed (22 offline-download/Media3, 3 Mihon ABI); ARM64 release-flavor APK audit passed. APK 45.04 MiB / 47,223,129 bytes, package `com.m5ham3ds.raven23`, `arm64-v8a` only, OAuth signing SHA-1 matched.
+- APK artifact `17405104699`; report/diagnostics artifact `17406206058`.
+- **Disposition:** 66F accepted as automated client-contract/build verification only. It does not prove a live Android-to-Backend request, cross-device data round trip, Staging capacity, or physical-device behavior.
+- **Still open:** Phase16/66G disposable non-production Staging and physical-phone E2E; live Google Android OAuth; real mail delivery (still disabled); Firebase Secure Token/UID mapping and account-linking decision; Preferences account-wide vs per-device language/timezone policy (no Flutter consumer currently exists).
+- No production accounts/data, production DB, secrets, real email, external provider, deployment, DNS, migration/cutover or Backend resource was touched. Phase16 remains IN_PROGRESS.

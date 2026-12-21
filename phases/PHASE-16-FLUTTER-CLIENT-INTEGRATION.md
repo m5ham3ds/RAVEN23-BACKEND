@@ -1,6 +1,6 @@
 # Phase16 — Flutter client integration with RAVEN23 Laravel Backend
 
-**Status:** IN_PROGRESS — cross-repository source audit completed; implementation and real end-to-end acceptance remain open.
+**Status:** IN_PROGRESS — app-side 66D/66E/66F have automated acceptance; live end-to-end acceptance remains open.
 **Date opened:** 21 December 2026
 **App repository:** m5ham3ds/RAVEN23
 **Backend repository:** m5ham3ds/RAVEN23-BACKEND
@@ -40,10 +40,10 @@ Flutter already has Laravel repositories/session management for email/password, 
 - 16A — Route/DTO reconciliation: compare every consumed endpoint, method, auth mode, payload/response/error shape and feature flag to routes/api.php and contracts/api-v1.json.
 - 16B — Auth client correctness: align password validation and response mapping; test register/login/Google/guest/restore/profile/logout/change-email/change-password/delete with mock adapter and Backend feature tests.
 - 16C — Unsupported features off: disable Hosted Ads catalogue loading when its feature flag is false, not merely telemetry. Keep unrelated network banner providers unchanged.
-- 16D — Recovery and verification UX: add client wrappers and safe error state; complete user-facing flow only after action-link/deep-link scheme is specified. No provider or real delivery.
-- 16E — Device sessions: implement owner-scoped client model/repository/UI for GET/DELETE user/devices. Tests must prove device IDs cannot be used across accounts.
-- 16F — Sync contract verification: test actual app payloads against Backend v1 while preserving sessionOwner/syncOwner guards. Do not silently change D5 owner-rekey behavior.
-- 16G — Disposable E2E: only after a separately approved non-production target exists, run synthetic register/login/test-Google/guest/restore/profile/sync/logout/delete from Android.
+- 16D — Recovery and verification UX: ACCEPTED at automated client/build level by App CI #396. Action-link parsing, reset completion, email-verification consumption and resend wrapper are implemented. External mail delivery remains disabled/fail-closed.
+- 16E — Device sessions: ACCEPTED by App CI #394 on app SHA `a9e9a5a`; owner-scoped list, revoke-one, revoke-all, response mapping and local session clearing are covered by repository/widget tests.
+- 16F — Sync contract verification: ACCEPTED at automated client/contract level by App CI #402. Recently Watched v2 device-bound snapshot/page/ACK, owner-transfer replay and local tombstone precedence are covered. Bookmark, Playlist and Wellness tests are included in CI. Live cross-device E2E remains under 16G.
+- 16G — Disposable/live Android E2E: WAITING_EXTERNAL until a disposable non-production target and synthetic account/device plan are approved; then verify register/login/Google/guest/restore/profile/sync/logout/delete from a physical Android device.
 
 Each subphase needs exact changed-file lists, both relevant CI evidence and a phase report. Mocks do not count as live E2E.
 
@@ -98,3 +98,19 @@ It disables Hosted Ads in the default feature set and adds assertions for normal
 - CI #390–#393 were intermediate test-harness setup/lifecycle/matcher failures; #394 is the first full run to pass every workflow step. The old statements that #393 is pending are superseded by this acceptance note.
 - This establishes automated Flutter/Android build and mocked-contract acceptance only. It does not establish a live Android-to-Backend round trip or production readiness.
 - Phase16 remains IN_PROGRESS for recovery/verification action links and real mail (provider disabled), Google Android live E2E, Firebase exchange policy/endpoint, multi-device sync E2E, disposable staging and physical-device verification. No Backend PHP, route, schema, migration, database or infrastructure change was required for 16E.
+
+
+
+## 9. Phase16 66D / 66F automated acceptance addendum — 21 December 2026
+
+- App main validation SHA: `56cd9e73196258739a6b8a20d964e825e60adda1`; Android CI #402 completed SUCCESS (33/33 steps). [Workflow #402](https://github.com/m5ham3ds/RAVEN23/actions/runs/50723690316)
+- 66D reset/verification action-link parser, Android App Link reception, reset completion and resend wrapper are implemented in the app and passed #396; outbound email is still fail-closed. No real email delivery is claimed.
+- 66F sync-contract verification is ACCEPTED at automated client/contract level:
+  - Recently Watched now requests v2 device-bound snapshots, validates stable page/snapshot metadata, reads all pages, applies them locally, then sends the ACK. The local cursor is persisted only after the server confirms the acknowledged revision.
+  - First-device/full sync is read-only before ACK. Captured pending rows are replayed after snapshot application and ACK. The client never falls back to v1 on a device-identity error.
+  - Unacknowledged writes remain pending; current owner is rechecked before ACK; effective update/tombstone timestamps match Laravel precedence, with server winning ties.
+  - Owner-transfer/guest-remap fixtures use the v2 full snapshot/ACK/replay contract. Focused CI includes Recently Watched, Bookmark Sync, Wellness repository/engine, Playlist engine and owner-transfer tests.
+- CI #402: 76 focused Flutter test files / 571 tests passed; Flutter format/analyze passed; 25 Android JVM contract tests passed (22 Media3/offline-download and 3 Mihon ABI); ARM64 release-flavor APK and size/ABI audit passed. APK 45.04 MiB, package `com.m5ham3ds.raven23`, `arm64-v8a` only; OAuth signer SHA-1 matched.
+- APK artifact ID `17405104699`; build report/diagnostics artifact ID `17406206058`.
+- Backend application source and API contracts were not changed in this slice; current Backend main `9d2465560ac861458f9ed3bebdb176559e2378a6` is documentation-only after the last code-verified source SHA `013448688e3816d3edc4dd3f7f0836942e4a99d7`.
+- This is automated verification, not real cross-device/Staging E2E. 16G/66G live acceptance remains WAITING_EXTERNAL until a disposable non-production Backend target and synthetic account/device setup are approved. Mail delivery, live Google OAuth, Firebase exchange policy and Preferences consumer/policy remain open.

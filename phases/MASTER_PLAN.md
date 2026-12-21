@@ -612,3 +612,10 @@ Backend source main `a481b52b6ae5cc085d98889498bc42d52e7f7b89` has Docker #881, 
 ### App-side 16E verification update — 21 December 2026
 
 App main now contains device-session integration commits `b738d43`, test setup repair `27a5191`, and bounded widget-test pumping `32292eb`. CI #390 failed due to a SharedPreferences mock initialization order; #391 passed format/Analyze and 554 tests but timed out in the new widget test's unbounded `pumpAndSettle`. CI #392 validates the bounded-pump repair. 16E remains CI-PENDING until the full app Android and ARM64 APK gates succeed. Backend source and runtime are unchanged.
+
+
+### Phase16 / App 66F verification update — 21 December 2026
+
+App main `56cd9e73196258739a6b8a20d964e825e60adda1` passed Android CI #402 (33/33 steps). The app now uses the existing Recently Watched v2 device-bound snapshot/page/ACK contract; its cursor persists only after local snapshot application and server ACK. Pending rows replay after a full pull ACK, and tombstone timestamp ties follow the Laravel server-wins rule. The focused suite includes Recently Watched, Bookmark Sync, Wellness, Playlist and owner-transfer coverage.
+
+The run passed 76 Flutter test files / 571 tests, 25 Android JVM contract cases, ARM64 release-flavor APK build, and size/ABI/signing audit. The APK was 45.04 MiB, package `com.m5ham3ds.raven23`, native ABI `arm64-v8a` only; OAuth signing SHA-1 matched. This accepts automated client/contract verification only; Phase16 remains IN_PROGRESS pending disposable Staging and physical-device E2E, live Google OAuth, mail delivery and Firebase exchange policy. No Backend runtime/API/schema/database changes were required.

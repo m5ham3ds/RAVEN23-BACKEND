@@ -91,3 +91,16 @@ Backend source SHA remains `a481b52b6ae5cc085d98889498bc42d52e7f7b89`; Docker #8
 - CI #390–#393 were intermediate test-harness setup/lifecycle/matcher failures; #394 is the first full run to pass every workflow step. The old statements that #393 is pending are superseded by this acceptance note.
 - This establishes automated Flutter/Android build and mocked-contract acceptance only. It does not establish a live Android-to-Backend round trip or production readiness.
 - Phase16 remains IN_PROGRESS for recovery/verification action links and real mail (provider disabled), Google Android live E2E, Firebase exchange policy/endpoint, multi-device sync E2E, disposable staging and physical-device verification. No Backend PHP, route, schema, migration, database or infrastructure change was required for 16E.
+
+
+
+## Addendum — App-side 66D/66F automated acceptance — 21 December 2026
+
+- App main `56cd9e73196258739a6b8a20d964e825e60adda1`; [Android CI #402 SUCCESS](https://github.com/m5ham3ds/RAVEN23/actions/runs/50723690316), all 33 steps completed.
+- 66D action-link UX (reset/verify/resend wrapper) passed App CI #396. External mail remains disabled/fail-closed.
+- 66F Recently Watched client upgrade to v2 is accepted at code/contract test level: device-bound sessions, stable cursor pagination, snapshot ID/revision/time validation, local apply before ACK, cursor persistence only after exact ACK success, pending-write replay after full sync ACK, and no fallback to v1 on identity errors.
+- Tombstone conflict resolution now matches server effective-timestamp precedence; owner-transfer tests cover the v2 first-pull/ACK/replay sequence. Focused CI now includes Bookmark Sync and Wellness test suites as well.
+- #402 test/build evidence: 76 Flutter test files / 571 tests passed; 25 Android JVM contract cases passed (22 Media3/offline + 3 Mihon ABI); ARM64 release-flavor APK built/audited at 45.04 MiB, `arm64-v8a` only, app ID `com.m5ham3ds.raven23`; Google OAuth signer fingerprint matched.
+- APK artifact ID `17405104699`; diagnostics/report artifact ID `17406206058`.
+- No Backend PHP/API/schema/migration/runtime changes, no live server/Google/mail/production account, no Staging or physical-phone E2E. Preference synchronization remains without an app consumer pending the per-device vs account-wide policy.
+- Phase16 remains IN_PROGRESS; 66G live Staging and phone acceptance remains WAITING_EXTERNAL.
