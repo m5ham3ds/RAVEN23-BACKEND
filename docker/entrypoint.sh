@@ -39,6 +39,11 @@ export PORT APP_ENV APP_DEBUG LOG_CHANNEL
 # this process starts the long-running web server.
 sh /usr/local/bin/raven23-run-release-migrations
 
+# Child-shell unsets do not mutate this process environment. Strip both
+# variables here before starting FrankenPHP or any custom command.
+unset DB_MIGRATION_URL
+unset RAVEN23_RUN_MIGRATIONS_ON_START
+
 # Keep the historical custom-command behaviour, but never pass the migration
 # credential or release flag to a user-supplied process either.
 if [ "$#" -gt 0 ]; then
