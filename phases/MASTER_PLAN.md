@@ -607,3 +607,8 @@ App main commit `b738d43a2be11d8d380eb6c57abcc9a5ce3bf5c5` implements the client
 The smoke and opt-in migration E2E tests were corrected to call the implemented `health` and `billing/plans` routes instead of unimplemented bootstrap/ads/active-message paths. This does not open Phase14/15 or add those endpoints.
 
 Backend source main `a481b52b6ae5cc085d98889498bc42d52e7f7b89` has Docker #881, Security #627, Authentication #503 and Pint #625 all SUCCESS. No Backend runtime/schema change was needed for this client integration. Phase16 remains IN_PROGRESS pending Android CI, reset/verification deep links and email delivery, Google live E2E, multi-device sync E2E and a disposable non-production staging target.
+
+
+### App-side 16E verification update — 21 December 2026
+
+App main now contains device-session integration commits `b738d43`, test setup repair `27a5191`, and bounded widget-test pumping `32292eb`. CI #390 failed due to a SharedPreferences mock initialization order; #391 passed format/Analyze and 554 tests but timed out in the new widget test's unbounded `pumpAndSettle`. CI #392 validates the bounded-pump repair. 16E remains CI-PENDING until the full app Android and ARM64 APK gates succeed. Backend source and runtime are unchanged.

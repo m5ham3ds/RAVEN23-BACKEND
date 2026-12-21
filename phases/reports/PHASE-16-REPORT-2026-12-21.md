@@ -69,3 +69,14 @@ The owner authorized direct integration work on the Flutter repository, still us
 The standalone smoke test and optional migration E2E were aligned to the implemented health and billing catalog routes. Missing bootstrap, ads and active-message endpoints are no longer treated as existing routes by those tests. This does not implement or approve Phases14/15, enable purchases, or enable external providers.
 
 Backend source SHA remains `a481b52b6ae5cc085d98889498bc42d52e7f7b89`; Docker #881, Security #627, Authentication #503 and Pint #625 are all SUCCESS. No Backend PHP, route, migration, database or infrastructure changes were made in this client-only slice. Phase16 remains IN_PROGRESS until the app CI gates, remaining email/deep-link flows and disposable non-production live E2E are accepted.
+
+
+## App CI follow-up — widget-test timeout diagnosis and correction — 21 December 2026
+
+- App commit `b738d43a2be11d8d380eb6c57abcc9a5ce3bf5c5` introduced the signed-in-device screen and client operations against the existing Backend routes.
+- App CI #390 failed in the focused Flutter group due to test setup order: EasyLocalization accessed SharedPreferences before the SessionHarness installed its mock. The test setup was corrected in App commit `27a5191cb94f4237b53bceefcae779ed39d6af9f`.
+- App CI #391 then passed formatting and Analyze and recorded 554 passing tests, but the new signed-in-device widget test did not settle; its indeterminate loading animation kept `pumpAndSettle` waiting until the 10-minute widget-test timeout. This is a test lifecycle failure, not evidence of a Backend API assertion failure. It did not reach Android ABI tests or APK build.
+- App commit `32292eb624e6cc1f01d4ece5b3b013e180112762` replaces the unbounded `pumpAndSettle` in that widget test with six bounded 100 ms frames and an explicit assertion that the authenticated `/api/v1/user/devices` request occurred. This should expose an unresolved request as a direct contract assertion instead of a long timeout.
+- App Android CI #392 is running against `32292eb`; Phase16 16E is still CI-PENDING and must not be accepted until the full Flutter, Android ABI/offline and ARM64 APK/audit gates pass.
+- Backend main remains `147560a30fdb6346fb33494049a294feaf196a39`. No Backend runtime, route, database, migration or infrastructure changes were made for these App-side test repairs. Backend full CI at source `a481b52b6ae5cc085d98889498bc42d52e7f7b89` remains Docker #881, Security #627, Authentication #503 and Pint #625 — all SUCCESS.
+- No live Google, real email, physical-phone-to-staging, production DB, external provider, deployment or production-readiness claim is made.
