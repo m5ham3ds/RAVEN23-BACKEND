@@ -91,6 +91,6 @@ The Render service has Auto Deploy disabled, so this CI-only rollback-test corre
 - Account/profile/preferences backfill: COMPLETE, 96/96.
 - Existing user and token preservation: VERIFIED by aggregate counts.
 - Runtime/migrator role separation: VERIFIED.
-- Physical-device email/password login: WAITING_OWNER_TEST.
+- Physical-device email/password login: VERIFIED by owner.
 - Google Android OAuth: WAITING_EXTERNAL_CONFIGURATION_AND_DEVICE_TEST.
-- Final rollback CI gate after the entrypoint overlay: WAITING_CI #901.
+- Final rollback CI gate after the entrypoint overlay: COMPLETE; Docker #904, Security #650, Authentication #526, and Pint #648 all succeeded on Backend main `9c1cec8af72e4af717d742fdeea7bedc3a2797fd`.
