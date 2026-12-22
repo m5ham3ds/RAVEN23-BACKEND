@@ -80,7 +80,7 @@ The Render service has Auto Deploy disabled, so this CI-only rollback-test corre
 
 1. The production deployment is live and the migrations are complete, but the owner must test email/password login with the already existing account on the physical Android device. Do not try to register the same email again.
 2. After login succeeds, test profile loading, sign-out/sign-in, then a Recently Watched update and sync.
-3. Google sign-in remains a separate external OAuth configuration issue. The earlier Android `ApiException: 10` was not fixed by database migration; the Google Cloud Android OAuth client must match package `com.m5ham3d.raven23` and the exact APK signing SHA-1.
+3. Google sign-in remains a separate external OAuth configuration issue. The earlier Android `ApiException: 10` was not fixed by database migration; the Google Cloud Android OAuth client must match package `com.m5ham3ds.raven23` and the exact APK signing SHA-1.
 4. Render reported root liveness HTTP 200 and the service is `live`. The API readiness routes have not yet been independently probed from the physical device or an external HTTP client in this deployment. Use `/ready` and `/api/v1/health` for a direct browser sanity check; the response should report schema ready.
 5. No account or token cleanup was necessary. The seven orphan token rows remain untouched pending any later, evidence-based cleanup decision.
 
