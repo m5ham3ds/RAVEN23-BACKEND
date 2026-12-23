@@ -1,0 +1,95 @@
+# Google OAuth Console snapshot and integration baseline — 24 December 2026
+
+**Status:** Owner-transcribed evidence snapshot. This document records what the owner copied from Google Auth Platform. It is intentionally immutable as an evidence record; apparent transcription errors are preserved and separately identified. It does not authorize changes to Google Cloud, the app identity, or Backend verification.
+
+## Scope and architecture
+
+RAVEN23 uses Google Android sign-in to obtain an ID token, then sends that token to Laravel through `POST /api/v1/auth/google`. The app does not use Firebase Authentication as the sign-in backend. Laravel must continue verifying the ID token signature, issuer, expiry and audience; do not weaken verification to work around a client configuration mismatch.
+
+Repositories:
+- App: `m5ham3ds/RAVEN23`, `main`.
+- Backend: `m5ham3ds/RAVEN23-BACKEND`, `main`.
+
+## 1. Google Auth Platform → Branding (owner transcription)
+
+- App name: `RAVEN23`.
+- User support email: `msalah564s@gmail.com`.
+- Authorized domain shown: `raven23-m5ham3ds.firebaseapp.com`.
+- Developer contact email: `msalah564s@gmail.com`.
+- No homepage, privacy policy or terms-of-service URL was supplied in the transcription; their state is unknown.
+
+The Branding page is not proof that Android OAuth package/SHA-1 or Web client ID values match the app.
+
+## 2. Google Auth Platform → Clients → Android client (owner transcription)
+
+- Android OAuth Client ID: `1021333219041-u4n31iqa28upngeffq8goc8r12p6i9rd.apps.googleusercontent.com`.
+- Name: `Android client for com.m5ham3d.raven23 (auto created by Google Service)`.
+- Package name: `com.m5ham3d.raven23`.
+- SHA-1 exactly as transcribed: `5F:59:10:D2:4C:03:28:B2:AE:71:AB:4E:C4:C2:43:40:FD:96:16:10`.
+- Console note: changes may take 5 minutes to a few hours.
+
+### Android mismatch against the source/build baseline
+
+The actual RAVEN23 app package in Gradle and CI is `com.m5ham3ds.raven23`, with an **s** after `m5ham3d`. The package transcribed from the Android OAuth client is `com.m5ham3d.raven23`, without that s.
+
+The current CI APK signer fingerprint is:
+
+`5F:59:10:D2:4C:03:28:B2:AE:71:AB:1E:C4:C2:43:40:FD:96:16:10`
+
+The owner-transcribed Android OAuth fingerprint contains `AB:4E:C4`, while the CI fingerprint contains `AB:1E:C4`. They are not identical. The remote Android client is therefore **not yet verified as matching** the installed CI APK. Do not call it a confirmed match.
+
+## 3. Google Auth Platform → Clients → Web client (owner transcription)
+
+- Client type: Web application.
+- Name: `Web client (auto created by Google Service)`.
+- Client ID as transcribed: `102133219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com`.
+- Authorized JavaScript origins as transcribed:
+  - `http://localhost`
+  - `http://localhost:5000`
+  - `https://raven23-m5ham3ds.firebaseapp.com` (URL normalized from the transcription; exact Console value not independently checked).
+- Authorized redirect URI as transcribed:
+  - `https://raven23-m5ham3ds.firebaseapp.com/__/auth/handler` (normalized from the transcription; exact Console value not independently checked).
+
+The Web client ID currently configured by the RAVEN23 app and expected by Backend is:
+
+`1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com`
+
+The transcribed ID appears to differ in the numeric prefix. Verify the complete value character-by-character in Google Auth Platform before asserting it matches. Do not replace the configured Web audience with an Android client ID.
+
+## 4. Canonical app/backend integration values
+
+These are the repository/build baseline, distinct from the owner's transcription of the Console:
+
+| Item | Source/build baseline |
+|---|---|
+| Android application package | `com.m5ham3ds.raven23` |
+| CI APK signer SHA-1 | `5F:59:10:D2:4C:03:28:B2:AE:71:AB:1E:C4:C2:43:40:FD:96:16:10` |
+| Web/server OAuth client ID | `1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com` |
+| Google exchange endpoint | `POST /api/v1/auth/google` |
+
+Do not conflate these values with the owner-transcribed console values above. The CI signer value applies to the CI-built artifact identified by the app repository's build report; another APK signed with another key may have another fingerprint.
+
+## 5. Security and change-control constraints
+
+1. Preserve the exact owner transcription in this file as historical evidence, including apparent typos.
+2. Do not silently normalize or replace values in this snapshot.
+3. Any verified correction must be a new dated addendum with evidence and exact values.
+4. Do not delete/recreate OAuth clients, change package IDs, change the configured Web client ID, change Laravel audience verification, or enable Firebase Authentication as a speculative fix.
+5. Never commit OAuth client secrets, private keys, access tokens or ID tokens.
+6. A successful CI build proves local package/signature/source consistency only; it does not prove the live Console configuration is correct.
+
+## 6. Diagnostic state and acceptance gate
+
+The owner's recent device attempts returned Credential Manager detail `[16] Account reauth failed`, with cleanup diagnostics reporting success before and after the attempt. This is a provider-side failure before a confirmed ID-token-to-Laravel exchange; it does not establish that Laravel rejected a token.
+
+Phase66G Google physical-device acceptance remains open until all are observed:
+- Google authentication returns a non-empty ID token.
+- RAVEN23 sends `POST /api/v1/auth/google`.
+- Laravel verifies the token against the configured Web client audience and creates/returns a valid app session.
+- Email/password authentication remains unaffected.
+
+**Immediate investigation priority:** verify exact Android package and SHA-1 in the Android client, and exact Web client ID in the Web client, against the canonical source/build baseline above. No code-side audience or package changes should be made until those external values are accurately verified.
+
+## 7. Snapshot integrity
+
+This report is a dated baseline record and must not be edited in place to make an unverified value appear correct. Append separately dated addenda when new evidence is obtained. Changes to runtime configuration require explicit owner approval and a documented, tested reason.
