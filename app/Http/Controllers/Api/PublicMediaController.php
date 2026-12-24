@@ -176,6 +176,6 @@ class PublicMediaController extends Controller
             'success' => false,
             'code' => $code,
             'message' => $message,
-        ])->header('Cache-Control', 'no-store');
+        ], $status)->header('Cache-Control', 'no-store');
     }
 }
