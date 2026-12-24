@@ -544,7 +544,7 @@ class AuthController extends Controller
         $email = Str::lower(trim($claims['email']));
         $name = trim((string) ($claims['name'] ?? ''));
 
-        $result = DB::transaction(function () use ($data, $googleId, $email, $name): array|JsonResponse {
+        $result = DB::transaction(function () use ($data, $claims, $googleId, $email, $name): array|JsonResponse {
             $user = User::query()
                 ->where('google_id', $googleId)
                 ->lockForUpdate()
