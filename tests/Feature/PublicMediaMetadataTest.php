@@ -14,7 +14,7 @@ class PublicMediaMetadataTest extends TestCase
 
         config([
             'cache.default' => 'array',
-            'services.tmdb.api_key' => 'test-tmdb-key',
+            'services.tmdb.api_key' => '',
             'services.tmdb.base_url' => 'https://api.themoviedb.org/3',
         ]);
         Cache::flush();
@@ -22,6 +22,7 @@ class PublicMediaMetadataTest extends TestCase
 
     public function test_public_movie_metadata_is_projected_without_exposing_unneeded_tmdb_fields(): void
     {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
         Http::fake([
             'api.themoviedb.org/3/movie/550*' => Http::response([
                 'id' => 550,
@@ -54,6 +55,7 @@ class PublicMediaMetadataTest extends TestCase
 
     public function test_tv_episode_metadata_returns_series_season_and_episode_separately(): void
     {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
         Http::fake(function ($request) {
             $path = parse_url($request->url(), PHP_URL_PATH);
 
@@ -107,7 +109,6 @@ class PublicMediaMetadataTest extends TestCase
 
     public function test_missing_tmdb_credential_fails_closed_without_an_upstream_request(): void
     {
-        config(['services.tmdb.api_key' => '']);
         Http::fake();
 
         $this->getJson('/api/v1/public/media/movie/550')
@@ -119,20 +120,28 @@ class PublicMediaMetadataTest extends TestCase
 
     public function test_tmdb_not_found_is_returned_without_leaking_upstream_details(): void
     {
-        Http::fake([
-            'api.themoviedb.org/3/movie/999999*' => Http::response([
-                'status_message' => 'The resource you requested could not be found.',
-            ], 404),
-        ]);
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake(function ($request) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            return str_ends_with((string) $path, '/movie/999999')
+                ? Http::response([
+                    'status_message' => 'The resource you requested could not be found.',
+                ], 404)
+                : Http::response([], 500);
+        });
 
         $this->getJson('/api/v1/public/media/movie/999999')
             ->assertNotFound()
             ->assertJsonPath('code', 'media_not_found')
             ->assertJsonMissingPath('status_message');
+
+        Http::assertSentCount(1);
     }
 
     public function test_successful_metadata_is_cached_on_the_backend(): void
     {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
         Http::fake([
             'api.themoviedb.org/3/movie/550*' => Http::response([
                 'id' => 550,
