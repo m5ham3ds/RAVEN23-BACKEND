@@ -84,6 +84,19 @@ Unavailable/incomplete readiness returns HTTP 503 and \`success: false\`; infras
 
 The \`user\` object fields are: \`id\`, \`name\`, \`email\`, \`username\`, \`joined_at\`, \`created_at\`, \`updated_at\`, \`profile_id\`, \`photo_url\`, \`provider\`, \`is_verified\`, and \`is_account_verified\`. Password hashes, token hashes and recovery secrets are never part of this object.
 
+
+
+### Google sign-in and dual-credential account linking
+
+`POST /api/v1/auth/google` accepts only a server-verified Google ID token. Laravel validates the token signature, issuer, expiry and configured Web-client audience; it requires a non-empty Google `sub`, an email claim and `email_verified === true`.
+
+When the normalized token email exactly matches an existing email/password account, Laravel may attach the Google `sub` only when Google is authoritative for that address: the address ends in `@gmail.com`, or the verified token contains a non-empty Google Workspace `hd` claim. The Google `sub` remains the persistent identity key; email is only the one-time proof used to attach that identity.
+
+Linking preserves the existing user row, password hash, email, name, username, profile and administrative `is_account_verified` state. It marks the Google-verified email as verified when needed and issues a normal Sanctum session. Subsequent password and Google sign-ins return the same user ID.
+
+A different Google `sub` already attached to the email remains a conflict. An existing password account on a third-party email without a Google Workspace `hd` claim is not automatically linked even when Google reports `email_verified=true`; it returns HTTP 409 with `code: email_password_account_exists`. This follows Google's guidance that it is authoritative for Gmail and verified Workspace identities, but that ownership of a non-Gmail third-party email may have changed: https://developers.google.com/identity/sign-in/web/backend-auth
+
+
 ### Profile and preferences
 
 - \`GET /user/profile\`: \`{ success, user }\`.

@@ -118,3 +118,12 @@ Phase 05 must start from the agreed phase-chain base after Phase 03/04 governanc
 على main SHA 05f7af0 نجحت البوابات الأربع على الالتزام نفسه: Docker #759، Security #505، Authentication #381، Pint #503. شملت أدلة المصادقة اختبارات البريد/التحقق وGoogle verifier outage retryability وidentity conflict/claim trust وتسجيل الدخول المتكرر، على SQLite وPostgreSQL. اختبارات Docker Feature: 188 passed / 2,070 assertions.
 
 ما لا يغلقه هذا القبول: لا يوجد POST /api/v1/auth/firebase/exchange، ولا Firebase UID mapping أو project approval أو account auto-link. البريد الخارجي وGoogle Android E2E الحقيقيان لم يُختبرا. تبقى تلك البنود DEFERRED_BY_OWNER / WAITING_EXTERNAL وفق D-050/D-051؛ لا أسرار أو مزودون أو إرسال خارجي. هذه نتيجة code/CI وليست اكتمال Phase04.
+
+
+## Google live device success and safe dual-credential linking — 24 December 2026
+
+- The owner reports that Google sign-in on the physical Android phone now succeeds completely for a Google-created RAVEN23 account.
+- A second attempt using Google for a Gmail address previously registered with email/password reached the Backend and returned the explicit HTTP 409 `email_password_account_exists` response. This distinguishes the new issue from the former Credential Manager/OAuth failure: the Google identity flow now reaches Laravel, and the remaining blocker is account-linking policy.
+- Owner decision D-063 authorizes safe dual-credential linking: exact normalized email match plus a fully verified Google ID token, `email_verified=true`, and a Google-authoritative address (Gmail or Workspace with a signed `hd` claim). The stable Google `sub` is stored; existing password hash/profile/admin verification remain intact. External non-Gmail addresses without `hd` do not auto-link.
+- Backend implementation is in commit `d47d802dc98c4fdcc8133462b1a43babb01961a2`; SQLite tests cover Gmail and Workspace linking, both login methods, preserved password and profile, and refusal for non-authoritative third-party email. PostgreSQL coverage is in `e6cee228391eeda1c15513e01d038d4e5a4b31d8`. CI acceptance remains pending at this checkpoint.
+- Phase04 remains **PARTIAL**: physical Google sign-in for a Google-created account is owner-confirmed, but the dual-login same-account journey must pass CI and be re-tested on the phone; external mail delivery and Firebase legacy identity exchange remain separately deferred. No provider/secret/deployment setting or OAuth verifier was changed.

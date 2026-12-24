@@ -1295,3 +1295,13 @@
 - The final Docker log included the chained PHP extension check command, but this was not an extension defect: the audit returned non-zero before the extension assertion. The root cause was verified in the full job log and the advisory's affected/fixed range.
 - Remediation: `composer.lock` now selects upstream `league/commonmark 2.11.2` from release commit `e1721303431039810a04f0adab57fa1f84524bd7`; no advisory ignore or weakened gate was added. See `reports/COMPOSER-COMMONMARK-SECURITY-REMEDIATION-2026-12-24.md`.
 - New four-gate validation on the remediation commit is pending. Do not mark the dependency remediation accepted until Docker, Security, Authentication and Pint all complete successfully on that same SHA.
+
+
+## 98. Google live sign-in confirmation and dual-credential account-linking implementation — 24 December 2026
+
+- Owner reports a successful physical Android Google sign-in and valid account session for a Google-created identity. A Google attempt for the same Gmail previously used for email/password returned HTTP 409 `email_password_account_exists`; that response came from the Backend's intentionally restrictive linking branch, not from Credential Manager/OAuth failure.
+- Owner authorized D-063: allow a second Google credential on an existing password account only when the ID token is cryptographically verified, `sub` is present, `email_verified=true`, normalized email exactly matches, and Google is authoritative for the email (Gmail `@gmail.com` or Workspace with `hd`). Keep `sub` as stable identity; preserve password hash, original provider, name, email, username, profile and administrative verification.
+- Backend AuthController implementation commit: `d47d802dc98c4fdcc8133462b1a43babb01961a2`. SQLite coverage verifies Gmail/Workspace linking and both credential methods returning one user ID; non-Gmail third-party email without `hd` remains a 409 and does not modify the account.
+- PostgreSQL integration test and workflow selection commit: `e6cee228391eeda1c15513e01d038d4e5a4b31d8`. It exercises PostgreSQL account creation, Google linking, password login and repeat Google login across the same user row and real Sanctum sessions.
+- Relevant implementation decision and API contract are recorded in D-063 and `contracts/API-V1.md`. No migration or new route is required; no Google verifier/audience weakening, Firebase Auth, production resource, secret, or deployment change was made.
+- Four-gate CI on the latest code head is required. Physical-device acceptance of dual login remains pending: Google and email/password must both log in to the same user/profile after linking.
