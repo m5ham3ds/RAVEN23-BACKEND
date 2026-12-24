@@ -308,6 +308,28 @@ class AuthController extends Controller
         ], 409);
     }
 
+    private function isPasswordAccount(User $user): bool
+    {
+        return ! $user->is_guest
+            && $user->provider === 'email'
+            && is_string($user->password)
+            && trim($user->password) !== '';
+    }
+
+    /**
+     * Google is authoritative for Gmail addresses and for verified
+     * Google Workspace identities carrying the signed hd claim.
+     * email_verified is checked strictly before this helper is called.
+     */
+    private function googleControlsEmail(array $claims, string $email): bool
+    {
+        $domain = Str::lower(Str::afterLast($email, '@'));
+        $hostedDomain = Str::lower(trim((string) ($claims['hd'] ?? '')));
+
+        return $domain === 'gmail.com' || $hostedDomain !== '';
+    }
+
+
     private function googleUsername(string $email): string
     {
         $base = Str::of($email)
@@ -544,13 +566,19 @@ class AuthController extends Controller
                 );
             }
 
+            $passwordAccount = $user && $this->isPasswordAccount($user);
+
             if ($user && ! $user->is_guest && ! $user->google_id) {
-                // Match the app's account-linking contract: Google cannot
-                // silently take over an existing password account.
-                return $this->googleConflict(
-                    'email_password_account_exists',
-                    'This email already has a password account. Sign in with your password first.',
-                );
+                // Linking by email is safe only when Google's signed claims
+                // prove that Google is authoritative for this exact address:
+                // Gmail, or a verified Workspace identity carrying hd.
+                // Third-party addresses still require the existing password.
+                if (! $passwordAccount || ! $this->googleControlsEmail($claims, $email)) {
+                    return $this->googleConflict(
+                        'email_password_account_exists',
+                        'This email already has a password account. Sign in with its password first; Google can only link automatically when it is authoritative for this email.',
+                    );
+                }
             }
 
             if ($user && $guest && ! $user->is($guest)) {
@@ -576,15 +604,27 @@ class AuthController extends Controller
                     );
                 }
 
-                $user->forceFill([
-                    'name' => $name !== '' ? $name : $user->name,
-                    'email' => $email,
-                    'provider' => 'google',
-                    'google_id' => $googleId,
-                    'email_verified_at' => $user->email_verified_at ?? now(),
-                    'is_verified' => true,
-                    'is_guest' => false,
-                ])->save();
+                if ($passwordAccount) {
+                    // Preserve the existing account and password login. A
+                    // linked Google subject is an additional credential, not
+                    // a replacement for the account's original provider,
+                    // name, email, password, profile or admin verification.
+                    $user->forceFill([
+                        'google_id' => $googleId,
+                        'email_verified_at' => $user->email_verified_at ?? now(),
+                        'is_verified' => true,
+                    ])->save();
+                } else {
+                    $user->forceFill([
+                        'name' => $name !== '' ? $name : $user->name,
+                        'email' => $email,
+                        'provider' => 'google',
+                        'google_id' => $googleId,
+                        'email_verified_at' => $user->email_verified_at ?? now(),
+                        'is_verified' => true,
+                        'is_guest' => false,
+                    ])->save();
+                }
             } elseif ($guest) {
                 $guest->tokens()->delete();
                 $guest->forceFill([

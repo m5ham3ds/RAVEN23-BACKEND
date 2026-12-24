@@ -860,11 +860,107 @@ class AuthLifecycleTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_google_does_not_silently_take_over_an_existing_password_account(): void
+    public function test_google_links_an_existing_gmail_password_account_and_both_methods_reuse_it(): void
     {
-        $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData([
+            'email' => 'raven-link@gmail.com',
+            'username' => 'raven_link',
+        ]))->assertCreated();
+
+        $userId = (int) $registration->json('user.id');
+        $original = User::findOrFail($userId);
+        $originalPasswordHash = $original->password;
+        $originalName = $original->name;
+
+        $this->useGoogleClaims($this->googleClaims([
+            'sub' => 'raven-link-google-subject',
+            'email' => 'raven-link@gmail.com',
+            'email_verified' => true,
+            'name' => 'Different Google Display Name',
+        ]));
+
+        $googleLogin = $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('user.id', $userId);
+
+        $linked = User::findOrFail($userId);
+        $this->assertSame('raven-link-google-subject', $linked->google_id);
+        $this->assertSame('raven-link@gmail.com', $linked->email);
+        $this->assertSame('email', $linked->provider);
+        $this->assertSame($originalName, $linked->name);
+        $this->assertSame($originalPasswordHash, $linked->password);
+        $this->assertNotNull($linked->email_verified_at);
+        $this->assertTrue($linked->is_verified);
+        $this->assertFalse($linked->is_account_verified);
+        $this->assertTrue(Hash::check('Raven-Test-Password-42!', $linked->password));
+        $this->assertNotEmpty($googleLogin->json('token'));
+        $this->assertDatabaseCount('users', 1);
+
+        $passwordLogin = $this->postJson('/api/v1/auth/login', [
+            'email' => 'RAVEN-LINK@gmail.com',
+            'password' => 'Raven-Test-Password-42!',
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('user.id', $userId);
+
+        $this->assertNotEmpty($passwordLogin->json('token'));
+
+        $secondGoogleLogin = $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+        ])->assertOk()
+            ->assertJsonPath('user.id', $userId);
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseHas('users', [
+            'id' => $userId,
+            'google_id' => 'raven-link-google-subject',
+            'provider' => 'email',
+        ]);
+    }
+
+    public function test_google_links_an_existing_password_account_for_a_verified_workspace_identity(): void
+    {
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData([
+            'email' => 'workspace-link@example.test',
+            'username' => 'workspace_link',
+        ]))->assertCreated();
+        $userId = (int) $registration->json('user.id');
+
+        $this->useGoogleClaims($this->googleClaims([
+            'sub' => 'workspace-google-subject',
+            'email' => 'workspace-link@example.test',
+            'email_verified' => true,
+            'hd' => 'example.test',
+        ]));
+
+        $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-google-id-token-123456789',
+        ])->assertOk()->assertJsonPath('user.id', $userId);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $userId,
+            'google_id' => 'workspace-google-subject',
+            'provider' => 'email',
+        ]);
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'workspace-link@example.test',
+            'password' => 'Raven-Test-Password-42!',
+        ])->assertOk()->assertJsonPath('user.id', $userId);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_google_does_not_auto_link_a_non_gmail_password_account_without_workspace_authority(): void
+    {
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $userId = (int) $registration->json('user.id');
+        $original = User::findOrFail($userId);
+        $originalPasswordHash = $original->password;
+
         $this->useGoogleClaims($this->googleClaims([
             'email' => 'raven-test@example.test',
+            'email_verified' => true,
         ]));
 
         $this->postJson('/api/v1/auth/google', [
@@ -872,6 +968,11 @@ class AuthLifecycleTest extends TestCase
         ])->assertStatus(409)
             ->assertJsonPath('code', 'email_password_account_exists');
 
+        $unchanged = User::findOrFail($userId);
+        $this->assertNull($unchanged->google_id);
+        $this->assertSame('email', $unchanged->provider);
+        $this->assertSame($originalPasswordHash, $unchanged->password);
+        $this->assertFalse($unchanged->is_verified);
         $this->assertDatabaseCount('users', 1);
     }
 
