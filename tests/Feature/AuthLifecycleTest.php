@@ -315,6 +315,50 @@ class AuthLifecycleTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_password_change_requires_the_current_password_and_revokes_every_session(): void
+    {
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $secondSession = $this->postJson('/api/v1/auth/login', [
+            'email' => 'raven-test@example.test',
+            'password' => 'Raven-Test-Password-42!',
+        ])->assertOk();
+
+        $user = User::findOrFail($registration->json('user.id'));
+        $firstToken = (string) $registration->json('token');
+        $secondToken = (string) $secondSession->json('token');
+
+        $this->withToken($firstToken)->postJson('/api/v1/user/change-password', [
+            'current_password' => 'not-the-current-password',
+            'password' => 'Raven-New-Password-43!',
+        ])->assertStatus(422)->assertJsonPath('success', false);
+
+        $this->assertTrue(Hash::check('Raven-Test-Password-42!', $user->fresh()->password));
+        $this->assertDatabaseCount('personal_access_tokens', 2);
+
+        $this->withToken($firstToken)->postJson('/api/v1/user/change-password', [
+            'current_password' => 'Raven-Test-Password-42!',
+            'password' => 'Raven-New-Password-43!',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->assertTrue(Hash::check('Raven-New-Password-43!', $user->fresh()->password));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        Auth::forgetGuards();
+        $this->withToken($firstToken)->getJson('/api/v1/user/profile')->assertUnauthorized();
+        Auth::forgetGuards();
+        $this->withToken($secondToken)->getJson('/api/v1/user/profile')->assertUnauthorized();
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'raven-test@example.test',
+            'password' => 'Raven-Test-Password-42!',
+        ])->assertUnauthorized();
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'raven-test@example.test',
+            'password' => 'Raven-New-Password-43!',
+        ])->assertOk();
+    }
+
     public function test_password_reset_expiry_is_enforced_by_the_password_broker(): void
     {
         $this->enableTestAuthMail();
@@ -459,6 +503,34 @@ class AuthLifecycleTest extends TestCase
         Auth::forgetGuards();
         $this->withToken($ownerToken)->getJson('/api/v1/user/profile')->assertUnauthorized();
         $this->withToken($otherToken)->getJson('/api/v1/user/profile')->assertOk();
+    }
+
+    public function test_email_change_fails_closed_when_verification_delivery_is_disabled(): void
+    {
+        $registration = $this->postJson('/api/v1/auth/register', $this->registrationData())->assertCreated();
+        $userId = (int) $registration->json('user.id');
+
+        DB::table('password_reset_tokens')->insert([
+            'email' => 'raven-test@example.test',
+            'token' => Hash::make('still-valid-recovery-token'),
+            'created_at' => now(),
+        ]);
+
+        $this->withToken($registration->json('token'))
+            ->postJson('/api/v1/user/change-email', [
+                'current_password' => 'Raven-Test-Password-42!',
+                'email' => 'raven-new-email@example.test',
+            ])
+            ->assertStatus(503)
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $userId,
+            'email' => 'raven-test@example.test',
+        ]);
+        $this->assertDatabaseMissing('users', ['email' => 'raven-new-email@example.test']);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'raven-test@example.test']);
+        $this->assertDatabaseMissing('email_verification_tokens', ['user_id' => $userId]);
     }
 
     public function test_email_change_revokes_old_recovery_tokens_and_reissues_verification(): void

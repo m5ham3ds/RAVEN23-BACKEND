@@ -988,23 +988,54 @@ class AuthController extends Controller
 
         $newEmail = Str::lower(trim($data['email']));
         $oldEmail = Str::lower((string) $user->email);
-        if (! hash_equals($oldEmail, $newEmail)) {
-            DB::transaction(function () use ($user, $newEmail, $oldEmail): void {
-                $user->forceFill([
-                    'email' => $newEmail,
-                    'email_verified_at' => null,
-                    'is_verified' => false,
-                ])->save();
+        $verificationSent = false;
 
-                DB::table('email_verification_tokens')->where('user_id', $user->getKey())->delete();
-                DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))
-                    ->where('email', $oldEmail)
-                    ->delete();
-            });
+        if (! hash_equals($oldEmail, $newEmail)) {
+            // A changed address must be verifiable before it can replace the
+            // current recovery address. Do not leave the account stranded
+            // with an unverified email when mail delivery is disabled.
+            if (! $this->authMailReady()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Email changes are temporarily unavailable until verification email delivery is configured.',
+                ], 503);
+            }
+
+            try {
+                DB::transaction(function () use ($user, $newEmail, $oldEmail, $request, &$verificationSent): void {
+                    $user->forceFill([
+                        'email' => $newEmail,
+                        'email_verified_at' => null,
+                        'is_verified' => false,
+                    ])->save();
+
+                    DB::table('email_verification_tokens')->where('user_id', $user->getKey())->delete();
+                    DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))
+                        ->where('email', $oldEmail)
+                        ->delete();
+
+                    // Enqueue the new verification within the same transaction.
+                    // If the outbox cannot persist it, the email change rolls back.
+                    if (! $this->issueEmailVerification($user, $request)) {
+                        throw new \RuntimeException('Email verification could not be queued.');
+                    }
+
+                    $verificationSent = true;
+                });
+            } catch (Throwable $exception) {
+                Log::warning('RAVEN23 email change verification enqueue failed', [
+                    'request_id' => $request->attributes->get('raven23_request_id'),
+                    'exception_type' => get_class($exception),
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Email changes are temporarily unavailable because verification could not be queued.',
+                ], 503);
+            }
         }
 
         $user = $user->fresh();
-        $verificationSent = $this->issueEmailVerification($user, $request);
 
         return response()->json([
             'success' => true,
