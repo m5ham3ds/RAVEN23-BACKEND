@@ -8,14 +8,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 
 class PublicMediaController extends Controller
 {
     public function movie(Request $request, string $movieId): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = Validator::make($request->query(), [
             'language' => ['sometimes', 'string', 'regex:/^[a-z]{2}(?:-[A-Z]{2})?$/'],
-        ]);
+        ])->validate();
 
         $movie = $this->tmdb('movie/'.$movieId, [
             'language' => $validated['language'] ?? 'en-US',
@@ -37,11 +38,11 @@ class PublicMediaController extends Controller
 
     public function tv(Request $request, string $seriesId): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = Validator::make($request->query(), [
             'language' => ['sometimes', 'string', 'regex:/^[a-z]{2}(?:-[A-Z]{2})?$/'],
             'season' => ['sometimes', 'integer', 'min:0', 'max:999'],
             'episode' => ['sometimes', 'integer', 'min:1', 'max:9999'],
-        ]);
+        ])->validate();
 
         if (array_key_exists('episode', $validated) && ! array_key_exists('season', $validated)) {
             return $this->failure('invalid_media_request', 422);
