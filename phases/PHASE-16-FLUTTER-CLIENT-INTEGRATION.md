@@ -145,3 +145,14 @@ The owner directed the project to skip a separate Cloud Staging deployment and p
 - Backend last code-validation commit `7115168af60f691394c7c4b119d200eb1debc256` passed Docker run `50923217464`, Security `50923217517`, Authentication `50923217500`, and Pint `50923217493`. App Android build `51360891899` and app-to-Laravel HTTP Integration `51360891883` also completed successfully.
 - The Android OAuth Console package correction to `com.m5ham3ds.raven23` is not yet confirmed as saved by the owner. The most recent reported phone-side Google attempt remains the Credential Manager `[16] Account reauth failed` response; a successful Google ID token and Laravel session remain unobserved.
 - **Disposition:** Backend Phase16 remains **IN_PROGRESS**. The CI/contract gates pass, but 16G physical-device Google OAuth acceptance and the owner-side Console package save remain open. Do not advance the integration phase or claim Google E2E acceptance until the device obtains a non-empty ID token, calls `POST /api/v1/auth/google`, and receives a valid Laravel session. No Backend runtime/API/schema/migration/secret/provider/deployment changes were made.
+
+
+## 13. Owner confirmation — Android OAuth Console package correction saved — 24 December 2026
+
+- The owner confirms the Android OAuth Client record in Google Auth Platform is now saved with package `com.m5ham3ds.raven23`. This supersedes the previous **OWNER ACTION PENDING** status for that Console field.
+- Android OAuth Client ID: `1021333219041-u4n31iqa28upngeffq8goc8r12p6i9rd.apps.googleusercontent.com`.
+- Android signer SHA-1 is `5F:59:10:D2:4C:03:28:B2:AE:71:AB:4E:C4:C2:43:40:FD:96:16:10`, directly confirmed against both CI keytool and actual APK apksigner output in App CI `51360891899` / job `158680567393`.
+- Web audience remains exactly `1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com` in Flutter and Backend configuration.
+- The Console save is owner-confirmed, not independently queried through a Google API. No code change to package, signer, Web audience, or Laravel verifier is warranted.
+- Backend Phase16 remains **IN_PROGRESS**: physical-device Google E2E still needs a non-empty ID token, `POST /api/v1/auth/google`, and a valid Laravel session. The last reported device error was Credential Manager `[16] Account reauth failed`. Keep 16G open and do not claim Google E2E acceptance until that succeeds.
+- No Backend PHP/routes/schema/migrations/secrets/providers/deployment settings were changed by the Console edit.

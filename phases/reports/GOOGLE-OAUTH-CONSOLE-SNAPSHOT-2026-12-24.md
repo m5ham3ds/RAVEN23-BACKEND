@@ -179,3 +179,20 @@ This CI evidence does not query or prove that the Android OAuth client record in
 The last reported physical-device Google attempt still returned Credential Manager detail `[16] Account reauth failed`; no successful ID token, `POST /api/v1/auth/google`, or Laravel session has been established for that attempt. Google Android live E2E remains **OPEN**. Keep Phase66G / Backend Phase16 physical-device acceptance open, and do not open Phase67 until the required phone-to-Laravel acceptance is observed.
 
 No OAuth client, remote Google setting, Flutter runtime, Laravel verifier, API, schema, migration, secret, or deployment setting was changed by this evidence correction. Preserve all prior transcriptions as history; this addendum records the verified correction.
+
+
+## Owner confirmation — Android OAuth package correction saved — 24 December 2026
+
+The owner explicitly confirms that the Android OAuth Client record in Google Auth Platform has now been saved with the exact package name:
+
+`com.m5ham3ds.raven23`
+
+This addendum supersedes the preceding **OWNER ACTION PENDING** status for the Console package field. The Android client identity values now recorded as owner-confirmed are:
+- Android OAuth Client ID: `1021333219041-u4n31iqa28upngeffq8goc8r12p6i9rd.apps.googleusercontent.com`.
+- Android package name saved in Console: `com.m5ham3ds.raven23` (owner-confirmed).
+- Android SHA-1: `5F:59:10:D2:4C:03:28:B2:AE:71:AB:4E:C4:C2:43:40:FD:96:16:10` (matches both the CI signing key and actual APK signer in run `51360891899`).
+- Web OAuth client/server audience: `1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com` (matches app source and Laravel verifier configuration).
+
+The Console record itself has not been independently queried through a Google API; this state is based on the owner's direct confirmation. The external package correction is therefore recorded as **OWNER-CONFIRMED COMPLETE**.
+
+This does **not** close Google physical-device E2E. The most recent reported phone result remains Credential Manager `[16] Account reauth failed`. A non-empty Google ID token, `POST /api/v1/auth/google`, and a valid Laravel session have not yet been evidenced. Keep Phase66G / Backend Phase16 physical-device acceptance **OPEN** and do not open Phase67 until that end-to-end acceptance succeeds. No app or Backend OAuth code change is required merely because the Console package field was corrected.

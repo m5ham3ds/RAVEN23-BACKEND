@@ -1287,3 +1287,11 @@
 - This extends 16G1 to real HTTP guest-upgrade and multi-device session-revocation acceptance. It does not establish Render connectivity, physical-phone behavior, live Google OAuth, or external mail delivery.
 - Backend runtime/PHP/routes/schema/migrations were not modified for this App-side test expansion. No Cloud Staging, Render deployment/configuration, Neon/production DB, secrets, DNS, mail, Push, Firebase or payment provider was changed.
 - 16G2 phone-to-published-API verification remains open until a compatible Backend version is deliberately available at the configured API endpoint and the owner installs/tests the APK. Phase16 remains IN_PROGRESS; Google/mail/Firebase identity policy and Preferences consumer/policy remain open.
+
+## 97. Composer audit security failure diagnosis and dependency remediation — 24 December 2026
+
+- Owner confirms the Android OAuth Console package is saved as `com.m5ham3ds.raven23`; see `reports/GOOGLE-OAUTH-CONSOLE-SNAPSHOT-2026-12-24.md`. Physical-device Google E2E remains open pending a non-empty ID token and Laravel session.
+- Backend commit `d81fd7467d9ec5d56a3d4f39c886039ffc58a763` produced Docker run `51505211300` and Security run `51505211257` failures. Both failed at the shared image build stage because `composer audit` found Medium `GHSA-3jp3-hwvj-8g9p` in locked `league/commonmark 2.10.11`; Authentication `51505211232` and Pint `51505211223` succeeded. Gitleaks and filesystem scanning succeeded; Trivy image scanning was skipped because the image build did not complete.
+- The final Docker log included the chained PHP extension check command, but this was not an extension defect: the audit returned non-zero before the extension assertion. The root cause was verified in the full job log and the advisory's affected/fixed range.
+- Remediation: `composer.lock` now selects upstream `league/commonmark 2.11.2` from release commit `e1721303431039810a04f0adab57fa1f84524bd7`; no advisory ignore or weakened gate was added. See `reports/COMPOSER-COMMONMARK-SECURITY-REMEDIATION-2026-12-24.md`.
+- New four-gate validation on the remediation commit is pending. Do not mark the dependency remediation accepted until Docker, Security, Authentication and Pint all complete successfully on that same SHA.
