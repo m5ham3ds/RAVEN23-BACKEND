@@ -1,6 +1,6 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 24 ديسمبر 2026
+**آخر تحديث:** 25 ديسمبر 2026
 **الفرع الدائم الوحيد:** `main`
 **Latest account-actions source SHA:** `071a68a70bd8ccd7b98c79ba79fa489ace88c84d`. The Render production service remains live on `cb916bffc16e830eb2f4ab279ed9c3c6f0b98ef8` (deploy `dep-dcmlmep42hec73f11m7g`, 24 December); the new fail-closed email-change guard is not deployed. Render Auto Deploy remains intentionally disabled.
 **Production auth repair:** Neon ledger 31 rows (30/30 current migrations plus one preserved historical row); 42 public tables. Accounts 96, Sanctum tokens 18, sessions 112; profiles and preferences backfilled 96/96. Owner confirmed email/password login succeeds on the physical Android device on 22 December. Google Android OAuth remains WAITING_EXTERNAL; the request did not reach `POST /api/v1/auth/google` in the inspected window. See `phases/reports/PRODUCTION-AUTH-MIGRATION-AND-DEPLOY-2026-12-22.md`.
@@ -1305,3 +1305,12 @@
 - PostgreSQL integration test and workflow selection commit: `e6cee228391eeda1c15513e01d038d4e5a4b31d8`. It exercises PostgreSQL account creation, Google linking, password login and repeat Google login across the same user row and real Sanctum sessions.
 - Relevant implementation decision and API contract are recorded in D-063 and `contracts/API-V1.md`. No migration or new route is required; no Google verifier/audience weakening, Firebase Auth, production resource, secret, or deployment change was made.
 - Four-gate CI on the latest code head is required. Physical-device acceptance of dual login remains pending: Google and email/password must both log in to the same user/profile after linking.
+
+
+## تكامل موقع RAVEN23W — 25 ديسمبر 2026
+
+- أضيفت واجهتا القراءة العامتان `/api/v1/public/media/movie/{movieId}` و`/api/v1/public/media/tv/{seriesId}` لصفحات تفاصيل المحتوى في الموقع.
+- تستخدمان مفتاح TMDB من متغير البيئة `TMDB_API_KEY` على الخادم فقط، مع allowlist للحقول وتخزين مؤقت 30 دقيقة وحد 30 طلبًا/دقيقة.
+- القوائم العامة تستمر عبر المسار الحالي مع الاحتفاظ بـ `Cache-Control: no-store` لتمكين إخفاء القائمة بعد جعلها خاصة.
+- عنوان مشاركة القوائم الافتراضي أصبح `https://raven23w.github.io/list`. لم تُغيّر بعد إعدادات Render أو CORS أو أسرار TMDB؛ مفتاح TMDB غير موجود في إعدادات النشر الحالية.
+- الحالة: IMPLEMENTED / AWAITING CI AND RENDER CONFIG. لم يثبت بعد نشر الموقع أو اختبار Android App Links من جهاز حقيقي.

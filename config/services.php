@@ -30,7 +30,11 @@ return [
     ],
     'raven23_playlists' => [
         // Public app links are independent from the API/server hostname.
-        'public_url_base' => env('RAVEN23_PUBLIC_PLAYLIST_URL_BASE', 'https://flix.quest/list'),
+        'public_url_base' => env('RAVEN23_PUBLIC_PLAYLIST_URL_BASE', 'https://raven23w.github.io/list'),
+    ],
+    'tmdb' => [
+        'api_key' => env('TMDB_API_KEY', ''),
+        'base_url' => 'https://api.themoviedb.org/3',
     ],
     'google' => [
         // Same public Web OAuth client ID used by the Flutter GoogleSignIn client.

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BookmarkSyncController;
 use App\Http\Controllers\Api\EntitlementController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\PlaylistSharingController;
+use App\Http\Controllers\Api\PublicMediaController;
 use App\Http\Controllers\Api\PlaylistSyncController;
 use App\Http\Controllers\Api\PreferenceSyncController;
 use App\Http\Controllers\Api\PushSubscriptionController;
@@ -36,6 +37,14 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:auth-email-verification');
+
+    // Public metadata proxy; TMDB credentials remain server-side.
+    Route::get('/public/media/movie/{movieId}', [PublicMediaController::class, 'movie'])
+        ->whereNumber('movieId')
+        ->middleware('throttle:30,1');
+    Route::get('/public/media/tv/{seriesId}', [PublicMediaController::class, 'tv'])
+        ->whereNumber('seriesId')
+        ->middleware('throttle:30,1');
 
     // Public, read-only shared lists. The response never exposes owner identifiers.
     Route::get('/shared-lists/{code}', [PlaylistSharingController::class, 'show'])

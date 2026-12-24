@@ -19,7 +19,7 @@ class PlaylistSharingTest extends TestCase
             'database.default' => 'sqlite',
             'cache.default' => 'array',
             'mail.default' => 'array',
-            'services.raven23_playlists.public_url_base' => 'https://flix.quest/list',
+            'services.raven23_playlists.public_url_base' => 'https://raven23w.github.io/list',
         ]);
         DB::purge('sqlite');
         DB::setDefaultConnection('sqlite');
@@ -85,7 +85,7 @@ class PlaylistSharingTest extends TestCase
 
         $code = (string) $shared->json('playlist.share_code');
         $this->assertMatchesRegularExpression('/^fq-[A-Z0-9]{10}$/', $code);
-        $url = 'https://flix.quest/list/'.$code;
+        $url = 'https://raven23w.github.io/list/'.$code;
         $this->assertSame($url, $shared->json('playlist.share_url'));
 
         Auth::forgetGuards();
@@ -146,7 +146,7 @@ class PlaylistSharingTest extends TestCase
             ->assertJsonPath('server_revision', 3)
             ->assertJsonPath('playlists.0.visibility', 'public')
             ->assertJsonPath('playlists.0.share_code', $code)
-            ->assertJsonPath('playlists.0.share_url', 'https://flix.quest/list/'.$code);
+            ->assertJsonPath('playlists.0.share_url', 'https://raven23w.github.io/list/'.$code);
 
         Auth::forgetGuards();
         $this->withToken($owner['token'])

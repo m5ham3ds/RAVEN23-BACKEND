@@ -630,3 +630,7 @@ Per D-062, no separate Cloud Staging environment is required for this integratio
 ### Phase16 16G1 expanded HTTP verification — 21 December 2026
 
 App main `cbc4e689f1c6b201241bc2639d21456956551faf` passed [Laravel HTTP Integration #14](https://github.com/m5ham3ds/RAVEN23/actions/runs/50830822360) against Backend main `484479641e382fe17a368ba82c58fa525a7317ba`. Both real HTTP tests passed using a per-run PostgreSQL service and a local Laravel server. Evidence now includes guest upgrade with old-token rejection, a secondary Sanctum device session revoked without affecting the primary session, then revoke-all invalidating the primary token. No Backend runtime changes, cloud staging or production resources were involved. 16G2 physical-phone verification remains open.
+
+## Website link integration — 25 December 2026
+
+Implement the static RAVEN23W site and narrow public TMDB metadata read routes. Keep API credentials server-side, limit CORS to the exact Pages origin, preserve public-list revocation semantics, and require an independently verified signing SHA-256 before publishing Android App Links association data. This slice must not create paid resources.

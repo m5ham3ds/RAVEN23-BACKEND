@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "base_path": "/api/v1",
-  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing. Response field details are covered by ApiV1ContractTest and the companion contract document.",
+  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing. Response field details are covered by ApiV1ContractTest and the companion contract document. Public read-only movie/TV metadata is proxied server-side; TMDB credentials are never returned to clients.",
   "conventions": {
     "format": "JSON",
     "bearer_auth": "Authorization: Bearer <Sanctum token>",
@@ -25,6 +25,18 @@
       "path": "api/v1/billing/plans",
       "auth": false,
       "purpose": "Public catalog; purchases stay disabled until commercial approval"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/public/media/movie/{movieId}",
+      "auth": false,
+      "purpose": "Read whitelisted public TMDB movie metadata through the server-side API-key proxy"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/public/media/tv/{seriesId}",
+      "auth": false,
+      "purpose": "Read whitelisted public TMDB series, season and episode metadata through the server-side API-key proxy"
     },
     {
       "method": "GET",

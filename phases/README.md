@@ -261,3 +261,8 @@ Stage0 وStage1 وStage2 أُنجزت وأدلتها محفوظة. بعد D-056 
 D4 bounded RecentlyWatched paging is accepted on Backend main SHA `63de2a07e94c907905bb7e341884f6bca6170876`. All four CI workflows and trusted-main signing passed. See `reports/PRELAUNCH-SECTION-D4-CI-ACCEPTANCE-2026-12-14.md` for the exact runs, test totals, PostgreSQL 18 migration-ledger correction, backup/restore, rollback and attestation evidence.
 
 The next planned slice is D5: a device-wide cross-store write barrier, aggregate-only manifest and durable delta/replay contract. That work is owned by the Flutter application's local stores and remains blocked by D-054. Backend-only work does not authorize opening or changing the app repository, selecting a Firebase identity policy, or running a real source/target migration.
+
+
+## Website metadata integration — 25 December 2026
+
+The RAVEN23W Pages repository is `raven23w/raven23w.github.io`. Backend work adds public read-only TMDB metadata endpoints for browser title pages while keeping the TMDB key in server environment variables. Render key/CORS setup, Pages enablement and Android App Links remain external prerequisites; see `reports/PHASE-WEB-PUBLIC-METADATA-API-2026-12-25.md`.
