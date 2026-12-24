@@ -44,7 +44,7 @@ class PublicMediaController extends Controller
             'episode' => ['sometimes', 'integer', 'min:1', 'max:9999'],
         ])->validate();
 
-        if (array_key_exists('episode', $validated) && ! array_key_exists('season', $validated)) {
+        if (array_key_exists('episode', $validated) && !array_key_exists('season', $validated)) {
             return $this->failure('invalid_media_request', 422);
         }
 
@@ -135,12 +135,12 @@ class PublicMediaController extends Controller
             return $this->failure('media_not_found', 404);
         }
 
-        if (! $response->successful()) {
+        if (!$response->successful()) {
             return $this->failure('metadata_unavailable', 502);
         }
 
         $payload = $response->json();
-        if (! is_array($payload)) {
+        if (!is_array($payload)) {
             return $this->failure('metadata_unavailable', 502);
         }
 
