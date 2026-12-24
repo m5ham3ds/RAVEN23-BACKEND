@@ -143,3 +143,39 @@ They differ at one hexadecimal pair: the owner-supplied value has `4E`; the CI s
 - Web OAuth Client ID source/Backend match: **CONFIRMED** by exact string comparison.
 - No repository application code, Backend code, client IDs, signing configuration, or live Google Cloud settings were changed by this documentation update.
 - Preserve this addendum as a later evidence point; do not rewrite the earlier snapshot. After the owner saves the Console package correction and the Android SHA-1 is verified, append another separately dated addendum with the observed values.
+
+
+## Verified CI signer evidence correction — 24 December 2026
+
+This dated addendum supersedes the earlier conclusion in this report that the owner-supplied Android SHA-1 differed from the CI APK signer. The earlier `AB:1E:C4` transcription in this report was incorrect.
+
+### Direct evidence from the build job
+
+- Repository: `m5ham3ds/RAVEN23`, branch `main`.
+- Tested app source commit: `a2d90f0257645a43e4f4a458640f7a3b63ae3865`.
+- GitHub Actions Android build run: `51360891899`.
+- Job: `Build Android APK`, job ID `158680567393`.
+- The job derived the CI development signing certificate fingerprint with `keytool` and emitted:
+  `5f5910d24c0328b2ae71ab4ec4c24340fd961610`.
+- The same job inspected the built APK signer using `apksigner verify --print-certs` and emitted the exact same digest:
+  `5f5910d24c0328b2ae71ab4ec4c24340fd961610`.
+
+The two independently logged values are identical. In colon-separated form, the verified fingerprint is:
+
+`5F:59:10:D2:4C:03:28:B2:AE:71:AB:4E:C4:C2:43:40:FD:96:16:10`
+
+This exactly matches the SHA-1 the owner reconfirmed. The current `android/google-oauth-clients.json` also contains that compact fingerprint, and the workflow's metadata/signing checks passed. Therefore:
+
+- Owner-supplied Android SHA-1 vs CI signing key: **CONFIRMED MATCH**.
+- CI signing key vs actual APK signer: **CONFIRMED MATCH**.
+- Android package in app source/Gradle: `com.m5ham3ds.raven23`.
+- Web OAuth client in app metadata and Dart `serverClientId`: `1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com`.
+- Backend Web-client audience configuration: exact same Web client ID.
+
+### Remaining external and device gates
+
+This CI evidence does not query or prove that the Android OAuth client record in Google Auth Platform has the corrected package name saved. The owner said the package name will be corrected to `com.m5ham3ds.raven23`; until the owner confirms that save, the Console package field remains **OWNER ACTION PENDING**.
+
+The last reported physical-device Google attempt still returned Credential Manager detail `[16] Account reauth failed`; no successful ID token, `POST /api/v1/auth/google`, or Laravel session has been established for that attempt. Google Android live E2E remains **OPEN**. Keep Phase66G / Backend Phase16 physical-device acceptance open, and do not open Phase67 until the required phone-to-Laravel acceptance is observed.
+
+No OAuth client, remote Google setting, Flutter runtime, Laravel verifier, API, schema, migration, secret, or deployment setting was changed by this evidence correction. Preserve all prior transcriptions as history; this addendum records the verified correction.
