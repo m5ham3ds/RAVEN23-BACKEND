@@ -39,6 +39,10 @@
 38. reports/PROVIDER-STACK-REVIEW-RENDER-NEON-R2-2026-12-02.md — فحص التصميم الاقتصادي وحدود الخطط وموانع تكامل R2 والسعة.
 39. PROVIDER-PORTABILITY-AND-INDEPENDENT-SWAP-PLAN.md — قاعدة D-057 لاستبدال كل مزود منفرداً أو استبدالها جميعاً.
 40. reports/NEON-PRODUCTION-BRANCH-AND-SCHEMA-READINESS-2026-12-03.md — حالة فرع production واختلاف migrations في Neon.
+## تحديث مسارات الحساب — 24 ديسمبر 2026
+
+راجع التقرير الجديد `reports/PHASE-04-AUTH-ACCOUNT-ACTIONS-2026-12-24.md`. على `071a68a` اجتازت بوابات Backend Authentication/Pint/Security/Docker؛ أضيف إثبات لدورة تغيير كلمة المرور وإلغاء الجلسات، وأصبح تغيير البريد يفشل بأمان إذا لم يمكن إرسال التحقق. هذا لا يفعّل البريد ولا يثبت تسليم رسائل الاستعادة في Render. Render ما زال على `cb916bf`، ولا يوجد Background Worker أو Cron Job مخصص للبريد؛ لا نشر أو أسرار أو اختيار مزود تم ضمن هذا التغيير.
+
 ## الحالة الحالية
 
 راجع `STATUS.md` بوصفه snapshot الحالة الحاكم. D4 bounded RecentlyWatched pull أصبحت CI-ACCEPTED على SHA `63de2a07e94c907905bb7e341884f6bca6170876`؛ Docker #816 وSecurity #562 وAuthentication #438 وPint #560 نجحت على SHA نفسه، مع trusted-main signing وrollback. D1/D2/D3/D4 backend slices مقبولة؛ Phase12A الكلية تبقى IN_PROGRESS بسبب D5 device-wide barrier/manifest/delta وowner re-key/Firebase exchange المحجوبة بـD-054 وقرارات الهوية. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة.
