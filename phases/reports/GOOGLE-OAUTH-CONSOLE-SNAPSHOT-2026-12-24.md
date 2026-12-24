@@ -93,3 +93,53 @@ Phase66G Google physical-device acceptance remains open until all are observed:
 ## 7. Snapshot integrity
 
 This report is a dated baseline record and must not be edited in place to make an unverified value appear correct. Append separately dated addenda when new evidence is obtained. Changes to runtime configuration require explicit owner approval and a documented, tested reason.
+
+
+---
+
+## Owner clarification — corrected OAuth client IDs and intended Android package correction — 24 December 2026
+
+This addendum records the owner's latest clarification. It does not alter the earlier dated transcription; the earlier values remain preserved as historical evidence.
+
+### Values now explicitly confirmed by the owner
+
+- Android OAuth Client ID: `1021333219041-u4n31iqa28upngeffq8goc8r12p6i9rd.apps.googleusercontent.com`.
+- Web OAuth Client ID (the `Web client (auto created by Google Service)`): `1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com`.
+- Android SHA-1 supplied again by the owner: `5F:59:10:D2:4C:03:28:B2:AE:71:AB:4E:C4:C2:43:40:FD:96:16:10`.
+
+### Package name correction planned by the owner
+
+The owner intends to change the Android OAuth client's package name in Google Auth Platform to the exact RAVEN23 application ID:
+
+`com.m5ham3ds.raven23`
+
+This is a planned owner-side Console edit. It has not been independently observed or verified as saved yet. Until the owner confirms the edit has been saved, report the Console package correction as **PENDING**, not complete.
+
+### Web client ID comparison
+
+The clarified Web client ID exactly matches the Web/server client ID configured in RAVEN23 source and expected by the Laravel verifier:
+
+`1021333219041-pvcdfbbia4qm8auut13usj6sf329ebb3.apps.googleusercontent.com`
+
+This resolves the prior numeric-prefix transcription discrepancy for the Web client ID. Keep this Web client ID as the `serverClientId` / ID-token audience. Do not substitute the Android OAuth client ID in Flutter or Laravel.
+
+### Android SHA-1 comparison — still unresolved
+
+The owner-reconfirmed Console SHA-1 is:
+
+`5F:59:10:D2:4C:03:28:B2:AE:71:AB:4E:C4:C2:43:40:FD:96:16:10`
+
+The CI-extracted signer SHA-1 for the recorded RAVEN23 APK remains:
+
+`5F:59:10:D2:4C:03:28:B2:AE:71:AB:1E:C4:C2:43:40:FD:96:16:10`
+
+They differ at one hexadecimal pair: the owner-supplied value has `4E`; the CI signer has `1E`. These fingerprints are not equal. Do not mark the Android OAuth client as matching the CI APK until the exact certificate fingerprint is rechecked against the intended installed/build artifact and the Console value is corrected or otherwise verified.
+
+### Change-control and current state
+
+- Android OAuth Client ID: owner-confirmed value recorded above.
+- Android package correction to `com.m5ham3ds.raven23`: **OWNER ACTION PENDING**.
+- Android SHA-1 exact match with CI APK: **UNRESOLVED**.
+- Web OAuth Client ID source/Backend match: **CONFIRMED** by exact string comparison.
+- No repository application code, Backend code, client IDs, signing configuration, or live Google Cloud settings were changed by this documentation update.
+- Preserve this addendum as a later evidence point; do not rewrite the earlier snapshot. After the owner saves the Console package correction and the Android SHA-1 is verified, append another separately dated addendum with the observed values.
