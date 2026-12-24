@@ -329,7 +329,6 @@ class AuthController extends Controller
         return $domain === 'gmail.com' || $hostedDomain !== '';
     }
 
-
     private function googleUsername(string $email): string
     {
         $base = Str::of($email)
