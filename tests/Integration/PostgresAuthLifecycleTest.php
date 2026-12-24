@@ -3,6 +3,7 @@
 namespace Tests\Integration;
 
 use App\Models\User;
+use App\Support\GoogleIdTokenVerifier;
 use App\Notifications\EmailVerificationNotification;
 use App\Notifications\PasswordResetNotification;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\PersonalAccessToken;
+use Mockery;
 use Tests\TestCase;
 
 /**
@@ -296,6 +298,59 @@ class PostgresAuthLifecycleTest extends TestCase
         $this->assertSame($userId, $loginUserId);
         $this->assertNotSame($firstToken, $secondToken);
         $this->withToken($secondToken)->getJson('/api/v1/user/profile')->assertOk()->assertJsonPath('user.id', $userId);
+    }
+
+    public function test_postgresql_google_links_gmail_to_existing_password_account_without_replacing_password(): void
+    {
+        config(['services.google.client_id' => 'raven23-test-web-client.apps.googleusercontent.com']);
+
+        $data = $this->accountPayload();
+        $data['email'] = 'raven-pg-link-'.bin2hex(random_bytes(6)).'@gmail.com';
+        $this->createdEmails[] = $data['email'];
+
+        $registration = $this->postJson('/api/v1/auth/register', $data)->assertCreated();
+        [$userId] = $this->rememberSession($registration->json());
+        $original = User::on('pgsql')->findOrFail($userId);
+        $originalPasswordHash = $original->password;
+
+        $verifier = Mockery::mock(GoogleIdTokenVerifier::class);
+        $verifier->shouldReceive('verify')->zeroOrMoreTimes()->andReturn([
+            'sub' => 'postgres-google-link-'.bin2hex(random_bytes(6)),
+            'email' => $data['email'],
+            'email_verified' => true,
+            'name' => 'Different Google Display Name',
+        ]);
+        $this->app->instance(GoogleIdTokenVerifier::class, $verifier);
+
+        $googleLogin = $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-postgres-google-id-token-123456789',
+        ])->assertOk()
+            ->assertJsonPath('user.id', $userId);
+        [$googleUserId] = $this->rememberSession($googleLogin->json());
+
+        DB::purge('pgsql');
+        $linked = User::on('pgsql')->findOrFail($userId);
+        $this->assertSame($userId, $googleUserId);
+        $this->assertSame($originalPasswordHash, $linked->password);
+        $this->assertSame('email', $linked->provider);
+        $this->assertNotNull($linked->google_id);
+        $this->assertNotNull($linked->email_verified_at);
+        $this->assertTrue(Hash::check($data['password'], $linked->password));
+
+        $passwordLogin = $this->postJson('/api/v1/auth/login', [
+            'email' => $data['email'],
+            'password' => $data['password'],
+        ])->assertOk()
+            ->assertJsonPath('user.id', $userId);
+        $this->rememberSession($passwordLogin->json());
+
+        $secondGoogleLogin = $this->postJson('/api/v1/auth/google', [
+            'id_token' => 'synthetic-postgres-google-id-token-123456789',
+        ])->assertOk()
+            ->assertJsonPath('user.id', $userId);
+        $this->rememberSession($secondGoogleLogin->json());
+
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_postgresql_guest_creation_and_session_are_successful(): void

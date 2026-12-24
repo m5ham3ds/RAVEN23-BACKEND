@@ -110,5 +110,5 @@ jobs:
           MAIL_MAILER: array
         run: |
           php artisan test tests/Integration/PostgresAuthLifecycleTest.php \
-            --filter='test_postgresql_(verification_reset_and_device_routes_use_restricted_application_role|email_registration_and_login_create_real_sanctum_sessions|guest_creation_and_session_are_successful|device_token_replacement_and_logout_are_persistent)'
+            --filter='test_postgresql_(verification_reset_and_device_routes_use_restricted_application_role|email_registration_and_login_create_real_sanctum_sessions|google_links_gmail_to_existing_password_account_without_replacing_password|guest_creation_and_session_are_successful|device_token_replacement_and_logout_are_persistent)'
 
