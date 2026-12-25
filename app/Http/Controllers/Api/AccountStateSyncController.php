@@ -64,7 +64,7 @@ class AccountStateSyncController extends Controller
                 ->lockForUpdate()
                 ->first();
             if ($document === null) {
-                throw new \\RuntimeException('Account state could not be initialized.');
+                throw new \RuntimeException('Account state could not be initialized.');
             }
             $revision = (int) $document->revision;
             $current = json_decode((string) $document->payload, true);
