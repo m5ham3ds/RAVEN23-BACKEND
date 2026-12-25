@@ -315,5 +315,4 @@ class PublicMediaMetadataTest extends TestCase
 
         Http::assertSentCount(3);
     }
-
 }
