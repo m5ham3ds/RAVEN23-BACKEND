@@ -40,6 +40,33 @@ fi
 cp "$GITHUB_WORKSPACE/composer.lock" "$context/composer.lock"
 cp "$GITHUB_WORKSPACE/Dockerfile" "$context/Dockerfile"
 
+# The selected rollback source predates account-state sync. Keep it a genuine
+# historical application build: do not overlay the new controller, migration
+# or feature test into the rollback image. Remove only those three files from
+# the copied Dockerfile's current-source existence inventory; the historical
+# source test suite and all current hardened runtime/release helpers still run.
+python3 - "$context/Dockerfile" <<'PYTHON'
+from pathlib import Path
+import sys
+
+dockerfile = Path(sys.argv[1])
+source = dockerfile.read_text(encoding="utf-8")
+historical_only = (
+    "app/Http/Controllers/Api/AccountStateSyncController.php",
+    "tests/Feature/AccountStateSyncTest.php",
+    "database/migrations/2026_12_25_000027_create_user_account_state_documents.php",
+)
+for relative_path in historical_only:
+    inventory_line = f"      {relative_path} \\\n"
+    count = source.count(inventory_line)
+    if count != 2:
+        raise SystemExit(
+            f"Expected two current Dockerfile inventory entries for {relative_path}; found {count}."
+        )
+    source = source.replace(inventory_line, "")
+dockerfile.write_text(source, encoding="utf-8")
+PYTHON
+
 # The rollback build intentionally uses an older application source archive
 # with the current hardened Dockerfile. Overlay the current release-only
 # migration helper, the current entrypoint that invokes it, and its
