@@ -65,3 +65,10 @@ The code path is independent of Firebase Auth and sends only Google's ID token t
 8. Only one active owner is supported; bootstrap is CLI-only and guarded.
 9. Backend and ADMIN CI gates pass on the exact commits under review.
 10. Production migration/deploy/bootstrap and Google Console registration are tracked separately from CI acceptance; no live change is claimed by source tests.
+
+
+## CI result
+
+All backend acceptance gates passed on `8d3f6faffba124b17dcbe897dbff3b852349c5e4`: Docker #51836968057, Authentication Regression #51836968158, Pint #51836968137, Security #51836968097, and trusted-main signed release evidence. The Docker job also passed the updated Neon PostgreSQL 18 rehearsal for all 32 repository migrations and the synthetic backup/restore + isolated rollback checks.
+
+This does not claim production deployment or migration. Google Android OAuth remains contingent on the ADMIN-specific Android client and stable release-signing SHA-1.

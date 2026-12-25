@@ -19,7 +19,7 @@
 
 ## Not completed / external gates
 
-- CI is pending for the implementation commit; only successful same-SHA gates can close this code slice.
+- CI acceptance is complete on `8d3f6faffba124b17dcbe897dbff3b852349c5e4`: Docker #51836968057, Authentication #51836968158, Pint #51836968137, and Security #51836968097 all succeeded. Trusted-main release evidence signing also succeeded, including current/rollback SLSA provenance, SBOM, immutable manifest signature, and evidence upload.
 - Production migration and deployment are not performed. Render Auto Deploy remains disabled.
 - The owner bootstrap command has not been run against production, and no live database rows were changed.
 - The ADMIN Google Android client needs package `com.m5ham3ds.raven23admin` and SHA-1 for a stable distributed signing certificate. Current CI signing is generated/debug and must not be used as a long-lived Google OAuth identity.
@@ -28,3 +28,8 @@
 ## Security notes
 
 No password, token, Google ID token, TOTP secret, MFA code, or private signing material was added to source control or audit metadata. No changes were made to the RAVEN23 app repository.
+
+
+## CI artifacts
+
+- ADMIN is documented separately. Backend release bundle: <https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/51836968057/artifacts/17868488716> (artifact ID `17868488716`; SHA-256 `a063d4490f80ded2a2d0d2f91b60c5cfddc728b7fbd212cc16d710d88a782351`). This bundle contains the tested image and signed release evidence. No registry publication or deployment was performed.

@@ -1377,4 +1377,18 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 - Decision: one canonical RAVEN23 `users` identity is used by the main app and ADMIN. ADMIN access is a separate server-side membership, not a second user/password account.
 - Code slice adds separate MFA-gated admin sessions, Google ID-token entry, owner bootstrap CLI, permission-checked membership administration, and focused feature tests.
 - Main RAVEN23 app source remains untouched. Only Backend and ADMIN repositories are in scope.
-- Status: IN_PROGRESS pending CI acceptance. No production migration/deploy/bootstrap has been run. Google Android OAuth for package `com.m5ham3ds.raven23admin` still needs a stable signing SHA-1 and Google Console client registration.
+- Status: CODE + CI ACCEPTED on backend SHA `8d3f6faffba124b17dcbe897dbff3b852349c5e4`; Docker, Authentication Regression, Pint and Security all passed, including trusted-main release evidence signing. The exact run IDs and Neon rehearsal result are recorded below. No production migration/deploy/bootstrap has been run. Google Android OAuth for package `com.m5ham3ds.raven23admin` still needs a stable signing SHA-1 and Google Console client registration.
+
+
+## CI acceptance — 25 December 2026
+
+**Implementation commit tested:** `8d3f6faffba124b17dcbe897dbff3b852349c5e4` on `main`.
+
+- Docker Validation #51836968057 — SUCCESS, including portable runtime/SQLite tests, PostgreSQL integration with restricted roles, the updated 32-migration Neon rehearsal, synthetic backup/restore, rollback rehearsal, and release-image provenance/SBOM packaging.
+- Authentication Regression #51836968158 — SUCCESS.
+- Pint Format Validation #51836968137 — SUCCESS.
+- Security Scans #51836968097 — SUCCESS.
+- Trusted-main release-evidence signing job — SUCCESS; SLSA provenance and SBOM attestations for current and rollback image, immutable manifest signing, and evidence upload all passed.
+- The Neon rehearsal confirms 32 current migrations (24 pending applied against the synthetic 9-row legacy ledger, with the historical orphan row retained; final ledger count 33). This is a disposable PostgreSQL CI fixture only.
+
+**Phase19 code/CI gate: PASS.** Production deployment, production migration, and owner bootstrap are not included in CI and have not been run.
