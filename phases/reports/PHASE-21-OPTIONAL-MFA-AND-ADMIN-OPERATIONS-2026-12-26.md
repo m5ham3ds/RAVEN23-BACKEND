@@ -36,3 +36,8 @@
 ## CI repair — Pint follow-up
 
 - A second Pint run removed import and route-ordering errors but identified unary negation style in newly added controller guards. Those guards now use explicit null and integer checks, removing ambiguous unary syntax.
+
+
+## CI repair — complete Laravel brace and logical-NOT formatting
+
+- Corrected the empty dependency-injection constructor's method brace position and normalized logical NOT operator spacing in the two new ADMIN controllers to Laravel Pint's preset.

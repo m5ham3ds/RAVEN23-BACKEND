@@ -19,7 +19,9 @@ class AdminAuthController extends Controller
     public function __construct(
         private readonly GoogleIdTokenVerifier $googleVerifier,
         private readonly AdminTotp $totp,
-    ) {}
+    )
+    {
+    }
 
     public function login(Request $request): JsonResponse
     {
@@ -31,14 +33,14 @@ class AdminAuthController extends Controller
         $email = Str::lower(trim($data['email']));
         $user = User::query()->where('email', $email)->first();
 
-        if (!$user || $user->is_guest || !is_string($user->password) || !Hash::check($data['password'], $user->password)) {
+        if (! $user || $user->is_guest || ! is_string($user->password) || ! Hash::check($data['password'], $user->password)) {
             return response()->json([
                 'success' => false,
                 'message' => 'The supplied RAVEN23 credentials are invalid.',
             ], 401)->header('Cache-Control', 'no-store');
         }
 
-        if (!$this->isVerifiedUser($user)) {
+        if (! $this->isVerifiedUser($user)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Verify this RAVEN23 account email before using administrator access.',
@@ -54,7 +56,7 @@ class AdminAuthController extends Controller
             'id_token' => ['required', 'string', 'min:20', 'max:8192'],
         ]);
 
-        if (!filled(config('services.google.client_id'))) {
+        if (! filled(config('services.google.client_id'))) {
             return response()->json([
                 'success' => false,
                 'message' => 'Google authentication is not configured on the backend.',
@@ -71,10 +73,10 @@ class AdminAuthController extends Controller
         }
 
         if (
-            !is_array($claims)
-            || !is_string($claims['sub'] ?? null)
+            ! is_array($claims)
+            || ! is_string($claims['sub'] ?? null)
             || trim($claims['sub']) === ''
-            || !is_string($claims['email'] ?? null)
+            || ! is_string($claims['email'] ?? null)
             || trim($claims['email']) === ''
             || ($claims['email_verified'] ?? false) !== true
         ) {
@@ -93,28 +95,28 @@ class AdminAuthController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$user) {
+            if (! $user) {
                 $user = User::query()
                     ->where('email', $email)
                     ->lockForUpdate()
                     ->first();
             }
 
-            if (!$user || $user->is_guest || !hash_equals(Str::lower((string) $user->email), $email)) {
+            if (! $user || $user->is_guest || ! hash_equals(Str::lower((string) $user->email), $email)) {
                 return null;
             }
 
-            if ($user->google_id && !hash_equals((string) $user->google_id, $googleId)) {
+            if ($user->google_id && ! hash_equals((string) $user->google_id, $googleId)) {
                 return null;
             }
 
-            if (!$user->google_id) {
+            if (! $user->google_id) {
                 $domain = Str::lower(Str::afterLast($email, '@'));
                 $hostedDomain = Str::lower(trim((string) ($claims['hd'] ?? '')));
                 $googleControlsEmail = $domain === 'gmail.com'
                     || ($hostedDomain !== '' && hash_equals($domain, $hostedDomain));
 
-                if (!$googleControlsEmail) {
+                if (! $googleControlsEmail) {
                     return null;
                 }
             }
@@ -128,7 +130,7 @@ class AdminAuthController extends Controller
             return $user->fresh();
         });
 
-        if (!$user || !$this->isVerifiedUser($user)) {
+        if (! $user || ! $this->isVerifiedUser($user)) {
             return response()->json([
                 'success' => false,
                 'message' => 'This Google identity is not linked to an eligible RAVEN23 account.',
@@ -152,7 +154,7 @@ class AdminAuthController extends Controller
                 ->first();
 
             if (
-                !$challenge
+                ! $challenge
                 || $challenge->consumed_at !== null
                 || now()->greaterThanOrEqualTo($challenge->expires_at)
                 || (int) $challenge->attempts >= 5
@@ -167,7 +169,7 @@ class AdminAuthController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$membership || !$membership->mfa_secret) {
+            if (! $membership || ! $membership->mfa_secret) {
                 return ['error' => 'challenge_invalid'];
             }
 
@@ -177,7 +179,7 @@ class AdminAuthController extends Controller
                 return ['error' => 'mfa_unavailable'];
             }
 
-            if (!$this->totp->verify($secret, (string) $data['code'])) {
+            if (! $this->totp->verify($secret, (string) $data['code'])) {
                 DB::table('admin_login_challenges')
                     ->where('id', $challenge->id)
                     ->update(['attempts' => DB::raw('attempts + 1'), 'updated_at' => now()]);
@@ -186,12 +188,12 @@ class AdminAuthController extends Controller
             }
 
             $user = User::query()->find($membership->user_id);
-            if (!$user || !$this->isVerifiedUser($user)) {
+            if (! $user || ! $this->isVerifiedUser($user)) {
                 return ['error' => 'challenge_invalid'];
             }
 
             $now = now();
-            if (!$membership->mfa_enabled || $membership->mfa_confirmed_at === null) {
+            if (! $membership->mfa_enabled || $membership->mfa_confirmed_at === null) {
                 DB::table('admin_memberships')
                     ->where('id', $membership->id)
                     ->update([
@@ -393,7 +395,7 @@ class AdminAuthController extends Controller
 
     private function isVerifiedUser(User $user): bool
     {
-        return !$user->is_guest && ($user->email_verified_at !== null || (bool) $user->is_verified);
+        return ! $user->is_guest && ($user->email_verified_at !== null || (bool) $user->is_verified);
     }
 
     private function audit(

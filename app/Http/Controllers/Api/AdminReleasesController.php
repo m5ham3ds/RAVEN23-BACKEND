@@ -114,7 +114,7 @@ class AdminReleasesController extends Controller
     public function block(Request $request, int $release): JsonResponse
     {
         $row = DB::table('admin_releases')->where('id', $release)->first();
-        if (!$row) {
+        if (! $row) {
             return $this->notFound();
         }
         if ($row->status !== 'published') {
@@ -136,7 +136,7 @@ class AdminReleasesController extends Controller
     public function restore(Request $request, int $release): JsonResponse
     {
         $row = DB::table('admin_releases')->where('id', $release)->first();
-        if (!$row) {
+        if (! $row) {
             return $this->notFound();
         }
         if ($row->status !== 'blocked') {
