@@ -661,3 +661,8 @@ Render request logs confirmed a burst problem rather than missing TMDB configura
 ## Phase 18 — Server-rendered social share previews — 25 December 2026
 
 Replace JavaScript-only dynamic metadata for newly generated media-share URLs with initial HTML from Laravel. Support movie, series, season and episode URLs, emit Open Graph/Twitter fields and TMDB artwork, and keep the visible web fallback on the official Pages media route so Android App Links still work. Update the official site root preview to a JPEG Open Graph asset. A Render-hosted preview URL is the no-new-cost option while the project has no custom domain; the hostname remains visible until a project-owned domain is configured. Automated tests and real WhatsApp acceptance are required.
+
+
+## Phase19 — Unified RAVEN23 identity and ADMIN authentication
+
+The main RAVEN23 `users` identity is canonical for email/password and verified Google identity across the product. ADMIN authorization is a separate `admin_memberships` grant, protected by mandatory TOTP and a distinct revocable admin-session store; an ordinary Sanctum token never authorizes an admin request. The first owner is assigned by a one-time guarded server CLI command after deployment/migration. See `PHASE-19-UNIFIED-USER-IDENTITY-AND-ADMIN-AUTH.md`. Production migration, deploy, owner bootstrap and Android Google OAuth signing registration remain external gates.

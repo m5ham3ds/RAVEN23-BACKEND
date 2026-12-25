@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\RequestCorrelationId;
+use App\Http\Middleware\AuthenticateAdminSession;
+use App\Http\Middleware\RequireAdminPermission;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -20,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'admin.auth' => AuthenticateAdminSession::class,
+            'admin.permission' => RequireAdminPermission::class,
+        ]);
+
         // Trust only explicitly listed proxy IPs/CIDRs. A wildcard would let
         // untrusted clients spoof X-Forwarded-* headers and is rejected.
         $trustedProxies = trim((string) env('TRUSTED_PROXIES', ''));

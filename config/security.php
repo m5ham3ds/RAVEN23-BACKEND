@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'admin_session_hours' => (int) env('ADMIN_SESSION_HOURS', 12),
     'rate_limits' => [
         'register_ip_per_minute' => (int) env('AUTH_REGISTER_IP_LIMIT', 5),
         'register_identity_per_minute' => (int) env('AUTH_REGISTER_IDENTITY_LIMIT', 5),

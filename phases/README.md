@@ -286,3 +286,12 @@ The public search endpoint is deployed on Render with a 60/minute route budget. 
 ## Phase 18 — Server-rendered social share previews
 
 See PHASE-18-SERVER-RENDERED-SOCIAL-SHARE-PREVIEWS-2026-12-25.md. Laravel serves complete Open Graph/Twitter metadata in the initial HTML for shared movie, series, season and episode links. The pages display TMDB artwork and concise text, with a branded RAVEN23 handoff to the official website route. No new database, paid provider or secret is introduced.
+
+
+## Phase19 — الهوية الموحدة وتسجيل ADMIN — 25 ديسمبر 2026
+
+بموافقة المالك الصريحة، أصبحت هوية المستخدم الموحدة في جدول `users` هي مصدر الدخول إلى التطبيق وADMIN معًا. لا يحصل الحساب على صلاحية إدارة لمجرد تسجيل الدخول؛ يجب وجود `admin_memberships` فعّالة. تستخدم كلمة مرور RAVEN23 نفسها أو Google identity المرتبطة بالسجل نفسه، ثم يكتمل تحقق TOTP قبل إصدار جلسة منفصلة عن Sanctum. لا يوجد تسجيل إداري عام.
+
+أضيفت مواصفة `PHASE-19-UNIFIED-USER-IDENTITY-AND-ADMIN-AUTH.md` وتقرير `reports/PHASE-19-UNIFIED-ADMIN-AUTH-IMPLEMENTATION-2026-12-25.md`. تشمل الشريحة مسارات المصادقة وإدارة عضوية المديرين وbootstrap للمالك عبر CLI، واختبارات الأمن والهوية.
+
+**حدود الإثبات:** لا Deploy أو migration على قاعدة الإنتاج، ولم ينفذ bootstrap للمالك. لا يزال إعداد Android OAuth الخاص بحزمة ADMIN وبصمة شهادة توقيع ثابتة متطلبًا خارجيًا. الحالة لا تغلق قبل نجاح CI على SHA النهائي والتحقق الحقيقي بعد النشر.

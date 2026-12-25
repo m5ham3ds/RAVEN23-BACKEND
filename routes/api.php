@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
 use App\Http\Controllers\Api\EntitlementController;
@@ -38,6 +40,29 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:auth-email-verification');
+
+    // ADMIN uses the canonical RAVEN23 user but issues a separate MFA session.
+    // These routes intentionally do not use auth:sanctum.
+    Route::prefix('admin')->group(function (): void {
+        Route::post('/auth/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
+        Route::post('/auth/google', [AdminAuthController::class, 'google'])->middleware('throttle:auth-google');
+        Route::post('/auth/mfa/verify', [AdminAuthController::class, 'verifyMfa'])->middleware('throttle:8,1');
+
+        Route::middleware(['admin.auth', 'throttle:120,1'])->group(function (): void {
+            Route::get('/auth/me', [AdminAuthController::class, 'me']);
+            Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
+            Route::get('/administrators', [AdminAdministratorsController::class, 'index'])
+                ->middleware('admin.permission:admins.read');
+            Route::post('/administrators', [AdminAdministratorsController::class, 'store'])
+                ->middleware('admin.permission:admins.invite');
+            Route::patch('/administrators/{administrator}/permissions', [AdminAdministratorsController::class, 'updatePermissions'])
+                ->whereNumber('administrator')
+                ->middleware('admin.permission:admins.update_permissions');
+            Route::delete('/administrators/{administrator}', [AdminAdministratorsController::class, 'revoke'])
+                ->whereNumber('administrator')
+                ->middleware('admin.permission:admins.revoke');
+        });
+    });
 
     // Public metadata proxy; TMDB credentials remain server-side.
     Route::get('/public/media/search', [PublicMediaController::class, 'search'])

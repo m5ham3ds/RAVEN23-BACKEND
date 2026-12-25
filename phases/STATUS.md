@@ -1370,3 +1370,11 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 - [x] The website's static root social metadata is deployed separately on website SHA 9e7b0d22074fde7c3aadf51fc171abeaff281615; Website checks #51811938957 and Pages deployment #51811937061 both SUCCESS.
 - [x] Latest app parser bounds tests and ARM64 APK workflow #51816390694 passed on app SHA 0778a64eb384f9928478439551a3dc1f5bb43b9f; Laravel HTTP Integration #51816390695 also passed. The RAVEN23-apk artifact was generated (45,013,412 bytes; ID 17861675123).
 - [ ] Real WhatsApp card preview and device tap-through remain pending owner-device acceptance. External web tooling could not fetch the public page directly; no claim of real WhatsApp validation is made.
+
+
+## Phase19 — Unified identity and ADMIN authentication — 25 December 2026
+
+- Decision: one canonical RAVEN23 `users` identity is used by the main app and ADMIN. ADMIN access is a separate server-side membership, not a second user/password account.
+- Code slice adds separate MFA-gated admin sessions, Google ID-token entry, owner bootstrap CLI, permission-checked membership administration, and focused feature tests.
+- Main RAVEN23 app source remains untouched. Only Backend and ADMIN repositories are in scope.
+- Status: IN_PROGRESS pending CI acceptance. No production migration/deploy/bootstrap has been run. Google Android OAuth for package `com.m5ham3ds.raven23admin` still needs a stable signing SHA-1 and Google Console client registration.
