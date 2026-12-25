@@ -112,6 +112,16 @@ A different Google `sub` already attached to the email remains a conflict. An ex
 
 No public wallet-write route, checkout route, top-up route, or purchase permission is included in v1.
 
+
+
+### Public bilingual media search
+
+GET /api/v1/public/media/search?query={query}&language={en-US|ar-SA}&page={1..5} is public and read-only. It searches TMDB multi-search in the requested locale and the alternate supported locale, returns only movies and TV series, and excludes adult/person results. The response is projected to public title, overview, poster/backdrop, release, rating and genre fields. The TMDB key is never returned.
+
+The response includes query, optional corrected_query, language, page, total_pages and up to 12 results. Each result contains media_type, id, available localized/original title fields and matched_terms. A result is retained only when at least one normalized query token appears in its localized or original title. Arabic alef/hamza forms, diacritics and tatweel are normalized before matching.
+
+When exact results are weak, the server checks a cached TMDB weekly-trending title vocabulary for close spelling corrections and retries only when a safe edit-distance match exists. The corrected phrase is returned in corrected_query; no external spelling provider or browser-visible credential is used. Search requests are limited to 20 per minute per caller and TMDB responses are cached.
+
 ## Public playlist sharing
 
 ### Owner visibility control

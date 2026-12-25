@@ -266,3 +266,8 @@ The next planned slice is D5: a device-wide cross-store write barrier, aggregate
 ## Website metadata integration — 25 December 2026
 
 The RAVEN23W Pages repository is `raven23w/raven23w.github.io`. Backend work adds public read-only TMDB metadata endpoints for browser title pages while keeping the TMDB key in server environment variables. Render key/CORS setup, Pages enablement and Android App Links remain external prerequisites; see `reports/PHASE-WEB-PUBLIC-METADATA-API-2026-12-25.md`.
+
+
+## Phase 17 — Public bilingual media search API
+
+See PHASE-17-PUBLIC-BILINGUAL-MEDIA-SEARCH.md. The source adds a public read-only Laravel TMDB search proxy for English and Arabic, title-token filtering and a cached trending-title typo-correction path. It introduces no database migrations, account data access or browser credentials. Completion is gated by the four Backend CI workflows; Render deployment remains a separate owner-authorized action because Auto Deploy is disabled.

@@ -641,3 +641,8 @@ Implement the static RAVEN23W site and narrow public TMDB metadata read routes. 
 - Existing bookmark, recently-watched/playback progress, custom playlist and wellness/Viewing Insights sync engines are already present; the current APK build was disabling them through `RAVEN23_AUTH_ONLY=true`. App source now changes that flag to false and schedules a sync after interactive authentication.
 - A backend account-state snapshot contract is being added for search history, manga progress and portable app preferences. Clients must use its optimistic revisions and merge conflicts; never replace a newer server snapshot with a stale device copy.
 - Device-local credentials, source IDs, imported files and storage paths remain outside the cloud sync contract.
+
+
+## Phase 17 — Public bilingual media search API
+
+Add a provider-neutral, read-only Laravel endpoint for the RAVEN23W public website. Search TMDB in English and Arabic, merge movie/TV records, filter suggestions so at least one normalized query token occurs in the localized or original title, normalize Arabic spelling forms, and offer bounded typo correction using cached TMDB title vocabulary. Project only public title-card fields, keep TMDB credentials server-side, validate inputs, throttle requests and reuse the existing TMDB cache. No new database schema, paid service, account data or app runtime change. Completion requires all four Backend CI gates on one SHA, followed by a separately authorized Render deployment and website browser acceptance.

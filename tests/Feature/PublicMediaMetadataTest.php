@@ -154,4 +154,164 @@ class PublicMediaMetadataTest extends TestCase
 
         Http::assertSentCount(1);
     }
+
+    public function test_public_search_combines_arabic_and_english_and_only_returns_matching_movie_and_tv_titles(): void
+    {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake(function ($request) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+            if ($path !== '/3/search/multi') {
+                return Http::response([], 404);
+            }
+
+            return $request['language'] === 'en-US'
+                ? Http::response([
+                    'page' => 1,
+                    'total_pages' => 2,
+                    'results' => [
+                        ['id' => 550, 'media_type' => 'movie', 'title' => 'Fight Club', 'original_title' => 'Fight Club', 'poster_path' => '/fight.jpg'],
+                        ['id' => 110, 'media_type' => 'tv', 'name' => 'The Fight', 'original_name' => 'The Fight'],
+                        ['id' => 7, 'media_type' => 'person', 'name' => 'Brad Pitt'],
+                        ['id' => 8, 'media_type' => 'movie', 'title' => 'Unrelated Title'],
+                        ['id' => 9, 'media_type' => 'movie', 'title' => 'Adult Fight', 'adult' => true],
+                    ],
+                ])
+                : Http::response([
+                    'page' => 1,
+                    'total_pages' => 1,
+                    'results' => [
+                        ['id' => 550, 'media_type' => 'movie', 'title' => 'نادي القتال', 'original_title' => 'Fight Club'],
+                        ['id' => 12, 'media_type' => 'tv', 'name' => 'Fighting'],
+                    ],
+                ]);
+        });
+
+        $response = $this->getJson('/api/v1/public/media/search?query=fight&language=en-US')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('query', 'fight')
+            ->assertJsonPath('corrected_query', null)
+            ->assertJsonPath('results.0.title', 'Fight Club');
+
+        $results = $response->json('results');
+        $this->assertSame(
+            ['movie:550', 'tv:110', 'tv:12'],
+            array_map(fn (array $item): string => $item['media_type'].':'.$item['id'], $results),
+        );
+
+        foreach ($results as $item) {
+            $this->assertContains('fight', $item['matched_terms']);
+        }
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/search/multi')
+            && $request['api_key'] === 'test-tmdb-key'
+            && $request['include_adult'] === 'false'
+            && $request['language'] === 'en-US');
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/search/multi')
+            && $request['language'] === 'ar-SA');
+        $this->assertStringNotContainsString('test-tmdb-key', $response->getContent());
+    }
+
+    public function test_public_search_corrects_a_typo_using_cached_tmdb_title_vocabulary(): void
+    {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake(function ($request) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+            $query = $request['query'] ?? '';
+            $language = $request['language'] ?? '';
+
+            if ($path === '/3/trending/all/week') {
+                return Http::response([
+                    'results' => [
+                        ['id' => 1, 'media_type' => 'movie', 'title' => 'Avengers: Doomsday', 'original_title' => 'Avengers: Doomsday'],
+                    ],
+                ]);
+            }
+
+            if ($path === '/3/search/multi' && $query === 'avngers doomsday') {
+                return Http::response(['results' => [], 'total_pages' => 1]);
+            }
+
+            if ($path === '/3/search/multi' && $query === 'avengers doomsday') {
+                return Http::response([
+                    'total_pages' => 1,
+                    'results' => $language === 'en-US'
+                        ? [['id' => 1, 'media_type' => 'movie', 'title' => 'Avengers: Doomsday', 'original_title' => 'Avengers: Doomsday']]
+                        : [['id' => 1, 'media_type' => 'movie', 'title' => 'المنتقمون: يوم القيامة', 'original_title' => 'Avengers: Doomsday']],
+                ]);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $this->getJson('/api/v1/public/media/search?query=avngers%20doomsday&language=en-US')
+            ->assertOk()
+            ->assertJsonPath('corrected_query', 'avengers doomsday')
+            ->assertJsonPath('results.0.title', 'Avengers: Doomsday')
+            ->assertJsonCount(1, 'results');
+
+        Http::assertSentCount(5);
+    }
+
+    public function test_arabic_search_normalizes_hamza_and_diacritics_for_title_matching(): void
+    {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake(function ($request) {
+            if (parse_url($request->url(), PHP_URL_PATH) !== '/3/search/multi') {
+                return Http::response([], 404);
+            }
+
+            return $request['language'] === 'ar-SA'
+                ? Http::response([
+                    'results' => [
+                        ['id' => 77, 'media_type' => 'movie', 'title' => 'الْأَفْنْجَرْز', 'original_title' => 'Avengers'],
+                    ],
+                ])
+                : Http::response(['results' => []]);
+        });
+
+        $this->getJson('/api/v1/public/media/search?query=الافنجرز&language=ar-SA')
+            ->assertOk()
+            ->assertJsonPath('results.0.id', 77)
+            ->assertJsonPath('results.0.title', 'الْأَفْنْجَرْز');
+    }
+
+    public function test_public_search_validates_query_language_and_page_before_calling_tmdb(): void
+    {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake();
+
+        $this->getJson('/api/v1/public/media/search?query=a')->assertUnprocessable();
+        $this->getJson('/api/v1/public/media/search?query=avengers&language=fr-FR')->assertUnprocessable();
+        $this->getJson('/api/v1/public/media/search?query=avengers&page=6')->assertUnprocessable();
+        $this->getJson('/api/v1/public/media/search?query=%20%20')
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'invalid_search_request');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_public_search_uses_cached_tmdb_search_payloads(): void
+    {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake(function ($request) {
+            if (parse_url($request->url(), PHP_URL_PATH) === '/3/trending/all/week') {
+                return Http::response(['results' => []]);
+            }
+
+            return Http::response([
+                'total_pages' => 1,
+                'results' => [
+                    ['id' => 550, 'media_type' => 'movie', 'title' => 'Fight Club'],
+                ],
+            ]);
+        });
+
+        $this->getJson('/api/v1/public/media/search?query=fight')->assertOk();
+        $this->getJson('/api/v1/public/media/search?query=fight')->assertOk();
+
+        Http::assertSentCount(3);
+    }
+
 }

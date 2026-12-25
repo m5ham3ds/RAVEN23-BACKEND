@@ -1324,3 +1324,20 @@
 - Credentials, signed URLs, device identifiers, numeric Mihon source IDs and local file paths are rejected.
 - User data export advances to v4 and includes account-state documents. Account deletion cascades through the new owner foreign keys.
 - Backend contract only: Flutter owner partitioning, search/manga snapshot merge and two-device acceptance are still pending.
+
+
+## Phase 17 — Public bilingual media search API
+
+IN_PROGRESS — read-only Laravel search route, locale combination, title-token matching and cached typo correction are implemented in source; CI and Render deployment remain pending.
+
+- [x] Add GET /api/v1/public/media/search with query/language/page validation and route throttling.
+- [x] Search TMDB in en-US and ar-SA and merge duplicate movie/TV records.
+- [x] Exclude adult/person results and project only public title-card fields.
+- [x] Require at least one query token in a localized/original title.
+- [x] Normalize Arabic alef/hamza forms, diacritics and tatweel.
+- [x] Add cached trending-title edit-distance typo correction and corrected_query output.
+- [x] Add SQLite Feature coverage for bilingual matches, typo correction, Arabic normalization, validation and upstream cache reuse.
+- [x] Extend contracts/api-v1.json and contracts/API-V1.md without changing contract version or any existing route.
+- [ ] Docker/SQLite/PostgreSQL, Authentication, Security and Pint gates pass on the final code SHA.
+- [ ] Coordinate public website deployment with the new endpoint.
+- [ ] Obtain explicit production deploy authorization; Render Auto Deploy is disabled and live service remains unchanged.
