@@ -285,9 +285,11 @@ class PublicMediaMetadataTest extends TestCase
         $this->getJson('/api/v1/public/media/search?query=a')->assertUnprocessable();
         $this->getJson('/api/v1/public/media/search?query=avengers&language=fr-FR')->assertUnprocessable();
         $this->getJson('/api/v1/public/media/search?query=avengers&page=6')->assertUnprocessable();
+        // Laravel's TrimStrings/ConvertEmptyStringsToNull middleware normalizes
+        // whitespace-only input before controller validation.
         $this->getJson('/api/v1/public/media/search?query=%20%20')
             ->assertUnprocessable()
-            ->assertJsonPath('code', 'invalid_search_request');
+            ->assertJsonStructure(['message', 'errors' => ['query']]);
 
         Http::assertNothingSent();
     }
