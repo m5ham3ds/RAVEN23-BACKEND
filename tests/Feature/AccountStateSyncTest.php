@@ -110,9 +110,7 @@ class AccountStateSyncTest extends TestCase
                 'payload' => ['schema_version' => 1, 'mobile' => ['Dune'], 'tv' => []],
             ])
             ->assertOk()
-            ->assertJsonPath('server_revision', 1)
-            ->assertJsonPath('payload.app_color_index', 2)
-            ->assertJsonPath('payload.video_resolution', 3);
+            ->assertJsonPath('server_revision', 1);
 
         Auth::forgetGuards();
         $stale = $this->withToken($secondToken)
@@ -165,7 +163,9 @@ class AccountStateSyncTest extends TestCase
         $this->withToken($account['token'])
             ->postJson('/api/v1/sync/account-state', $operation)
             ->assertOk()
-            ->assertJsonPath('server_revision', 1);
+            ->assertJsonPath('server_revision', 1)
+            ->assertJsonPath('payload.app_color_index', 2)
+            ->assertJsonPath('payload.video_resolution', 3);
 
         Auth::forgetGuards();
         $this->withToken($account['token'])
