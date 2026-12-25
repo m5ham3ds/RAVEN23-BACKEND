@@ -1328,7 +1328,7 @@
 
 ## Phase 17 — Public bilingual media search API
 
-IMPLEMENTED IN SOURCE — strict title-token matching, bilingual locale search, cached typo correction, contracts and Feature tests are committed on main. The final CI rerun on the current main SHA is pending; Render deployment and public browser acceptance remain separate.
+IMPLEMENTED — backend code and tests passed all four CI gates on main SHA `649cc48ffd5b6cf287c83908fad989ecc66a36c1` (Docker #51711927119, Authentication #51711927130, Pint #51711927116, Security #51711927122). Render deployment and public browser acceptance remain pending.
 
 - [x] Add GET /api/v1/public/media/search with query/language/page validation and route throttling.
 - [x] Search TMDB in en-US and ar-SA and merge duplicate movie/TV records.
@@ -1338,7 +1338,7 @@ IMPLEMENTED IN SOURCE — strict title-token matching, bilingual locale search, 
 - [x] Add cached trending-title edit-distance typo correction and corrected_query output.
 - [x] Add SQLite Feature coverage for bilingual matches, typo correction, Arabic normalization, validation and upstream cache reuse.
 - [x] Extend contracts/api-v1.json and contracts/API-V1.md without changing contract version or any existing route.
-- [x] Docker/SQLite/PostgreSQL, Authentication, Security and Pint passed on source SHA c8c781f. A stricter title-token boundary and regression test were added on 9318f41; the four gates are rerunning against the final behavior SHA.
+- [x] Docker/SQLite/PostgreSQL, Authentication, Security and Pint all passed on final source SHA `649cc48ffd5b6cf287c83908fad989ecc66a36c1`.
 - [x] Public website search UI, English/Arabic localization, RTL and GitHub Pages deployment are implemented in RAVEN23W Phase09.
 - [ ] Confirm Render CORS_ALLOWED_ORIGINS includes the exact origin https://raven23w.github.io (no wildcard) before enabling browser search.
 - [ ] Deploy the API to the existing Render service and verify the public HTTPS route after explicit owner approval; Render Auto Deploy is disabled and the live service remains unchanged.

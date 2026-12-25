@@ -30,7 +30,7 @@ GET /api/v1/public/media/search?query={query}&language={en-US|ar-SA}&page={1..5}
 - [x] Arabic normalization and safe typo correction are covered by Feature tests.
 - [x] Query length, language and pagination are validated before upstream requests.
 - [x] Existing server-side API-key handling and TMDB response cache are reused.
-- [x] Docker/SQLite/PostgreSQL, Authentication, Security and Pint passed on source SHA c8c781f; the stricter title-token boundary and regression test on 9318f41 are now in final CI reruns.
+- [x] All four backend CI gates passed on final main SHA `649cc48ffd5b6cf287c83908fad989ecc66a36c1`: Docker #51711927119, Authentication #51711927130, Pint #51711927116, Security #51711927122.
 - [x] Website search integration, bilingual localization and GitHub Pages deployment completed in RAVEN23W Phase09.
 - [ ] Confirm exact Render CORS origin `https://raven23w.github.io` is present in `CORS_ALLOWED_ORIGINS`; do not use a wildcard.
 - [ ] Deploy the endpoint to the existing Render service and verify HTTPS after explicit owner approval. Render Auto Deploy remains disabled.
