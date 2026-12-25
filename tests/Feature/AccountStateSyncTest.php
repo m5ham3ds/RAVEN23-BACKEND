@@ -110,7 +110,9 @@ class AccountStateSyncTest extends TestCase
                 'payload' => ['schema_version' => 1, 'mobile' => ['Dune'], 'tv' => []],
             ])
             ->assertOk()
-            ->assertJsonPath('server_revision', 1);
+            ->assertJsonPath('server_revision', 1)
+            ->assertJsonPath('payload.app_color_index', 2)
+            ->assertJsonPath('payload.video_resolution', 3);
 
         Auth::forgetGuards();
         $stale = $this->withToken($secondToken)
@@ -151,7 +153,13 @@ class AccountStateSyncTest extends TestCase
             'collection' => 'account_preferences',
             'base_revision' => 0,
             'operation_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-            'payload' => ['schema_version' => 1, 'app_language' => 'ar', 'theme_mode' => 'amoled'],
+            'payload' => [
+                'schema_version' => 1,
+                'app_language' => 'ar',
+                'theme_mode' => 'amoled',
+                'app_color_index' => 2,
+                'video_resolution' => 3,
+            ],
         ];
 
         $this->withToken($account['token'])
@@ -164,7 +172,9 @@ class AccountStateSyncTest extends TestCase
             ->postJson('/api/v1/sync/account-state', $operation)
             ->assertOk()
             ->assertJsonPath('replayed', true)
-            ->assertJsonPath('server_revision', 1);
+            ->assertJsonPath('server_revision', 1)
+            ->assertJsonPath('payload.app_color_index', 2)
+            ->assertJsonPath('payload.video_resolution', 3);
 
         Auth::forgetGuards();
         $operation['payload']['theme_mode'] = 'dark';

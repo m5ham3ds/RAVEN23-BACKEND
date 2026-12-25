@@ -157,7 +157,7 @@ class AccountStateSyncController extends Controller
         $allowed = match ($collection) {
             'search_history' => ['mobile', 'tv', 'cleared_at_utc', 'schema_version'],
             'manga_state' => ['schema_version', 'progress', 'saved_works', 'reading_statuses', 'work_preferences', 'bindings', 'reader_settings'],
-            'account_preferences' => ['schema_version', 'app_language', 'theme_mode', 'material3', 'default_home', 'adult_mode', 'country', 'subtitle_language', 'subtitle_mode', 'subtitle_text_style', 'subtitle_size', 'subtitle_foreground', 'subtitle_background', 'custom_app_color', 'image_quality', 'preferred_audio_language'],
+            'account_preferences' => ['schema_version', 'app_language', 'theme_mode', 'material3', 'default_home', 'adult_mode', 'country', 'subtitle_language', 'subtitle_mode', 'subtitle_text_style', 'subtitle_size', 'subtitle_foreground', 'subtitle_background', 'custom_app_color', 'app_color_index', 'image_quality', 'video_resolution', 'preferred_audio_language'],
             default => [],
         };
         $unknown = array_values(array_diff(array_keys($payload), $allowed));

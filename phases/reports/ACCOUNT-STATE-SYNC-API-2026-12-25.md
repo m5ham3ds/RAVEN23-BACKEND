@@ -17,3 +17,8 @@ The account export format is v4 and includes account-state documents. Both new t
 ## Important status
 
 This commit provides the backend contract only. It does not claim Flutter integration or cross-device restore is complete. The next app phase must partition local state by authenticated owner, import existing guest/local data safely, add timestamp-aware merges, schedule upload/pull, and test two devices plus account switching before claiming completion.
+
+
+## Account preference allowlist synchronization addendum
+
+The allowlist and Feature regression now explicitly accept and round-trip `app_color_index` and `video_resolution`. These fields are safe UI preference values, not device identifiers or source credentials. The API continues to reject all unknown and sensitive fields. The matching Flutter exporter/importer stores both values in each owner's preference namespace.
