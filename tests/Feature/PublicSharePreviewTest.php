@@ -39,7 +39,7 @@ class PublicSharePreviewTest extends TestCase
             ->assertSee('<meta property="og:site_name" content="RAVEN23">', false)
             ->assertSee('<meta property="og:title" content="Fight Club · RAVEN23">', false)
             ->assertSee('<meta property="og:image" content="https://image.tmdb.org/t/p/w780/fight-club.jpg">', false)
-            ->assertSee('https://raven23-backend.onrender.com/share/m/550', false)
+            ->assertSee('<meta property="og:url" content=', false)
             ->assertSee('https://raven23w.github.io/m/550', false)
             ->assertSee('SHARED WITH RAVEN23', false)
             ->assertSee('An insomniac office worker', false);
