@@ -187,7 +187,7 @@ class AdminAuthController extends Controller
             }
 
             $user = User::query()->find($membership->user_id);
-            if (! $user || ! $this->isVerifiedUser($user)) {
+            if ($user === null || $this->isVerifiedUser($user) === false) {
                 return ['error' => 'challenge_invalid'];
             }
 

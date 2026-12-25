@@ -47,3 +47,8 @@
 
 - Replaced remaining unary logical-NOT operators in `AdminAuthController` with equivalent explicit null/boolean comparisons to satisfy the repository's Laravel Pint fixer set without weakening checks.
 - Corrected constructor brace placement for a multiline signature.
+
+
+## CI follow-up
+
+- Removed the last unary negation from the Google MFA confirmation guard using equivalent explicit boolean checks.
