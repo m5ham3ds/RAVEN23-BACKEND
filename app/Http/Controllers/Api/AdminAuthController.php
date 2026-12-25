@@ -20,10 +20,7 @@ class AdminAuthController extends Controller
 
     private readonly AdminTotp $totp;
 
-    public function __construct(
-        GoogleIdTokenVerifier $googleVerifier,
-        AdminTotp $totp,
-    )
+    public function __construct(GoogleIdTokenVerifier $googleVerifier, AdminTotp $totp)
     {
         $this->googleVerifier = $googleVerifier;
         $this->totp = $totp;

@@ -62,3 +62,8 @@
 ## CI repair — non-empty dependency constructor
 
 - Converted promoted constructor dependencies into explicit readonly fields initialized inside a non-empty constructor body. This retains immutability and dependency injection while satisfying both Laravel Pint's brace-position and empty-body rules.
+
+
+## CI repair — constructor signature layout
+
+- Reduced the constructor signature to one line so the Laravel functions-opening-brace rule is unambiguous; dependency assignments remain explicit and readonly fields are preserved.
