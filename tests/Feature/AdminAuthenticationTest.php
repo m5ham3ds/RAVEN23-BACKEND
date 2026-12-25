@@ -310,7 +310,8 @@ class AdminAuthenticationTest extends TestCase
     public function test_owner_can_grant_existing_verified_user_a_scoped_membership(): void
     {
         $owner = $this->user('owner@example.test');
-        $ownerMembership = $this->membership($owner, 'owner');
+        $ownerSecret = app(AdminTotp::class)->generateSecret();
+        $ownerMembership = $this->membership($owner, 'owner', [], $ownerSecret, true);
         DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $owner->id]);
         $token = $this->issueSession($owner, $ownerMembership);
 
