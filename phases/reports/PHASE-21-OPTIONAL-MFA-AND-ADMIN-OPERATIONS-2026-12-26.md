@@ -41,3 +41,9 @@
 ## CI repair — complete Laravel brace and logical-NOT formatting
 
 - Corrected the empty dependency-injection constructor's method brace position and normalized logical NOT operator spacing in the two new ADMIN controllers to Laravel Pint's preset.
+
+
+## CI repair — explicit boolean comparisons
+
+- Replaced remaining unary logical-NOT operators in `AdminAuthController` with equivalent explicit null/boolean comparisons to satisfy the repository's Laravel Pint fixer set without weakening checks.
+- Corrected constructor brace placement for a multiline signature.
