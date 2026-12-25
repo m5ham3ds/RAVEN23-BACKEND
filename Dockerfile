@@ -22,6 +22,9 @@ RUN set -eu; \
     for file in composer.json composer.lock artisan bootstrap/app.php bootstrap/providers.php \
       public/index.php routes/api.php routes/web.php \
       app/Http/Controllers/Api/AuthController.php app/Http/Controllers/Api/HealthController.php \
+      app/Http/Controllers/Api/AdminAuthController.php app/Http/Controllers/Api/AdminAdministratorsController.php \
+      app/Http/Controllers/Api/AdminOperationsController.php app/Http/Controllers/Api/AdminReleasesController.php \
+      app/Http/Middleware/AuthenticateAdminSession.php \
       app/Http/Controllers/Api/AccountStateSyncController.php \
       app/Http/Controllers/Api/AccountStateSyncController.php \
       app/Http/Middleware/RequestCorrelationId.php app/Providers/AppServiceProvider.php \
@@ -52,6 +55,9 @@ RUN set -eu; \
       app/Services/Storage/PrivateMediaMigrationJournal.php app/Services/Storage/PrivateMediaMigrationSnapshotService.php \
       database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php tests/Feature/PrivateMediaMigrationSnapshotTest.php \
       database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
+      database/migrations/2026_12_25_000028_create_admin_access_tables.php \
+      database/migrations/2026_12_26_000029_create_admin_releases_table.php \
+      tests/Feature/AdminAuthenticationTest.php \
       database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
       tests/Integration/PostgresAuthLifecycleTest.php tests/Integration/PostgresNotificationOutboxTest.php tests/Integration/PostgresUserMediaTest.php \
       tests/Integration/S3PrivateObjectStorageTest.php tests/Fixtures/ConcurrentWellnessSyncWorker.php docker/Caddyfile docker/entrypoint.sh \

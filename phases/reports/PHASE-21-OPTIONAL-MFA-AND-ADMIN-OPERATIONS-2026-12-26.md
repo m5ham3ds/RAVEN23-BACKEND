@@ -24,3 +24,10 @@
 - Existing enabled MFA still gates session issuance.
 - Owner can read dashboard/users/notifications/runtime/audit and manage a release draft.
 - Ordinary Sanctum-token denial, membership and permission checks remain in the existing regression suite.
+
+
+## CI repair — first Phase21 validation
+
+- Authentication regression suite passed (run #51860892086; 261 tests / 2,763 assertions in Docker feature suite).
+- Pint run #51860892005 identified three style-only corrections: optional-MFA boolean negation spacing, an imported `Str` symbol in the release controller, and ordered route imports.
+- The portable Docker required-file manifest now explicitly verifies the new ADMIN controllers, middleware, release migration 029 and focused feature tests, so later builds cannot silently omit the new release files.

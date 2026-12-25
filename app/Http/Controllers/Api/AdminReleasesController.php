@@ -7,6 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AdminReleasesController extends Controller
 {
@@ -178,7 +179,7 @@ class AdminReleasesController extends Controller
     {
         $membership = $request->attributes->get('raven23_admin_membership');
         DB::table('admin_audit_logs')->insert([
-            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'id' => (string) Str::uuid(),
             'actor_membership_id' => (int) $membership->id,
             'event' => $event,
             'subject_membership_id' => null,

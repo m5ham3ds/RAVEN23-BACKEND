@@ -294,11 +294,11 @@ class AdminAuthController extends Controller
 
         // MFA is opt-in for each administrator membership. A disabled factor
         // must never create a challenge or disclose a pending enrollment seed.
-        if (!(bool) $membership->mfa_enabled) {
+        if (! (bool) $membership->mfa_enabled) {
             return $this->issueAdminSession($user, $membership, $method);
         }
 
-        if (!$membership->mfa_secret || $membership->mfa_confirmed_at === null) {
+        if (! $membership->mfa_secret || $membership->mfa_confirmed_at === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'Administrator MFA is enabled but is not correctly enrolled. Contact the RAVEN23 owner.',

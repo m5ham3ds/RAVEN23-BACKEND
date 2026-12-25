@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\AccountStateSyncController;
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
+use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminOperationsController;
 use App\Http\Controllers\Api\AdminReleasesController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
 use App\Http\Controllers\Api\EntitlementController;
