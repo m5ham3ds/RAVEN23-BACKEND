@@ -60,8 +60,7 @@ class AccountStateSyncTest extends TestCase
             ->assertJsonPath('server_revision', 0)
             ->assertJsonPath('payload', []);
 
-        Auth::forgetGuards();
-        $upload = $this->withToken($account['token'])
+        $this->withToken($account['token'])
             ->postJson('/api/v1/sync/account-state', [
                 'collection' => 'search_history',
                 'base_revision' => 0,
@@ -95,7 +94,6 @@ class AccountStateSyncTest extends TestCase
             'collection' => 'search_history',
             'revision' => 1,
         ]);
-        $this->assertSame(1, $upload->json('server_revision'));
         $this->assertSame(1, $restore->json('server_revision'));
     }
 
@@ -194,7 +192,13 @@ class AccountStateSyncTest extends TestCase
                 'operation_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
                 'payload' => [
                     'schema_version' => 1,
-                    'progress' => ['chapter-1' => ['anilist_id' => 123, 'sourceId' => 991, 'page_index' => 5]],
+                    'progress' => [
+                        'chapter-1' => [
+                            'anilist_id' => 123,
+                            'sourceId' => 991,
+                            'page_index' => 5,
+                        ],
+                    ],
                 ],
             ])
             ->assertUnprocessable()

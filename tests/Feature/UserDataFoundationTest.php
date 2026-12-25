@@ -185,6 +185,13 @@ class UserDataFoundationTest extends TestCase
             'locale' => 'ar',
             'timezone' => 'Africa/Khartoum',
         ])->assertOk();
+
+        $this->withToken($first['token'])->postJson('/api/v1/sync/account-state', [
+            'collection' => 'search_history',
+            'base_revision' => 0,
+            'operation_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'payload' => ['schema_version' => 1, 'mobile' => ['Dune'], 'tv' => []],
+        ])->assertOk();
         $this->withToken($first['token'])->postJson('/api/v1/sync/account-state', [
             'collection' => 'search_history',
             'base_revision' => 0,
@@ -218,7 +225,8 @@ class UserDataFoundationTest extends TestCase
             ->getJson('/api/v1/user/data-export')
             ->assertOk()
             ->assertJsonPath('data.account.id', $second['id'])
-            ->assertJsonCount(1, 'data.devices');
+            ->assertJsonCount(1, 'data.devices')
+            ->assertJsonPath('data.account_state.search_history.payload.mobile.0', 'Dune');
     }
 
     public function test_same_installation_updates_one_account_device_record(): void

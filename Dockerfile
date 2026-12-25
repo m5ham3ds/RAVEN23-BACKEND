@@ -23,6 +23,7 @@ RUN set -eu; \
       public/index.php routes/api.php routes/web.php \
       app/Http/Controllers/Api/AuthController.php app/Http/Controllers/Api/HealthController.php \
       app/Http/Controllers/Api/AccountStateSyncController.php \
+      app/Http/Controllers/Api/AccountStateSyncController.php \
       app/Http/Middleware/RequestCorrelationId.php app/Providers/AppServiceProvider.php \
       app/Models/UserProfile.php app/Models/UserPreference.php app/Models/UserDevice.php \
       app/Models/UserMedia.php app/Jobs/DeletePrivateObjectJob.php app/Jobs/DeliverNotificationOutboxJob.php app/Http/Controllers/Api/UserMediaController.php app/Console/Commands/CleanupOrphanedPrivateMedia.php app/Console/Commands/DispatchPendingNotificationOutbox.php \
@@ -42,6 +43,7 @@ RUN set -eu; \
       app/Notifications/EmailVerificationNotification.php app/Notifications/PasswordResetNotification.php \
       tests/TestCase.php tests/Feature/AuthLifecycleTest.php tests/Feature/UserDataFoundationTest.php \
       tests/Feature/AccountStateSyncTest.php \
+      tests/Feature/AccountStateSyncTest.php \
       tests/Feature/UserDataFoundationMigrationTest.php \
       tests/Feature/LaravelFoundationTest.php tests/Feature/RuntimeHealthTest.php \
       tests/Feature/SecurityResponseTest.php tests/Feature/QueuedNotificationsTest.php tests/Fixtures/IdempotentNotificationOutboxTransportFake.php tests/Fixtures/TransientFailingNotificationOutboxTransportFake.php tests/Feature/PrivateObjectStorageTest.php tests/Feature/UserMediaTest.php \
@@ -49,6 +51,7 @@ RUN set -eu; \
       app/Services/Storage/PrivateMediaMigrationManifestBuilder.php tests/Feature/PrivateMediaMigrationManifestBuilderTest.php \
       app/Services/Storage/PrivateMediaMigrationJournal.php app/Services/Storage/PrivateMediaMigrationSnapshotService.php \
       database/migrations/2026_11_28_000020_create_private_media_migration_journal_tables.php tests/Feature/PrivateMediaMigrationSnapshotTest.php \
+      database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
       database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
       tests/Integration/PostgresAuthLifecycleTest.php tests/Integration/PostgresNotificationOutboxTest.php tests/Integration/PostgresUserMediaTest.php \
       tests/Integration/S3PrivateObjectStorageTest.php tests/Fixtures/ConcurrentWellnessSyncWorker.php docker/Caddyfile docker/entrypoint.sh \
