@@ -656,3 +656,8 @@ Before the public website can call the new endpoint from a browser, the existing
 ## Phase 17 live-search rate-limit remediation — 25 December 2026
 
 Render request logs confirmed a burst problem rather than missing TMDB configuration/CORS: 100 requests were observed in one minute, 99 HTTP 429 and one HTTP 200. The public route budget is now 60/minute; the browser uses 650ms debounce, 1.3s minimum spacing, a 2-minute/30-entry query cache, Arabic IME composition handling and localized Retry-After feedback. Backend main SHA `27fb64fdcb3a33a47bc39f8f6e66d20b7ed155fc` passed Docker #51723394414, Authentication #51723394468, Pint #51723394380 and Security #51723394356; Render deploy `dep-dcmut9lckfvc7389hr20` is LIVE. Exact Pages CORS origin was observed in response headers. A fresh user search request after the latest deployment remains the final live-acceptance check.
+
+
+## Phase 18 — Server-rendered social share previews — 25 December 2026
+
+Replace JavaScript-only dynamic metadata for newly generated media-share URLs with initial HTML from Laravel. Support movie, series, season and episode URLs, emit Open Graph/Twitter fields and TMDB artwork, and keep the visible web fallback on the official Pages media route so Android App Links still work. Update the official site root preview to a JPEG Open Graph asset. A Render-hosted preview URL is the no-new-cost option while the project has no custom domain; the hostname remains visible until a project-owned domain is configured. Automated tests and real WhatsApp acceptance are required.

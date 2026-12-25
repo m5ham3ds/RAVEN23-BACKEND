@@ -231,3 +231,13 @@ An unknown, foreign-owner, wrong-entity, or out-of-window cursor returns HTTP 40
     }
 
 Clients must discard the incomplete page sequence and request a fresh full snapshot. They must not treat an empty page from an invalid cursor as proof that synchronization is complete. Valid v1 pagination parameters and successful response shapes remain unchanged. Integer cursors are transitional and are not cryptographically bound; the opt-in v2 contract uses signed owner/domain/device-bound opaque cursors.
+
+
+## Server-rendered social share previews (web routes, outside API v1)
+
+The web application exposes public, read-only HTML routes for messaging and social link crawlers:
+
+- GET /share/m/{movieId}: movie title, short overview and poster.
+- GET /share/t/{shareId}: series, season or episode title, short overview and poster/still; shareId uses {seriesId}[.{seasonNumber}[.{episodeNumber}]].
+
+These routes reuse the public TMDB metadata projection/cache and return initial HTML containing Open Graph and Twitter Card metadata. The page links to the equivalent canonical https://raven23w.github.io/m/{movieId} or /t/{shareId} route for the full browser page and existing Android App Links. They are ordinary web routes, not additions to the /api/v1 JSON manifest.

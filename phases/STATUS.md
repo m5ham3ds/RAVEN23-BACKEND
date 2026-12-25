@@ -1344,3 +1344,13 @@ IMPLEMENTED / DEPLOYED — backend source, API tests and all four CI gates passe
 - [x] Website search pacing and responsive RTL repair deployed in RAVEN23W on site SHA `6c460ca144d675bb0bc42ae214d51d5200c7c6a2`.
 - [x] Render CORS response confirmed `Access-Control-Allow-Origin: https://raven23w.github.io`.
 - [ ] Observe a fresh end-user/browser search after the latest deployment and confirm HTTP 200 suggestions. No new search request was present in Render logs after the final deploy at report time.
+
+
+## Phase 18 — Server-rendered social share previews — 25 December 2026
+
+- Added public HTML preview routes for shared movies and series/seasons/episodes under /share/m/{id} and /share/t/{id[.season[.episode]]}.
+- Laravel reuses the existing cached TMDB metadata proxy and emits title, concise synopsis, poster/still image, canonical website destination, Open Graph and Twitter Card metadata in the initial HTML response. Social crawlers do not need JavaScript.
+- Normal visitors receive a responsive RAVEN23-branded page with a direct handoff to the official Pages URL, preserving the existing Android App Links destination.
+- The generated share links are provided by the app to the backend preview host. The preview card is branded, but the visible link domain remains the Render hostname until a custom domain is configured.
+- Website homepage metadata now uses a JPEG Open Graph image rather than SVG, while retaining the SVG favicon.
+- Automated coverage is added for movie and episode metadata, malformed routes, upstream failures, app URL parsing and share URL generation. Acceptance requires Backend four-gate CI, Website checks/Pages and Android build workflows on their respective final main commits, followed by a real WhatsApp test.

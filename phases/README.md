@@ -281,3 +281,8 @@ The Laravel runtime must explicitly allow `https://raven23w.github.io` in `CORS_
 ## Phase 17 operational update
 
 The public search endpoint is deployed on Render with a 60/minute route budget. The website spaces autocomplete requests (650ms debounce / 1.3s minimum interval), caches recent results, pauses during Arabic IME composition and gives a localized Retry-After message for 429 responses. The deployed CORS response confirms the exact Pages origin. See Phase 17 and D-066 for CI and deployment evidence.
+
+
+## Phase 18 — Server-rendered social share previews
+
+See PHASE-18-SERVER-RENDERED-SOCIAL-SHARE-PREVIEWS-2026-12-25.md. Laravel serves complete Open Graph/Twitter metadata in the initial HTML for shared movie, series, season and episode links. The pages display TMDB artwork and concise text, with a branded RAVEN23 handoff to the official website route. No new database, paid provider or secret is introduced.
