@@ -237,6 +237,11 @@ class AccountStateSyncTest extends TestCase
             ->assertJsonPath('payload', []);
 
         $this->assertDatabaseCount('user_account_state_documents', 2);
-        $this->assertDatabaseCount('user_account_state_operations', 0);
+        $this->assertDatabaseCount('user_account_state_operations', 1);
+        $this->assertDatabaseHas('user_account_state_operations', [
+            'user_id' => $first['id'],
+            'collection' => 'manga_state',
+            'operation_id' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        ]);
     }
 }
