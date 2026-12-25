@@ -297,3 +297,8 @@ See PHASE-18-SERVER-RENDERED-SOCIAL-SHARE-PREVIEWS-2026-12-25.md. Laravel serves
 **نتيجة CI:** اكتملت جميع بوابات Backend على SHA `8d3f6faffba124b17dcbe897dbff3b852349c5e4` بنجاح: Docker #51836968057، Authentication #51836968158، Pint #51836968137، Security #51836968097، وتوقيع release evidence. اجتاز rehearsal Neon جميع 32 migration وسيناريو النسخ الاحتياطي والاستعادة والـrollback على بيانات اصطناعية.
 
 **حدود الإثبات:** لا Deploy أو migration على قاعدة الإنتاج، ولم ينفذ bootstrap للمالك. لا يزال إعداد Android OAuth الخاص بحزمة ADMIN وبصمة شهادة توقيع ثابتة متطلبًا خارجيًا. إغلاق شريحة الكود وCI لا يعني التحقق الواقعي بعد النشر.
+
+
+## Phase19 production activation — 25 December 2026
+
+The additive ADMIN migration is live in Neon production (batch 7). The existing verified owner-selected account `msalah564s@gmail.com` (user 249) is the only active owner membership (membership 1), registry-bound and audit-logged. MFA remains unenrolled until the first ADMIN sign-in. Render's one-off migration URL and flag were cleared after the migration and the cleanup deploy is live. ADMIN client API/Google OAuth signing repair and the exact APK artifact/SHA-1 are documented in `RAVEN23-ADMIN/phases/PHASE-20-ADMIN-LOGIN-REPAIR-2026-12-25.md`.

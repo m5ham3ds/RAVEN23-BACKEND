@@ -72,3 +72,10 @@ The code path is independent of Firebase Auth and sends only Google's ID token t
 All backend acceptance gates passed on `8d3f6faffba124b17dcbe897dbff3b852349c5e4`: Docker #51836968057, Authentication Regression #51836968158, Pint #51836968137, Security #51836968097, and trusted-main signed release evidence. The Docker job also passed the updated Neon PostgreSQL 18 rehearsal for all 32 repository migrations and the synthetic backup/restore + isolated rollback checks.
 
 This does not claim production deployment or migration. Google Android OAuth remains contingent on the ADMIN-specific Android client and stable release-signing SHA-1.
+
+
+## Production activation — 25 December 2026
+
+The migration `2026_12_25_000028_create_admin_access_tables` was applied to Neon production using the isolated Render one-off migration path and the existing `raven23_migrator` role. Render confirmed migration completion; all five new admin tables exist. The owner-selected existing user `msalah564s@gmail.com` (id 249) now has the only active owner membership (id 1), bound in `admin_owner_registry` and recorded in `admin_audit_logs`. MFA intentionally remains unenrolled until first sign-in. No account/password was created or changed.
+
+The temporary migration URL and one-off flag were emptied after migration; cleanup deploy `dep-dcnctgl6e07s73fj35r0` is live. Backend CI acceptance remains the exact SHA recorded above. See `reports/PHASE-19-PRODUCTION-ADMIN-ACTIVATION-2026-12-25.md`.

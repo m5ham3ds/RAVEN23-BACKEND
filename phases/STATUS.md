@@ -1377,7 +1377,7 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 - Decision: one canonical RAVEN23 `users` identity is used by the main app and ADMIN. ADMIN access is a separate server-side membership, not a second user/password account.
 - Code slice adds separate MFA-gated admin sessions, Google ID-token entry, owner bootstrap CLI, permission-checked membership administration, and focused feature tests.
 - Main RAVEN23 app source remains untouched. Only Backend and ADMIN repositories are in scope.
-- Status: CODE + CI ACCEPTED on backend SHA `8d3f6faffba124b17dcbe897dbff3b852349c5e4`; Docker, Authentication Regression, Pint and Security all passed, including trusted-main release evidence signing. The exact run IDs and Neon rehearsal result are recorded below. No production migration/deploy/bootstrap has been run. Google Android OAuth for package `com.m5ham3ds.raven23admin` still needs a stable signing SHA-1 and Google Console client registration.
+- Status: CODE + CI ACCEPTED on backend SHA `8d3f6faffba124b17dcbe897dbff3b852349c5e4`; Docker, Authentication Regression, Pint and Security passed, including trusted-main release evidence signing. Production migration `2026_12_25_000028_create_admin_access_tables` is applied in Neon production (batch 7); the five admin tables exist. The owner-approved account `msalah564s@gmail.com` (user 249) has the sole active owner membership (membership 1) and an audit event; MFA awaits first ADMIN sign-in. Render's temporary migration URL/one-off flag were cleared and cleanup deploy `dep-dcnctgl6e07s73fj35r0` is live. Google Android OAuth still requires an Android client for package `com.m5ham3ds.raven23admin` and verified signer SHA-1 `3c9edb8672aaddff3d3dcb653803580fc3ba2d6a` from ADMIN CI.
 
 
 ## CI acceptance — 25 December 2026
@@ -1392,3 +1392,13 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 - The Neon rehearsal confirms 32 current migrations (24 pending applied against the synthetic 9-row legacy ledger, with the historical orphan row retained; final ledger count 33). This is a disposable PostgreSQL CI fixture only.
 
 **Phase19 code/CI gate: PASS.** Production deployment, production migration, and owner bootstrap are not included in CI and have not been run.
+
+
+## Phase19 production activation — 25 December 2026
+
+- Render production migration deploy `dep-dcncsemc6qcc73d0fn4g` succeeded at 2026-12-25 20:13:23 UTC; logs recorded `Release migrations completed successfully.`
+- Neon project `old-forest-30208548`, production branch `br-lively-sound-ak7ixm0b`: migration `2026_12_25_000028_create_admin_access_tables` is in batch 7 and all five admin tables are present.
+- The pre-existing verified, non-guest Google-linked user `msalah564s@gmail.com` (user ID 249) was granted the sole active `owner` membership (membership ID 1) inside a guarded transaction. `admin_owner_registry.user_id=249`; `admin_audit_logs` contains `admin.owner.bootstrapped`. No duplicate user, password change, or normal Sanctum session was created.
+- MFA remains disabled/un-enrolled until first ADMIN login; the API supplies the TOTP enrollment seed only after credential proof and before session issuance.
+- Temporary Render variables `DB_MIGRATION_URL` and `RAVEN23_RUN_MIGRATIONS_ON_START` were set empty after the successful migration; cleanup deploy `dep-dcnctgl6e07s73fj35r0` ended live at 2026-12-25 20:15:39 UTC.
+- Admin client login repair and verified APK are recorded in the RAVEN23-ADMIN Phase20 report. The primary RAVEN23 app repository remains untouched.
