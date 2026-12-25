@@ -302,3 +302,8 @@ See PHASE-18-SERVER-RENDERED-SOCIAL-SHARE-PREVIEWS-2026-12-25.md. Laravel serves
 ## Phase19 production activation — 25 December 2026
 
 The additive ADMIN migration is live in Neon production (batch 7). The existing verified owner-selected account `msalah564s@gmail.com` (user 249) is the only active owner membership (membership 1), registry-bound and audit-logged. MFA remains unenrolled until the first ADMIN sign-in. Render's one-off migration URL and flag were cleared after the migration and the cleanup deploy is live. ADMIN client API/Google OAuth signing repair and the exact APK artifact/SHA-1 are documented in `RAVEN23-ADMIN/phases/PHASE-20-ADMIN-LOGIN-REPAIR-2026-12-25.md`.
+
+
+## Phase21 — Optional MFA and operational admin modules — 26 December 2026
+
+ADMIN TOTP is now opt-in. Disabled MFA returns a direct ADMIN session after the existing RAVEN23 first-factor identity and active membership checks; enabled MFA still requires verification. ADMIN now has authenticated, permission-scoped operational endpoints for overview, users, notification queue metadata, runtime diagnostics, audit history, and a release catalog with controlled lifecycle actions. Notification payloads and device tokens are never exposed. The release catalog is admin-managed metadata only; the primary mobile app update flow was not changed. See `phases/reports/PHASE-21-OPTIONAL-MFA-AND-ADMIN-OPERATIONS-2026-12-26.md`.

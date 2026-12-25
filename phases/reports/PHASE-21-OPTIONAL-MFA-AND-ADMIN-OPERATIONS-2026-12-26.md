@@ -1,0 +1,26 @@
+# Phase 21 — Optional MFA and working operations surfaces — 26 December 2026
+
+## Scope
+- ADMIN and Backend only, both on `main`.
+- The primary `m5ham3ds/RAVEN23` repository remains untouched.
+
+## Authentication decision
+- Password and Google authenticate the existing canonical RAVEN23 user identity.
+- Active administrator membership remains mandatory; ordinary Sanctum tokens remain rejected.
+- TOTP is now opt-in per administrator membership. With `mfa_enabled=false`, successful first-factor authentication returns a short-lived, hashed-at-rest ADMIN session directly and creates no TOTP challenge or setup secret.
+- With `mfa_enabled=true`, login continues to require the already-enrolled TOTP challenge and verification.
+- The middleware accepts a session without MFA only when that membership has MFA disabled; enabled but unconfirmed or missing-secret memberships fail closed.
+
+## Operational API surfaces
+- Overview uses real aggregate counts from users, devices, push subscriptions, notification outbox, memberships and sessions.
+- Users has permission-checked search and pagination and exposes account/profile metadata only; it does not expose passwords, Google subjects, bearer tokens or push tokens.
+- Notifications reports outbox status, delivery metadata and subscription counts. Encrypted payloads and provider tokens are never selected. Push delivery remains disabled/deferred under D-050/D-051.
+- Runtime configuration reports non-secret service health/configuration metadata only.
+- Audit log resolves actor/subject identity and redacts sensitive metadata keys.
+- Release management adds a forward-only release catalog with draft/publish/block/restore actions and audit entries. This catalog is admin-managed metadata; it is not yet wired into the primary mobile app's update flow, which remains out of scope.
+
+## Tests
+- Password login without MFA must return a session directly and no challenge.
+- Existing enabled MFA still gates session issuance.
+- Owner can read dashboard/users/notifications/runtime/audit and manage a release draft.
+- Ordinary Sanctum-token denial, membership and permission checks remain in the existing regression suite.

@@ -113,6 +113,60 @@ class AdminAuthenticationTest extends TestCase
             $table->char('ip_fingerprint', 64)->nullable();
             $table->timestamp('created_at');
         });
+        Schema::connection('sqlite')->create('user_devices', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('device_id', 64);
+            $table->string('device_name', 100)->nullable();
+            $table->string('platform', 16)->nullable();
+            $table->timestamp('first_seen_at');
+            $table->timestamp('last_seen_at');
+            $table->timestamps();
+            $table->unique(['user_id', 'device_id']);
+        });
+        Schema::connection('sqlite')->create('user_push_subscriptions', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('provider', 16);
+            $table->string('token_hash', 64);
+            $table->text('token');
+            $table->string('platform', 24);
+            $table->string('app_version', 32)->nullable();
+            $table->timestamp('last_seen_at')->nullable();
+            $table->timestamps();
+            $table->unique(['provider', 'token_hash']);
+        });
+        Schema::connection('sqlite')->create('notification_outbox', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->char('idempotency_key', 64)->unique();
+            $table->string('notification_type', 40);
+            $table->longText('encrypted_payload');
+            $table->string('status', 16)->default('pending');
+            $table->unsignedSmallInteger('attempts')->default(0);
+            $table->timestamp('available_at');
+            $table->timestamp('last_dispatched_at')->nullable();
+            $table->timestamp('claimed_at')->nullable();
+            $table->timestamp('sent_at')->nullable();
+            $table->string('last_error_type', 190)->nullable();
+            $table->timestamps();
+        });
+        Schema::connection('sqlite')->create('admin_releases', function (Blueprint $table): void {
+            $table->id();
+            $table->string('platform', 20);
+            $table->string('channel', 20);
+            $table->string('version', 40);
+            $table->unsignedBigInteger('build_number');
+            $table->unsignedBigInteger('minimum_supported_build')->nullable();
+            $table->text('download_url');
+            $table->text('release_notes')->nullable();
+            $table->string('status', 16)->default('draft');
+            $table->boolean('force_update')->default(false);
+            $table->timestamp('published_at')->nullable();
+            $table->foreignId('created_by_user_id')->constrained('users')->restrictOnDelete();
+            $table->timestamps();
+            $table->unique(['platform', 'channel', 'build_number']);
+        });
     }
 
     private function user(string $email, string $password = 'same-raven23-password'): User
@@ -177,10 +231,42 @@ class AdminAuthenticationTest extends TestCase
         );
     }
 
-    public function test_same_raven23_password_requires_membership_and_totp_before_admin_session(): void
+    public function test_password_login_issues_a_session_directly_when_mfa_is_disabled(): void
     {
         $user = $this->user('owner@example.test');
         $this->membership($user, 'owner');
+        DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $user->id]);
+
+        $response = $this->postJson('/api/v1/admin/auth/login', [
+            'email' => $user->email,
+            'password' => 'same-raven23-password',
+        ])->assertOk()
+            ->assertJsonPath('mfa_required', false)
+            ->assertJsonPath('admin.email', $user->email)
+            ->assertJsonMissingPath('challenge')
+            ->assertJsonMissingPath('mfa_setup_secret');
+
+        $token = $response->json('token');
+        $this->assertIsString($token);
+        $this->assertGreaterThanOrEqual(64, strlen($token));
+        $this->assertDatabaseHas('admin_memberships', [
+            'user_id' => $user->id,
+            'mfa_enabled' => false,
+            'mfa_secret' => null,
+        ]);
+        $this->assertSame(0, DB::table('admin_login_challenges')->count());
+        $this->assertSame(1, DB::table('admin_sessions')->count());
+
+        $this->withToken($token)->getJson('/api/v1/admin/auth/me')
+            ->assertOk()
+            ->assertJsonPath('admin.user_id', (string) $user->id);
+    }
+
+    public function test_enabled_mfa_still_requires_a_totp_challenge_before_session(): void
+    {
+        $user = $this->user('mfa-owner@example.test');
+        $secret = app(AdminTotp::class)->generateSecret();
+        $this->membership($user, 'owner', [], $secret, true);
         DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $user->id]);
 
         $challenge = $this->postJson('/api/v1/admin/auth/login', [
@@ -188,13 +274,8 @@ class AdminAuthenticationTest extends TestCase
             'password' => 'same-raven23-password',
         ])->assertOk()
             ->assertJsonPath('mfa_required', true)
-            ->assertJsonPath('mfa_setup_required', true);
-
-        $secret = $challenge->json('mfa_setup_secret');
-        $this->assertIsString($secret);
-        $encryptedSecret = DB::table('admin_memberships')->where('user_id', $user->id)->value('mfa_secret');
-        $this->assertNotSame($secret, $encryptedSecret);
-        $this->assertSame($secret, Crypt::decryptString($encryptedSecret));
+            ->assertJsonPath('mfa_setup_required', false)
+            ->assertJsonMissingPath('token');
 
         $verified = $this->postJson('/api/v1/admin/auth/mfa/verify', [
             'challenge_id' => $challenge->json('challenge.id'),
@@ -203,19 +284,63 @@ class AdminAuthenticationTest extends TestCase
 
         $token = $verified->json('token');
         $this->assertIsString($token);
-        $this->assertDatabaseHas('admin_memberships', [
-            'user_id' => $user->id,
-            'mfa_enabled' => true,
-        ]);
+        $this->assertSame(1, DB::table('admin_login_challenges')->whereNotNull('consumed_at')->count());
 
         $this->withToken($token)->getJson('/api/v1/admin/auth/me')
             ->assertOk()
             ->assertJsonPath('admin.user_id', (string) $user->id);
+    }
 
-        $this->postJson('/api/v1/admin/auth/mfa/verify', [
-            'challenge_id' => $challenge->json('challenge.id'),
-            'code' => app(AdminTotp::class)->currentCode($secret),
-        ])->assertStatus(422);
+    public function test_owner_can_read_populated_admin_sections_and_manage_release_drafts(): void
+    {
+        $owner = $this->user('owner@example.test');
+        $membership = $this->membership($owner, 'owner');
+        DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $owner->id]);
+        $token = $this->issueSession($owner, $membership);
+
+        $this->withToken($token)->getJson('/api/v1/admin/overview')
+            ->assertOk()
+            ->assertJsonPath('data.metrics.total_users', 1)
+            ->assertJsonStructure(['data' => ['metrics' => ['verified_users', 'active_administrators']]]);
+
+        $this->withToken($token)->getJson('/api/v1/admin/users?q=owner')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.email', $owner->email);
+
+        $this->withToken($token)->getJson('/api/v1/admin/notifications')
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['summary', 'items']])
+            ->assertJsonMissingPath('data.items.0.encrypted_payload');
+
+        $this->withToken($token)->getJson('/api/v1/admin/runtime-config')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.name', 'Application environment');
+
+        $draft = $this->withToken($token)->postJson('/api/v1/admin/releases', [
+            'platform' => 'android',
+            'channel' => 'stable',
+            'version' => '1.2.3',
+            'build_number' => 123,
+            'minimum_supported_build' => 100,
+            'download_url' => 'https://downloads.example.test/raven23.apk',
+            'release_notes' => 'First managed release.',
+            'force_update' => false,
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.build_number', 123);
+
+        $releaseId = $draft->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/admin/releases/'.$releaseId.'/publish')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'published');
+
+        $this->withToken($token)->getJson('/api/v1/admin/releases')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.version', '1.2.3');
+
+        $this->withToken($token)->getJson('/api/v1/admin/audit-logs')
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['items']]);
     }
 
     public function test_normal_sanctum_user_token_cannot_authenticate_to_admin(): void

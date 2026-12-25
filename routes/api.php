@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
+use App\Http\Controllers\Api\AdminOperationsController;
+use App\Http\Controllers\Api\AdminReleasesController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
 use App\Http\Controllers\Api\EntitlementController;
@@ -51,6 +53,30 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware(['admin.auth', 'throttle:120,1'])->group(function (): void {
             Route::get('/auth/me', [AdminAuthController::class, 'me']);
             Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
+            Route::get('/overview', [AdminOperationsController::class, 'overview'])
+                ->middleware('admin.permission:dashboard.read');
+            Route::get('/users', [AdminOperationsController::class, 'users'])
+                ->middleware('admin.permission:users.read');
+            Route::get('/notifications', [AdminOperationsController::class, 'notifications'])
+                ->middleware('admin.permission:notifications.read');
+            Route::get('/runtime-config', [AdminOperationsController::class, 'runtimeConfig'])
+                ->middleware('admin.permission:config.read');
+            Route::get('/audit-logs', [AdminOperationsController::class, 'auditLogs'])
+                ->middleware('admin.permission:audit.read');
+            Route::get('/releases', [AdminReleasesController::class, 'index'])
+                ->middleware('admin.permission:releases.read');
+            Route::post('/releases', [AdminReleasesController::class, 'store'])
+                ->middleware('admin.permission:releases.publish');
+            Route::post('/releases/{release}/publish', [AdminReleasesController::class, 'publish'])
+                ->whereNumber('release')
+                ->middleware('admin.permission:releases.publish');
+            Route::post('/releases/{release}/block', [AdminReleasesController::class, 'block'])
+                ->whereNumber('release')
+                ->middleware('admin.permission:releases.block');
+            Route::post('/releases/{release}/restore', [AdminReleasesController::class, 'restore'])
+                ->whereNumber('release')
+                ->middleware('admin.permission:releases.restore');
+
             Route::get('/administrators', [AdminAdministratorsController::class, 'index'])
                 ->middleware('admin.permission:admins.read');
             Route::post('/administrators', [AdminAdministratorsController::class, 'store'])

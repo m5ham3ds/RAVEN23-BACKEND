@@ -31,11 +31,13 @@ class AuthenticateAdminSession
         $membership = DB::table('admin_memberships')
             ->where('id', $session->membership_id)
             ->where('status', 'active')
-            ->where('mfa_enabled', true)
-            ->whereNotNull('mfa_confirmed_at')
             ->first();
 
-        if (! $membership) {
+        if (
+            ! $membership
+            || ((bool) $membership->mfa_enabled && $membership->mfa_confirmed_at === null)
+            || ((bool) $membership->mfa_enabled && ! $membership->mfa_secret)
+        ) {
             return $this->unauthorized();
         }
 

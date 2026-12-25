@@ -292,23 +292,25 @@ class AdminAuthController extends Controller
             ], 403)->header('Cache-Control', 'no-store');
         }
 
+        // MFA is opt-in for each administrator membership. A disabled factor
+        // must never create a challenge or disclose a pending enrollment seed.
+        if (!(bool) $membership->mfa_enabled) {
+            return $this->issueAdminSession($user, $membership, $method);
+        }
+
+        if (!$membership->mfa_secret || $membership->mfa_confirmed_at === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Administrator MFA is enabled but is not correctly enrolled. Contact the RAVEN23 owner.',
+            ], 503)->header('Cache-Control', 'no-store');
+        }
+
         try {
-            if (!$membership->mfa_secret) {
-                if ($membership->mfa_enabled) {
-                    throw new \RuntimeException('An enabled administrator MFA secret is missing.');
-                }
-                $secret = $this->totp->generateSecret();
-                DB::table('admin_memberships')->where('id', $membership->id)->update([
-                    'mfa_secret' => Crypt::encryptString($secret),
-                    'updated_at' => now(),
-                ]);
-            } else {
-                $secret = Crypt::decryptString((string) $membership->mfa_secret);
-            }
+            $secret = Crypt::decryptString((string) $membership->mfa_secret);
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'Administrator MFA could not be initialized securely.',
+                'message' => 'Administrator MFA could not be verified securely.',
             ], 503)->header('Cache-Control', 'no-store');
         }
 
@@ -326,19 +328,51 @@ class AdminAuthController extends Controller
             'updated_at' => $now,
         ]);
 
-        $setupRequired = !(bool) $membership->mfa_enabled;
-        $payload = [
+        return response()->json([
             'success' => true,
             'mfa_required' => true,
             'challenge' => ['id' => $challengeId],
-            'mfa_setup_required' => $setupRequired,
-        ];
-        if ($setupRequired) {
-            $payload['mfa_setup_secret'] = $secret;
-            $payload['mfa_setup_label'] = 'RAVEN23 ADMIN';
-        }
+            'mfa_setup_required' => false,
+        ])->header('Cache-Control', 'no-store');
+    }
 
-        return response()->json($payload)->header('Cache-Control', 'no-store');
+    private function issueAdminSession(User $user, object $membership, string $method): JsonResponse
+    {
+        $now = now();
+        $plainToken = bin2hex(random_bytes(32));
+        $expiresAt = $now->copy()->addHours(
+            max(1, (int) config('security.admin_session_hours', 12))
+        );
+        $sessionId = (string) Str::uuid();
+
+        DB::table('admin_sessions')->insert([
+            'id' => $sessionId,
+            'membership_id' => $membership->id,
+            'token_hash' => hash('sha256', $plainToken),
+            'expires_at' => $expiresAt,
+            'last_used_at' => $now,
+            'revoked_at' => null,
+            'ip_fingerprint' => $this->fingerprint('ip', (string) (request()->ip() ?: 'unknown')),
+            'user_agent_hash' => hash('sha256', (string) request()->userAgent()),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->audit(
+            (int) $membership->id,
+            'admin.session.created',
+            (int) $membership->id,
+            ['method' => $method, 'mfa' => 'disabled'],
+            request(),
+        );
+
+        return response()->json([
+            'success' => true,
+            'mfa_required' => false,
+            'token' => $plainToken,
+            'admin' => $this->adminDto($user, $membership),
+            'expires_at' => $expiresAt->toISOString(),
+        ])->header('Cache-Control', 'no-store');
     }
 
     private function adminDto(User $user, object $membership): array
