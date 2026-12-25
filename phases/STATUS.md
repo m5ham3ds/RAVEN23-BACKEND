@@ -1328,16 +1328,17 @@
 
 ## Phase 17 — Public bilingual media search API
 
-IN_PROGRESS — read-only Laravel search route, locale combination, title-token matching and cached typo correction are implemented in source; CI and Render deployment remain pending.
+IMPLEMENTED IN SOURCE — strict title-token matching, bilingual locale search, cached typo correction, contracts and Feature tests are committed on main. The final CI rerun on the current main SHA is pending; Render deployment and public browser acceptance remain separate.
 
 - [x] Add GET /api/v1/public/media/search with query/language/page validation and route throttling.
 - [x] Search TMDB in en-US and ar-SA and merge duplicate movie/TV records.
 - [x] Exclude adult/person results and project only public title-card fields.
-- [x] Require at least one query token in a localized/original title.
+- [x] Require at least one normalized query token (or its typed prefix) inside a localized/original title; reject a shorter title fragment that is only a prefix of the query word.
 - [x] Normalize Arabic alef/hamza forms, diacritics and tatweel.
 - [x] Add cached trending-title edit-distance typo correction and corrected_query output.
 - [x] Add SQLite Feature coverage for bilingual matches, typo correction, Arabic normalization, validation and upstream cache reuse.
 - [x] Extend contracts/api-v1.json and contracts/API-V1.md without changing contract version or any existing route.
-- [ ] Docker/SQLite/PostgreSQL, Authentication, Security and Pint gates pass on the final code SHA.
-- [ ] Coordinate public website deployment with the new endpoint.
-- [ ] Obtain explicit production deploy authorization; Render Auto Deploy is disabled and live service remains unchanged.
+- [x] Docker/SQLite/PostgreSQL, Authentication, Security and Pint passed on source SHA c8c781f. A stricter title-token boundary and regression test were added on 9318f41; the four gates are rerunning against the final behavior SHA.
+- [x] Public website search UI, English/Arabic localization, RTL and GitHub Pages deployment are implemented in RAVEN23W Phase09.
+- [ ] Confirm Render CORS_ALLOWED_ORIGINS includes the exact origin https://raven23w.github.io (no wildcard) before enabling browser search.
+- [ ] Deploy the API to the existing Render service and verify the public HTTPS route after explicit owner approval; Render Auto Deploy is disabled and the live service remains unchanged.

@@ -646,3 +646,8 @@ Implement the static RAVEN23W site and narrow public TMDB metadata read routes. 
 ## Phase 17 — Public bilingual media search API
 
 Add a provider-neutral, read-only Laravel endpoint for the RAVEN23W public website. Search TMDB in English and Arabic, merge movie/TV records, filter suggestions so at least one normalized query token occurs in the localized or original title, normalize Arabic spelling forms, and offer bounded typo correction using cached TMDB title vocabulary. Project only public title-card fields, keep TMDB credentials server-side, validate inputs, throttle requests and reuse the existing TMDB cache. No new database schema, paid service, account data or app runtime change. Completion requires all four Backend CI gates on one SHA, followed by a separately authorized Render deployment and website browser acceptance.
+
+
+## Phase 17 deployment boundary — CORS and production release
+
+Before the public website can call the new endpoint from a browser, the existing Render runtime must explicitly allow the exact origin `https://raven23w.github.io` via `CORS_ALLOWED_ORIGINS`. Do not use `*`. The existing `TMDB_API_KEY` remains in Laravel runtime configuration and must never be added to the website. No environment variable, Render deployment, production database or secret is modified by this phase without explicit owner approval.

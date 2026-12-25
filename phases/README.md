@@ -271,3 +271,8 @@ The RAVEN23W Pages repository is `raven23w/raven23w.github.io`. Backend work add
 ## Phase 17 — Public bilingual media search API
 
 See PHASE-17-PUBLIC-BILINGUAL-MEDIA-SEARCH.md. The source adds a public read-only Laravel TMDB search proxy for English and Arabic, title-token filtering and a cached trending-title typo-correction path. It introduces no database migrations, account data access or browser credentials. Completion is gated by the four Backend CI workflows; Render deployment remains a separate owner-authorized action because Auto Deploy is disabled.
+
+
+## Phase 17 deployment prerequisite
+
+The Laravel runtime must explicitly allow `https://raven23w.github.io` in `CORS_ALLOWED_ORIGINS` before browser search requests can succeed. Do not add a wildcard and never expose `TMDB_API_KEY` in the website. Render Auto Deploy remains disabled; production deployment requires explicit owner authorization.

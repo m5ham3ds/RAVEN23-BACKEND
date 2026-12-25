@@ -35,6 +35,7 @@ The machine-readable route/method/authentication list is \`contracts/api-v1.json
 | GET | \`/health\` | Public | API health/readiness summary |
 | GET | \`/billing/plans\` | Public | Non-purchasable catalog while commercial terms are unapproved |
 | GET | \`/shared-lists/{code}\` | Public | Read a playlist only while its owner has made it public |
+| GET | \`/public/media/search\` | Public | Bilingual TMDB movie/TV search with title-token filtering and typo correction |
 | POST | \`/auth/register\` | Public | Account creation and token issue |
 | POST | \`/auth/login\` | Public | Password authentication |
 | POST | \`/auth/google\` | Public | Verified Google authentication |
@@ -121,6 +122,8 @@ GET /api/v1/public/media/search?query={query}&language={en-US|ar-SA}&page={1..5}
 The response includes query, optional corrected_query, language, page, total_pages and up to 12 results. Each result contains media_type, id, available localized/original title fields and matched_terms. A result is retained only when at least one normalized query token appears in its localized or original title. Arabic alef/hamza forms, diacritics and tatweel are normalized before matching.
 
 When exact results are weak, the server checks a cached TMDB weekly-trending title vocabulary for close spelling corrections and retries only when a safe edit-distance match exists. The corrected phrase is returned in corrected_query; no external spelling provider or browser-visible credential is used. Search requests are limited to 20 per minute per caller and TMDB responses are cached.
+
+Browser access is restricted by the exact-origin `CORS_ALLOWED_ORIGINS` allowlist. The Render runtime must explicitly include `https://raven23w.github.io`; wildcard origins are not accepted. The TMDB key remains server-side.
 
 ## Public playlist sharing
 
