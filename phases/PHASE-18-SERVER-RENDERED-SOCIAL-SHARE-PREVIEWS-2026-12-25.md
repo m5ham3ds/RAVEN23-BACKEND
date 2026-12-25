@@ -35,10 +35,19 @@ The Pages site renders movie/series metadata and updates Open Graph values from 
 - [x] Backend Docker #51812845230, Authentication #51812845357, Security #51812845333 and Pint #51812845339 all passed on SHA bd9a0a9ee6fa4bb7db238da6e8316458e4d6f4aa.
 - [x] Render deployment dep-dcn9co95efls73dfm6jg is LIVE on the implementation SHA.
 - [x] Website checks #51811938957 and Pages deployment #51811937061 passed on site SHA 9e7b0d22074fde7c3aadf51fc171abeaff281615.
-- [ ] Latest Android media-link bounds tests and ARM64 build are pending on app SHA c119e1d2cf50737f0db9189ad7b442eb64a50452.
+- [x] Latest Android media-link bounds tests and ARM64 build passed on app SHA 0778a64eb384f9928478439551a3dc1f5bb43b9f (Android CI #51816390694); Laravel HTTP Integration #51816390695 also passed. APK artifact RAVEN23-apk: 45,013,412 bytes, ID 17861675123.
 - [ ] Real WhatsApp preview test from the owner's phone confirms title, description and artwork.
 - [ ] Tap-through test confirms the canonical website route and exact RAVEN23 item handoff.
 
 ## Current implementation status
 
-Backend implementation and deployment acceptance are complete on SHA bd9a0a9ee6fa4bb7db238da6e8316458e4d6f4aa; Render deployment dep-dcn9co95efls73dfm6jg is LIVE. The remaining release acceptance is the latest Android parser/build workflow and a real WhatsApp preview plus tap-through on the owner's phone. The Render hostname is visible in newly generated share URLs until a project-owned domain is available.
+Backend implementation and deployment acceptance are complete on SHA bd9a0a9ee6fa4bb7db238da6e8316458e4d6f4aa; Render deployment dep-dcn9co95efls73dfm6jg is LIVE. The remaining acceptance is a real WhatsApp preview plus tap-through on the owner's phone. The Render hostname is visible in newly generated share URLs until a project-owned domain is available.
+
+
+## Latest app verification update — 25 December 2026
+
+App main SHA: 0778a64eb384f9928478439551a3dc1f5bb43b9f
+Android CI #51816390694 SUCCESS: https://github.com/m5ham3ds/RAVEN23/actions/runs/51816390694
+Laravel HTTP Integration #51816390695 SUCCESS: https://github.com/m5ham3ds/RAVEN23/actions/runs/51816390695
+RAVEN23-apk artifact size: 45,013,412 bytes; artifact ID 17861675123.
+WhatsApp preview rendering, its cache refresh, and the Android open-app tap-through have not yet been physically verified by the owner.

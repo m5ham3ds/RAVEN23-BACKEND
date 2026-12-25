@@ -1368,5 +1368,5 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 - [x] Render deployed the same backend SHA and reports LIVE.
 - [x] Android CTA uses an explicit intent:// link for package com.m5ham3ds.raven23 on Android, with the canonical HTTPS Pages media URL as browser fallback; non-Android user agents receive the canonical URL directly.
 - [x] The website's static root social metadata is deployed separately on website SHA 9e7b0d22074fde7c3aadf51fc171abeaff281615; Website checks #51811938957 and Pages deployment #51811937061 both SUCCESS.
-- [ ] Final app parser bounds tests and ARM64 APK workflow on the latest app SHA are in progress; keep this item open until the run reports success.
+- [x] Latest app parser bounds tests and ARM64 APK workflow #51816390694 passed on app SHA 0778a64eb384f9928478439551a3dc1f5bb43b9f; Laravel HTTP Integration #51816390695 also passed. The RAVEN23-apk artifact was generated (45,013,412 bytes; ID 17861675123).
 - [ ] Real WhatsApp card preview and device tap-through remain pending owner-device acceptance. External web tooling could not fetch the public page directly; no claim of real WhatsApp validation is made.
