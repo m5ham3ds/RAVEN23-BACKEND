@@ -7,7 +7,7 @@
   <meta name="robots" content="index,follow,max-image-preview:large">
   <title>{{ $socialTitle }}</title>
   <meta name="description" content="{{ $description }}">
-  <link rel="canonical" href="{{ $openAppUrl }}">
+  <link rel="canonical" href="{{ $canonicalUrl }}">
   <link rel="icon" href="{{ $brandIconUrl }}" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RAVEN23">
@@ -71,7 +71,7 @@
         @endif
         <p class="description">{{ $description }}</p>
         <div class="actions">
-          <a class="button primary" href="{{ $canonicalUrl }}">Open in RAVEN23 <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="{{ $openAppUrl }}">Open in RAVEN23 <span aria-hidden="true">↗</span></a>
           <a class="button secondary" href="{{ $homeUrl }}">Visit the website</a>
         </div>
       </div>
