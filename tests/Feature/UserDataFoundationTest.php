@@ -208,7 +208,7 @@ class UserDataFoundationTest extends TestCase
             ->assertJsonPath('data.preferences.locale', 'ar')
             ->assertJsonPath('data.preferences.timezone', 'Africa/Khartoum')
             ->assertJsonCount(1, 'data.devices')
-            ->assertJsonMissingPath('data.account_state.search_history');
+            ->assertJsonPath('data.account_state.search_history.payload.mobile.0', 'Dune');
 
         $json = $export->json('data');
         $this->assertSame('11111111-1111-4111-8111-111111111111', $json['devices'][0]['device_id']);
@@ -226,7 +226,7 @@ class UserDataFoundationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.account.id', $second['id'])
             ->assertJsonCount(1, 'data.devices')
-            ->assertJsonPath('data.account_state.search_history.payload.mobile.0', 'Dune');
+            ->assertJsonMissingPath('data.account_state.search_history');
     }
 
     public function test_same_installation_updates_one_account_device_record(): void
