@@ -205,6 +205,27 @@ class AccountStateSyncTest extends TestCase
             ->assertJsonPath('code', 'invalid_account_state_payload');
 
         Auth::forgetGuards();
+        $this->withToken($first['token'])
+            ->postJson('/api/v1/sync/account-state', [
+                'collection' => 'manga_state',
+                'base_revision' => 0,
+                'operation_id' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                'payload' => [
+                    'schema_version' => 1,
+                    'progress' => [
+                        '123::chapter-1' => [
+                            'anilistId' => 123,
+                            'chapterUrl' => 'https://manga.example.test/chapter-1',
+                            'pageIndex' => 5,
+                            'updatedAtUtc' => 1766620800000,
+                        ],
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 1);
+
+        Auth::forgetGuards();
         $second = $this->registerAccount();
         $this->withToken($second['token'])
             ->postJson('/api/v1/sync/account-state', [
