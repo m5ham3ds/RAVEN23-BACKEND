@@ -12,7 +12,7 @@ Provide the RAVEN23W static website with secure, read-only movie and television 
 
 GET /api/v1/public/media/search?query={query}&language={en-US|ar-SA}&page={1..5}
 
-- Public read-only endpoint with a 20 requests/minute route throttle.
+- Public read-only endpoint with a 60 requests/minute route throttle (`throttle:60,1`) after live logs showed the previous 20/minute limit was too low for live autocomplete.
 - Searches the requested TMDB language and the alternate supported language.
 - Returns up to 12 projected movie/TV results per request; person and adult results are excluded.
 - A result is emitted only when at least one complete normalized query token (including a typed prefix of a longer title token) occurs within its localized or original title/name. A shorter title word that is only a prefix of a longer query token is not sufficient.
@@ -30,16 +30,17 @@ GET /api/v1/public/media/search?query={query}&language={en-US|ar-SA}&page={1..5}
 - [x] Arabic normalization and safe typo correction are covered by Feature tests.
 - [x] Query length, language and pagination are validated before upstream requests.
 - [x] Existing server-side API-key handling and TMDB response cache are reused.
-- [x] All four backend CI gates passed on final main SHA `649cc48ffd5b6cf287c83908fad989ecc66a36c1`: Docker #51711927119, Authentication #51711927130, Pint #51711927116, Security #51711927122.
+- [x] All four backend CI gates passed on final route SHA `27fb64fdcb3a33a47bc39f8f6e66d20b7ed155fc`: Docker #51723394414, Authentication #51723394468, Pint #51723394380, Security #51723394356.
 - [x] Website search integration, bilingual localization and GitHub Pages deployment completed in RAVEN23W Phase09.
-- [ ] Confirm exact Render CORS origin `https://raven23w.github.io` is present in `CORS_ALLOWED_ORIGINS`; do not use a wildcard.
-- [ ] Deploy the endpoint to the existing Render service and verify HTTPS after explicit owner approval. Render Auto Deploy remains disabled.
+- [x] Confirmed CORS response returns exact `Access-Control-Allow-Origin: https://raven23w.github.io`.
+- [x] Deployed to the existing Render service; deploy `dep-dcmut9lckfvc7389hr20` is LIVE on `27fb64f`.
+- [ ] Observe a fresh end-user/browser search after deployment and confirm HTTP 200 suggestions. No search request was present in the post-deploy Render logs at the time of the report.
 
 ## Privacy and safety
 
 - No user/account data, watch history, private playlist or account-state collection is read.
 - The endpoint rejects people/adult results and projects only fields required by public title cards.
-- Rate limiting and TMDB cache reduce upstream load.
+- Route throttle is 60/minute; the site spaces requests with a 650ms debounce, a 1.3s minimum interval and a 2-minute result cache. TMDB responses remain cached for 30 minutes.
 - TMDB credentials remain runtime-only and never appear in JSON responses or website assets.
 - No external spelling provider, paid package, storage resource or new database table is introduced.
-- Browser use requires the exact website origin to be allowlisted in Render CORS; no service configuration is changed in this phase.
+- Browser use requires the exact website origin to be allowlisted in Render CORS; the deployed response confirmed the exact origin. The TMDB key stays in the Laravel runtime.

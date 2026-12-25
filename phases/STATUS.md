@@ -1328,7 +1328,7 @@
 
 ## Phase 17 — Public bilingual media search API
 
-IMPLEMENTED — backend code and tests passed all four CI gates on main SHA `649cc48ffd5b6cf287c83908fad989ecc66a36c1` (Docker #51711927119, Authentication #51711927130, Pint #51711927116, Security #51711927122). Render deployment and public browser acceptance remain pending.
+IMPLEMENTED / DEPLOYED — backend source, API tests and all four CI gates passed on final implementation SHA `27fb64fdcb3a33a47bc39f8f6e66d20b7ed155fc`. Render deployment `dep-dcmut9lckfvc7389hr20` is LIVE on the same SHA.
 
 - [x] Add GET /api/v1/public/media/search with query/language/page validation and route throttling.
 - [x] Search TMDB in en-US and ar-SA and merge duplicate movie/TV records.
@@ -1338,7 +1338,9 @@ IMPLEMENTED — backend code and tests passed all four CI gates on main SHA `649
 - [x] Add cached trending-title edit-distance typo correction and corrected_query output.
 - [x] Add SQLite Feature coverage for bilingual matches, typo correction, Arabic normalization, validation and upstream cache reuse.
 - [x] Extend contracts/api-v1.json and contracts/API-V1.md without changing contract version or any existing route.
-- [x] Docker/SQLite/PostgreSQL, Authentication, Security and Pint all passed on final source SHA `649cc48ffd5b6cf287c83908fad989ecc66a36c1`.
-- [x] Public website search UI, English/Arabic localization, RTL and GitHub Pages deployment are implemented in RAVEN23W Phase09.
-- [ ] Confirm Render CORS_ALLOWED_ORIGINS includes the exact origin https://raven23w.github.io (no wildcard) before enabling browser search.
-- [ ] Deploy the API to the existing Render service and verify the public HTTPS route after explicit owner approval; Render Auto Deploy is disabled and the live service remains unchanged.
+- [x] Diagnose live request bursts: in one inspected minute Render logged 100 search requests, 99 HTTP 429 and one HTTP 200. The CORS response included the exact Pages origin; the issue was the prior 20/minute budget combined with a 380ms browser debounce.
+- [x] Raise the route budget to 60 requests/minute; latest deployed route uses `throttle:60,1`.
+- [x] Docker #51723394414, Authentication #51723394468, Security #51723394356 and Pint #51723394380 all SUCCESS on main SHA `27fb64fdcb3a33a47bc39f8f6e66d20b7ed155fc`.
+- [x] Website search pacing and responsive RTL repair deployed in RAVEN23W on site SHA `6c460ca144d675bb0bc42ae214d51d5200c7c6a2`.
+- [x] Render CORS response confirmed `Access-Control-Allow-Origin: https://raven23w.github.io`.
+- [ ] Observe a fresh end-user/browser search after the latest deployment and confirm HTTP 200 suggestions. No new search request was present in Render logs after the final deploy at report time.

@@ -276,3 +276,8 @@ See PHASE-17-PUBLIC-BILINGUAL-MEDIA-SEARCH.md. The source adds a public read-onl
 ## Phase 17 deployment prerequisite
 
 The Laravel runtime must explicitly allow `https://raven23w.github.io` in `CORS_ALLOWED_ORIGINS` before browser search requests can succeed. Do not add a wildcard and never expose `TMDB_API_KEY` in the website. Render Auto Deploy remains disabled; production deployment requires explicit owner authorization.
+
+
+## Phase 17 operational update
+
+The public search endpoint is deployed on Render with a 60/minute route budget. The website spaces autocomplete requests (650ms debounce / 1.3s minimum interval), caches recent results, pauses during Arabic IME composition and gives a localized Retry-After message for 429 responses. The deployed CORS response confirms the exact Pages origin. See Phase 17 and D-066 for CI and deployment evidence.
