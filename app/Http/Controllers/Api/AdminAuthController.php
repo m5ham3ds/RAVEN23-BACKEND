@@ -19,8 +19,7 @@ class AdminAuthController extends Controller
     public function __construct(
         private readonly GoogleIdTokenVerifier $googleVerifier,
         private readonly AdminTotp $totp,
-    ) {
-    }
+    ) {}
 
     public function login(Request $request): JsonResponse
     {

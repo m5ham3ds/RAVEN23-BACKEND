@@ -52,3 +52,8 @@
 ## CI follow-up
 
 - Removed the last unary negation from the Google MFA confirmation guard using equivalent explicit boolean checks.
+
+
+## CI repair — empty constructor body
+
+- Normalized the promoted-dependency constructor to Pint's single-line empty-body convention. No runtime behavior changed.
