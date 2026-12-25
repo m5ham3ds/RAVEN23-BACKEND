@@ -192,7 +192,7 @@ class PublicMediaController extends Controller
 
             foreach ($tokens as $token) {
                 foreach ($titleTokens as $titleToken) {
-                    if (str_contains($titleToken, $token) || str_starts_with($token, $titleToken)) {
+                    if (str_contains($titleToken, $token)) {
                         $matchedTerms[] = $token;
                         break;
                     }

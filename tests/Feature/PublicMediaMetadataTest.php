@@ -213,6 +213,36 @@ class PublicMediaMetadataTest extends TestCase
         $this->assertStringNotContainsString('test-tmdb-key', $response->getContent());
     }
 
+    public function test_public_search_does_not_match_when_only_the_query_starts_with_a_short_title_word(): void
+    {
+        config(['services.tmdb.api_key' => 'test-tmdb-key']);
+        Http::fake(function ($request) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            if ($path === '/3/trending/all/week') {
+                return Http::response(['results' => []]);
+            }
+
+            if ($path === '/3/search/multi' && $request['language'] === 'en-US') {
+                return Http::response([
+                    'total_pages' => 1,
+                    'results' => [
+                        ['id' => 88, 'media_type' => 'movie', 'title' => 'The Night'],
+                    ],
+                ]);
+            }
+
+            return Http::response(['total_pages' => 1, 'results' => []]);
+        });
+
+        $this->getJson('/api/v1/public/media/search?query=there&language=en-US')
+            ->assertOk()
+            ->assertJsonCount(0, 'results')
+            ->assertJsonPath('corrected_query', null);
+
+        Http::assertSentCount(3);
+    }
+
     public function test_public_search_corrects_a_typo_using_cached_tmdb_title_vocabulary(): void
     {
         config(['services.tmdb.api_key' => 'test-tmdb-key']);
