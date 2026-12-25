@@ -173,10 +173,10 @@ class PublicMediaController extends Controller
         $matched = [];
 
         foreach ($results as $result) {
-            if (! is_array($result)
-                || ! in_array($result['media_type'] ?? null, ['movie', 'tv'], true)
+            if (is_array($result) === false
+                || in_array($result['media_type'] ?? null, ['movie', 'tv'], true) === false
                 || ($result['adult'] ?? false) === true
-                || ! isset($result['id'])) {
+                || isset($result['id']) === false) {
                 continue;
             }
 
@@ -214,7 +214,7 @@ class PublicMediaController extends Controller
             $projection['matched_terms'] = $matchedTerms;
             $key = $projection['media_type'].':'.$projection['id'];
 
-            if (! isset($matched[$key])) {
+            if (isset($matched[$key]) === false) {
                 $matched[$key] = $projection;
             } else {
                 // The requested locale is added first; fill it from the
@@ -256,7 +256,7 @@ class PublicMediaController extends Controller
         $vocabulary = [];
 
         foreach ($trending as $item) {
-            if (! is_array($item)) {
+            if (is_array($item) === false) {
                 continue;
             }
 
