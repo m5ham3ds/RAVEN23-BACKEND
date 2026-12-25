@@ -41,7 +41,7 @@ Route::prefix('v1')->group(function (): void {
 
     // Public metadata proxy; TMDB credentials remain server-side.
     Route::get('/public/media/search', [PublicMediaController::class, 'search'])
-        ->middleware('throttle:20,1');
+        ->middleware('throttle:60,1');
     Route::get('/public/media/movie/{movieId}', [PublicMediaController::class, 'movie'])
         ->whereNumber('movieId')
         ->middleware('throttle:30,1');
