@@ -634,3 +634,10 @@ App main `cbc4e689f1c6b201241bc2639d21456956551faf` passed [Laravel HTTP Integra
 ## Website link integration — 25 December 2026
 
 Implement the static RAVEN23W site and narrow public TMDB metadata read routes. Keep API credentials server-side, limit CORS to the exact Pages origin, preserve public-list revocation semantics, and require an independently verified signing SHA-256 before publishing Android App Links association data. This slice must not create paid resources.
+
+
+## Cross-device account state — 25 December 2026
+
+- Existing bookmark, recently-watched/playback progress, custom playlist and wellness/Viewing Insights sync engines are already present; the current APK build was disabling them through `RAVEN23_AUTH_ONLY=true`. App source now changes that flag to false and schedules a sync after interactive authentication.
+- A backend account-state snapshot contract is being added for search history, manga progress and portable app preferences. Clients must use its optimistic revisions and merge conflicts; never replace a newer server snapshot with a stale device copy.
+- Device-local credentials, source IDs, imported files and storage paths remain outside the cloud sync contract.

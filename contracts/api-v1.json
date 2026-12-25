@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "base_path": "/api/v1",
-  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing. Response field details are covered by ApiV1ContractTest and the companion contract document. Public read-only movie/TV metadata is proxied server-side; TMDB credentials are never returned to clients.",
+  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing. Response field details are covered by ApiV1ContractTest and the companion contract document. Public read-only movie/TV metadata is proxied server-side; TMDB credentials are never returned to clients. Account-owned search, manga and allowlisted app preference snapshots use an optimistic revisioned account-state endpoint.",
   "conventions": {
     "format": "JSON",
     "bearer_auth": "Authorization: Bearer <Sanctum token>",
@@ -277,6 +277,12 @@
       "path": "api/v1/sync/wellness",
       "auth": true,
       "purpose": "Wellness session and daily-summary synchronization"
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/sync/account-state",
+      "auth": true,
+      "purpose": "Read or compare-and-swap bounded account state documents for search history, manga reading state and portable app preferences"
     }
   ]
 }

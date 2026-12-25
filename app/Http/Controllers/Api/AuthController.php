@@ -937,10 +937,23 @@ class AuthController extends Controller
             ];
         }
 
+        $accountState = [];
+        if (Schema::hasTable('user_account_state_documents')) {
+            $rows = DB::table('user_account_state_documents')->where('user_id', $userId)->orderBy('collection')->get(['collection', 'revision', 'payload', 'updated_at_utc']);
+            foreach ($rows as $row) {
+                $decoded = json_decode((string) $row->payload, true);
+                $accountState[(string) $row->collection] = [
+                    'revision' => (int) $row->revision,
+                    'updated_at_utc' => (int) $row->updated_at_utc,
+                    'payload' => is_array($decoded) ? $decoded : [],
+                ];
+            }
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
-                'format_version' => 3,
+                'format_version' => 4,
                 'exported_at' => now()->utc()->toISOString(),
                 'account' => [
                     'id' => $userId,
@@ -969,6 +982,7 @@ class AuthController extends Controller
                 'bookmarks' => $bookmarks,
                 'recently_watched' => $recentlyWatched,
                 'playlists' => $playlists,
+                'account_state' => $accountState,
             ],
         ]);
     }

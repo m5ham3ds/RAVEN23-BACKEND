@@ -1314,3 +1314,13 @@
 - القوائم العامة تستمر عبر المسار الحالي مع الاحتفاظ بـ `Cache-Control: no-store` لتمكين إخفاء القائمة بعد جعلها خاصة.
 - عنوان مشاركة القوائم الافتراضي أصبح `https://raven23w.github.io/list`. لم تُغيّر بعد إعدادات Render أو CORS أو أسرار TMDB؛ مفتاح TMDB غير موجود في إعدادات النشر الحالية.
 - الحالة: IMPLEMENTED / AWAITING CI AND RENDER CONFIG. لم يثبت بعد نشر الموقع أو اختبار Android App Links من جهاز حقيقي.
+
+
+## Account-state contract for search and manga — 25 December 2026
+
+- Added authenticated `/api/v1/sync/account-state` with per-user, per-collection JSON documents, optimistic revisions and idempotent operation receipts.
+- Collections are allowlisted to `search_history`, `manga_state` and `account_preferences`; document size is bounded to 1 MiB.
+- A stale device receives the current server snapshot with `conflict=true`; clients must merge and retry rather than overwrite another device.
+- Credentials, signed URLs, device identifiers, numeric Mihon source IDs and local file paths are rejected.
+- User data export advances to v4 and includes account-state documents. Account deletion cascades through the new owner foreign keys.
+- Backend contract only: Flutter owner partitioning, search/manga snapshot merge and two-device acceptance are still pending.

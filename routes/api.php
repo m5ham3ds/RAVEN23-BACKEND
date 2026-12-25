@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
 use App\Http\Controllers\Api\EntitlementController;
@@ -92,6 +93,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereUuid('playlist')
             ->middleware('throttle:30,1');
         Route::post('/sync/preferences', [PreferenceSyncController::class, 'sync']);
+        Route::post('/sync/account-state', [AccountStateSyncController::class, 'sync'])
+            ->middleware('throttle:120,1');
         Route::post('/sync/wellness', [WellnessSyncController::class, 'sync']);
     });
 });
