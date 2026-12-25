@@ -595,7 +595,7 @@ class PlaylistSyncTest extends TestCase
         $export = $this->withToken($owner['token'])
             ->getJson('/api/v1/user/data-export')
             ->assertOk()
-            ->assertJsonPath('data.format_version', 3)
+            ->assertJsonPath('data.format_version', 4)
             ->assertJsonCount(1, 'data.playlists')
             ->assertJsonPath('data.playlists.0.name', 'Family night')
             ->assertJsonCount(1, 'data.playlists.0.items');
