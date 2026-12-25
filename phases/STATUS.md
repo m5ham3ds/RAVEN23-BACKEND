@@ -1354,3 +1354,19 @@ IMPLEMENTED / DEPLOYED — backend source, API tests and all four CI gates passe
 - The generated share links are provided by the app to the backend preview host. The preview card is branded, but the visible link domain remains the Render hostname until a custom domain is configured.
 - Website homepage metadata now uses a JPEG Open Graph image rather than SVG, while retaining the SVG favicon.
 - Automated coverage is added for movie and episode metadata, malformed routes, upstream failures, app URL parsing and share URL generation. Acceptance requires Backend four-gate CI, Website checks/Pages and Android build workflows on their respective final main commits, followed by a real WhatsApp test.
+
+
+### Phase 18 automated acceptance update — 25 December 2026
+
+Backend source SHA: bd9a0a9ee6fa4bb7db238da6e8316458e4d6f4aa
+Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
+
+- [x] Docker validation and complete Laravel Feature suite — workflow #51812845230 SUCCESS; trusted release-evidence signing job SUCCESS.
+- [x] Authentication regression suite — workflow #51812845357 SUCCESS.
+- [x] Security scans — workflow #51812845333 SUCCESS.
+- [x] Laravel Pint validation — workflow #51812845339 SUCCESS.
+- [x] Render deployed the same backend SHA and reports LIVE.
+- [x] Android CTA uses an explicit intent:// link for package com.m5ham3ds.raven23 on Android, with the canonical HTTPS Pages media URL as browser fallback; non-Android user agents receive the canonical URL directly.
+- [x] The website's static root social metadata is deployed separately on website SHA 9e7b0d22074fde7c3aadf51fc171abeaff281615; Website checks #51811938957 and Pages deployment #51811937061 both SUCCESS.
+- [ ] Final app parser bounds tests and ARM64 APK workflow on the latest app SHA are in progress; keep this item open until the run reports success.
+- [ ] Real WhatsApp card preview and device tap-through remain pending owner-device acceptance. External web tooling could not fetch the public page directly; no claim of real WhatsApp validation is made.

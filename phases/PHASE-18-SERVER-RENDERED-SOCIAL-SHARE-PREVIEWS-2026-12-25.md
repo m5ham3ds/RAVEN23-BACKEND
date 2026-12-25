@@ -17,7 +17,7 @@ The Pages site renders movie/series metadata and updates Open Graph values from 
 - Reuse the existing PublicMediaController movie/TV projection and TMDB cache; do not expose the TMDB key or unfiltered upstream fields.
 - Build social title and short synopsis server-side. Use a movie/series poster, or an episode still when an episode is shared; preserve season/episode context in the card.
 - Return initial HTML containing Open Graph and Twitter Card fields, absolute HTTPS artwork URL, canonical Pages destination and RAVEN23 site identity.
-- Render a responsive branded fallback page with a link to the existing Pages media route. The destination still participates in the current Android App Links setup.
+- Render a responsive branded fallback page with a direct intent:// CTA on Android, targeting com.m5ham3ds.raven23 and falling back to the canonical Pages media route; non-Android receives the canonical HTTPS link.
 - Change the Flutter share-link builders only; extend strict parsing and tests for the new exact Render preview host. Existing Pages links remain parseable.
 - Replace homepage Open Graph image references with a JPEG while keeping the website favicon as SVG.
 
@@ -31,14 +31,14 @@ The Pages site renders movie/series metadata and updates Open Graph values from 
 
 ## Verification
 
-- [ ] Backend movie/episode HTML metadata and Android intent-fallback tests.
-- [ ] Backend Docker, Authentication, Security and Pint workflows on the same final SHA.
-- [ ] Render deployment reaches Live on the implementation SHA.
-- [ ] Website homepage metadata tests and GitHub Pages deployment pass.
-- [ ] Android media-link tests and ARM64 build pass.
+- [x] Backend movie/episode HTML metadata and Android intent-fallback tests.
+- [x] Backend Docker #51812845230, Authentication #51812845357, Security #51812845333 and Pint #51812845339 all passed on SHA bd9a0a9ee6fa4bb7db238da6e8316458e4d6f4aa.
+- [x] Render deployment dep-dcn9co95efls73dfm6jg is LIVE on the implementation SHA.
+- [x] Website checks #51811938957 and Pages deployment #51811937061 passed on site SHA 9e7b0d22074fde7c3aadf51fc171abeaff281615.
+- [ ] Latest Android media-link bounds tests and ARM64 build are pending on app SHA c119e1d2cf50737f0db9189ad7b442eb64a50452.
 - [ ] Real WhatsApp preview test from the owner's phone confirms title, description and artwork.
 - [ ] Tap-through test confirms the canonical website route and exact RAVEN23 item handoff.
 
 ## Current implementation status
 
-Source was committed to Backend main. CI and the Render deployment are not yet accepted in this report revision; do not treat the feature as complete until the verification checklist is updated with the actual run and deployment identifiers.
+Backend implementation and deployment acceptance are complete on SHA bd9a0a9ee6fa4bb7db238da6e8316458e4d6f4aa; Render deployment dep-dcn9co95efls73dfm6jg is LIVE. The remaining release acceptance is the latest Android parser/build workflow and a real WhatsApp preview plus tap-through on the owner's phone. The Render hostname is visible in newly generated share URLs until a project-owned domain is available.
