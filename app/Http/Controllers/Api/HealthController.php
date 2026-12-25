@@ -31,6 +31,12 @@ class HealthController extends Controller
         'user_preferences' => [
             'user_id', 'locale', 'timezone', 'revision', 'created_at', 'updated_at',
         ],
+        'user_account_state_documents' => [
+            'id', 'user_id', 'collection', 'revision', 'payload', 'updated_at_utc', 'created_at', 'updated_at',
+        ],
+        'user_account_state_operations' => [
+            'id', 'user_id', 'collection', 'operation_id', 'payload_hash', 'revision', 'created_at',
+        ],
         'user_devices' => [
             'id', 'user_id', 'device_id', 'device_name', 'platform',
             'first_seen_at', 'last_seen_at', 'created_at', 'updated_at',

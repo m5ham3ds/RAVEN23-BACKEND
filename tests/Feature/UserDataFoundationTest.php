@@ -185,6 +185,12 @@ class UserDataFoundationTest extends TestCase
             'locale' => 'ar',
             'timezone' => 'Africa/Khartoum',
         ])->assertOk();
+        $this->withToken($first['token'])->postJson('/api/v1/sync/account-state', [
+            'collection' => 'search_history',
+            'base_revision' => 0,
+            'operation_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'payload' => ['schema_version' => 1, 'mobile' => ['Dune'], 'tv' => []],
+        ])->assertOk();
 
         $export = $this->withToken($first['token'])
             ->getJson('/api/v1/user/data-export')
@@ -194,7 +200,8 @@ class UserDataFoundationTest extends TestCase
             ->assertJsonPath('data.account.id', $first['id'])
             ->assertJsonPath('data.preferences.locale', 'ar')
             ->assertJsonPath('data.preferences.timezone', 'Africa/Khartoum')
-            ->assertJsonCount(1, 'data.devices');
+            ->assertJsonCount(1, 'data.devices')
+            ->assertJsonPath('data.account_state.search_history.payload.mobile.0', 'Dune');
 
         $json = $export->json('data');
         $this->assertSame('11111111-1111-4111-8111-111111111111', $json['devices'][0]['device_id']);
