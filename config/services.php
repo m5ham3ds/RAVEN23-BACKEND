@@ -30,6 +30,7 @@ return [
     ],
     'raven23' => [
         'public_site_url' => env('RAVEN23_PUBLIC_SITE_URL', 'https://raven23w.github.io'),
+        'android_package' => env('RAVEN23_ANDROID_PACKAGE', 'com.m5ham3ds.raven23'),
     ],
     'raven23_playlists' => [
         // Public app links are independent from the API/server hostname.

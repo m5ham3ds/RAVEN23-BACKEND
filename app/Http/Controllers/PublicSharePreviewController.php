@@ -168,6 +168,7 @@ class PublicSharePreviewController extends Controller
             'imageMime' => $imageMime,
             'previewUrl' => $request->url(),
             'canonicalUrl' => $canonicalUrl,
+            'openAppUrl' => $this->appOpenUrl($request, $canonicalUrl),
             'homeUrl' => $this->siteUrl().'/',
             'brandIconUrl' => $this->siteUrl().'/assets/favicon.svg',
             'mediaLabel' => $mediaLabel,
@@ -250,6 +251,41 @@ class PublicSharePreviewController extends Controller
         return is_string($date) && preg_match('/^\d{4}/', $date)
             ? substr($date, 0, 4)
             : null;
+    }
+
+
+
+    private function appOpenUrl(Request $request, string $canonicalUrl): string
+    {
+        if (! preg_match('/android/i', (string) $request->userAgent())) {
+            return $canonicalUrl;
+        }
+
+        $package = (string) config(
+            'services.raven23.android_package',
+            'com.m5ham3ds.raven23',
+        );
+        if (! preg_match('/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/D', $package)) {
+            return $canonicalUrl;
+        }
+
+        $parts = parse_url($canonicalUrl);
+        if (! is_array($parts)
+            || ($parts['scheme'] ?? null) !== 'https'
+            || empty($parts['host'])
+            || ! in_array($parts['host'], ['raven23w.github.io'], true)) {
+            return $canonicalUrl;
+        }
+
+        $target = $parts['host'].($parts['path'] ?? '/');
+        if (isset($parts['query']) && $parts['query'] !== '') {
+            $target .= '?'.$parts['query'];
+        }
+
+        return 'intent://'.$target
+            .'#Intent;scheme=https;package='.$package
+            .';S.browser_fallback_url='.rawurlencode($canonicalUrl)
+            .';end';
     }
 
     private function siteUrl(): string

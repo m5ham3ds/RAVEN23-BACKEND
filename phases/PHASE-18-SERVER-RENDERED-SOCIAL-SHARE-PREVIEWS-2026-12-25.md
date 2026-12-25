@@ -31,7 +31,7 @@ The Pages site renders movie/series metadata and updates Open Graph values from 
 
 ## Verification
 
-- [ ] Backend movie/episode HTML metadata tests.
+- [ ] Backend movie/episode HTML metadata and Android intent-fallback tests.
 - [ ] Backend Docker, Authentication, Security and Pint workflows on the same final SHA.
 - [ ] Render deployment reaches Live on the implementation SHA.
 - [ ] Website homepage metadata tests and GitHub Pages deployment pass.

@@ -49,6 +49,28 @@ class PublicSharePreviewTest extends TestCase
             && $request['language'] === 'en-US');
     }
 
+    public function test_android_preview_button_uses_exact_app_intent_with_canonical_browser_fallback(): void
+    {
+        Http::fake([
+            'api.themoviedb.org/3/movie/550*' => Http::response([
+                'id' => 550,
+                'title' => 'Fight Club',
+                'overview' => 'A short synopsis.',
+                'poster_path' => '/fight-club.jpg',
+            ]),
+        ]);
+
+        $this->withHeader(
+            'User-Agent',
+            'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',
+        )->get('/share/m/550')
+            ->assertOk()
+            ->assertSee(
+                'href="intent://raven23w.github.io/m/550#Intent;scheme=https;package=com.m5ham3ds.raven23;S.browser_fallback_url=https%3A%2F%2Fraven23w.github.io%2Fm%2F550;end"',
+                false,
+            );
+    }
+
     public function test_episode_share_route_uses_episode_title_synopsis_and_wide_still_for_its_preview(): void
     {
         Http::fake(function ($request) {

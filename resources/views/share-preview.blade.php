@@ -7,7 +7,7 @@
   <meta name="robots" content="index,follow,max-image-preview:large">
   <title>{{ $socialTitle }}</title>
   <meta name="description" content="{{ $description }}">
-  <link rel="canonical" href="{{ $canonicalUrl }}">
+  <link rel="canonical" href="{{ $openAppUrl }}">
   <link rel="icon" href="{{ $brandIconUrl }}" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RAVEN23">
