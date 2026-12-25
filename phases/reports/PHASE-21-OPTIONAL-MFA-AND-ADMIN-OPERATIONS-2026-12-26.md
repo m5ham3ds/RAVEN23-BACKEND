@@ -57,3 +57,8 @@
 ## CI repair — empty constructor body
 
 - Normalized the promoted-dependency constructor to Pint's single-line empty-body convention. No runtime behavior changed.
+
+
+## CI repair — non-empty dependency constructor
+
+- Converted promoted constructor dependencies into explicit readonly fields initialized inside a non-empty constructor body. This retains immutability and dependency injection while satisfying both Laravel Pint's brace-position and empty-body rules.

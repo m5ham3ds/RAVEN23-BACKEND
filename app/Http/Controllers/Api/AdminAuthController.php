@@ -16,10 +16,18 @@ use Throwable;
 
 class AdminAuthController extends Controller
 {
+    private readonly GoogleIdTokenVerifier $googleVerifier;
+
+    private readonly AdminTotp $totp;
+
     public function __construct(
-        private readonly GoogleIdTokenVerifier $googleVerifier,
-        private readonly AdminTotp $totp,
-    ) {}
+        GoogleIdTokenVerifier $googleVerifier,
+        AdminTotp $totp,
+    )
+    {
+        $this->googleVerifier = $googleVerifier;
+        $this->totp = $totp;
+    }
 
     public function login(Request $request): JsonResponse
     {
