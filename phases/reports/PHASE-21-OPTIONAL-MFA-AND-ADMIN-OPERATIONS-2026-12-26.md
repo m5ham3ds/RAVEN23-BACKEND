@@ -31,3 +31,8 @@
 - Authentication regression suite passed (run #51860892086; 261 tests / 2,763 assertions in Docker feature suite).
 - Pint run #51860892005 identified three style-only corrections: optional-MFA boolean negation spacing, an imported `Str` symbol in the release controller, and ordered route imports.
 - The portable Docker required-file manifest now explicitly verifies the new ADMIN controllers, middleware, release migration 029 and focused feature tests, so later builds cannot silently omit the new release files.
+
+
+## CI repair — Pint follow-up
+
+- A second Pint run removed import and route-ordering errors but identified unary negation style in newly added controller guards. Those guards now use explicit null and integer checks, removing ambiguous unary syntax.

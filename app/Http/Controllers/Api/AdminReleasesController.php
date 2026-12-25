@@ -90,7 +90,7 @@ class AdminReleasesController extends Controller
     public function publish(Request $request, int $release): JsonResponse
     {
         $row = DB::table('admin_releases')->where('id', $release)->first();
-        if (!$row) {
+        if ($row === null) {
             return $this->notFound();
         }
         if ($row->status === 'blocked') {
