@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\PublicSharePreviewController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
@@ -21,3 +22,15 @@ Route::get('/ready', [HealthController::class, 'readiness'])
         ShareErrorsFromSession::class,
         PreventRequestForgery::class,
     ]);
+
+
+// Server-rendered Open Graph pages for WhatsApp and other link-preview crawlers.
+Route::get('/share/m/{movieId}', [PublicSharePreviewController::class, 'movie'])
+    ->whereNumber('movieId')
+    ->middleware('throttle:30,1')
+    ->name('share-preview.movie');
+
+Route::get('/share/t/{shareId}', [PublicSharePreviewController::class, 'tv'])
+    ->where('shareId', '[0-9]{1,12}(?:\.[0-9]{1,3}(?:\.[0-9]{1,4})?)?')
+    ->middleware('throttle:30,1')
+    ->name('share-preview.tv');

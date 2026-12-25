@@ -28,6 +28,9 @@ return [
         'enabled' => (bool) env('RAVEN23_PUSH_ENABLED', false),
         'provider' => env('RAVEN23_PUSH_PROVIDER', 'none'),
     ],
+    'raven23' => [
+        'public_site_url' => env('RAVEN23_PUBLIC_SITE_URL', 'https://raven23w.github.io'),
+    ],
     'raven23_playlists' => [
         // Public app links are independent from the API/server hostname.
         'public_url_base' => env('RAVEN23_PUBLIC_PLAYLIST_URL_BASE', 'https://raven23w.github.io/list'),
