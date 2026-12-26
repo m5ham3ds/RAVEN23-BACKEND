@@ -71,7 +71,7 @@ class PublicSubtitleController extends Controller
             return $this->failure('invalid_subtitle_request', 422);
         }
 
-        if (!$this->hasValidDownloadCapability($request, $provider, $fileId)) {
+        if (! $this->hasValidDownloadCapability($request, $provider, $fileId)) {
             return $this->failure('invalid_download_capability', 403);
         }
 
@@ -123,13 +123,13 @@ class PublicSubtitleController extends Controller
                 ->timeout(8)
                 ->get(self::OPEN_SUBTITLES_BASE.'/subtitles', $parameters);
 
-            if (!$response->successful() || !is_array($response->json('data'))) {
+            if (! $response->successful() || ! is_array($response->json('data'))) {
                 return [];
             }
 
             $results = [];
             foreach ($response->json('data') as $item) {
-                if (!is_array($item) || !is_array($item['attributes'] ?? null)) {
+                if (! is_array($item) || ! is_array($item['attributes'] ?? null)) {
                     continue;
                 }
 
@@ -145,7 +145,7 @@ class PublicSubtitleController extends Controller
                 }
 
                 $files = $attributes['files'] ?? [];
-                if (!is_array($files)) {
+                if (! is_array($files)) {
                     continue;
                 }
 
@@ -154,12 +154,12 @@ class PublicSubtitleController extends Controller
                     : [];
 
                 foreach ($files as $file) {
-                    if (!is_array($file)) {
+                    if (! is_array($file)) {
                         continue;
                     }
 
                     $fileId = filter_var($file['file_id'] ?? null, FILTER_VALIDATE_INT);
-                    if (!$fileId || $fileId < 1) {
+                    if (! $fileId || $fileId < 1) {
                         continue;
                     }
 
@@ -227,16 +227,16 @@ class PublicSubtitleController extends Controller
                     'searchType' => 'imdb',
                     'imdb' => $imdbId,
                     'type' => $isMovie ? 'movie' : 'series',
-                    ...(!$isMovie ? ['season' => (string) $criteria['season']] : []),
+                    ...(! $isMovie ? ['season' => (string) $criteria['season']] : []),
                 ]);
 
-            if (!$movieResponse->successful() || !is_array($movieResponse->json('data'))) {
+            if (! $movieResponse->successful() || ! is_array($movieResponse->json('data'))) {
                 return [];
             }
 
             $movieId = null;
             foreach ($movieResponse->json('data') as $row) {
-                if (!is_array($row)) {
+                if (! is_array($row)) {
                     continue;
                 }
 
@@ -267,14 +267,14 @@ class PublicSubtitleController extends Controller
                     'limit' => '100',
                 ]);
 
-            if (!$subtitleResponse->successful() || !is_array($subtitleResponse->json('data'))) {
+            if (! $subtitleResponse->successful() || ! is_array($subtitleResponse->json('data'))) {
                 return [];
             }
 
             $results = [];
             $seen = [];
             foreach ($subtitleResponse->json('data') as $row) {
-                if (!is_array($row)) {
+                if (! is_array($row)) {
                     continue;
                 }
 
@@ -283,11 +283,11 @@ class PublicSubtitleController extends Controller
                 $release = $this->releaseInfo($row['releaseInfo'] ?? '');
                 $releaseType = strtolower(trim((string) ($row['releaseType'] ?? '')));
 
-                if (!$id || $id < 1 || isset($seen[$id]) || $rowLanguage !== $languageName || $releaseType === 'trailer') {
+                if (! $id || $id < 1 || isset($seen[$id]) || $rowLanguage !== $languageName || $releaseType === 'trailer') {
                     continue;
                 }
 
-                if (!$isMovie && !$this->releaseMatchesEpisode($release, $criteria['season'], $criteria['episode'])) {
+                if (! $isMovie && ! $this->releaseMatchesEpisode($release, $criteria['season'], $criteria['episode'])) {
                     continue;
                 }
 
@@ -296,7 +296,7 @@ class PublicSubtitleController extends Controller
                 $contributors = is_array($row['contributors'] ?? null) ? $row['contributors'] : [];
                 $names = [];
                 foreach ($contributors as $contributor) {
-                    if (!is_array($contributor)) {
+                    if (! is_array($contributor)) {
                         continue;
                     }
                     $name = trim((string) ($contributor['displayname'] ?? ''));
@@ -360,7 +360,7 @@ class PublicSubtitleController extends Controller
 
         try {
             $title = Cache::remember($titleCacheKey, now()->addDay(), function () use ($apiKey, $criteria, $expectedType): ?array {
-                if (!$this->reserveArabicSubsRequest()) {
+                if (! $this->reserveArabicSubsRequest()) {
                     return null;
                 }
 
@@ -372,12 +372,12 @@ class PublicSubtitleController extends Controller
                         'limit' => '25',
                     ]);
 
-                if (!$search->successful() || !is_array($search->json('items'))) {
+                if (! $search->successful() || ! is_array($search->json('items'))) {
                     return null;
                 }
 
                 foreach ($search->json('items') as $candidate) {
-                    if (!is_array($candidate)) {
+                    if (! is_array($candidate)) {
                         continue;
                     }
 
@@ -386,11 +386,11 @@ class PublicSubtitleController extends Controller
                     $candidateYear = $this->nullableInt($candidate['year'] ?? null);
                     $yearMatches = $criteria['year'] === null || $candidateYear === null || $candidateYear === $criteria['year'];
 
-                    if (!$candidateId || $candidateType !== $expectedType || !$yearMatches) {
+                    if (! $candidateId || $candidateType !== $expectedType || ! $yearMatches) {
                         continue;
                     }
 
-                    if (!$this->reserveArabicSubsRequest()) {
+                    if (! $this->reserveArabicSubsRequest()) {
                         return null;
                     }
 
@@ -400,7 +400,7 @@ class PublicSubtitleController extends Controller
                         ->get(self::ARABICSUBS_BASE.'/titles/'.$candidateId);
 
                     $detail = $details->json('title');
-                    if (!$details->successful() || !is_array($detail)) {
+                    if (! $details->successful() || ! is_array($detail)) {
                         continue;
                     }
 
@@ -424,7 +424,7 @@ class PublicSubtitleController extends Controller
                 return null;
             });
 
-            if (!is_array($title) || !isset($title['id'])) {
+            if (! is_array($title) || ! isset($title['id'])) {
                 return [];
             }
 
@@ -435,7 +435,7 @@ class PublicSubtitleController extends Controller
             ], JSON_THROW_ON_ERROR));
 
             return Cache::remember($subtitleCacheKey, now()->addMinutes(5), function () use ($apiKey, $criteria, $title, $isMovie): array {
-                if (!$this->reserveArabicSubsRequest()) {
+                if (! $this->reserveArabicSubsRequest()) {
                     return [];
                 }
 
@@ -443,7 +443,7 @@ class PublicSubtitleController extends Controller
                     'limit' => '100',
                     'offset' => '0',
                 ];
-                if (!$isMovie) {
+                if (! $isMovie) {
                     $query['season'] = (string) $criteria['season'];
                     $query['episode'] = (string) $criteria['episode'];
                 }
@@ -453,18 +453,18 @@ class PublicSubtitleController extends Controller
                     ->timeout(6)
                     ->get(self::ARABICSUBS_BASE.'/titles/'.$title['id'].'/subtitles', $query);
 
-                if (!$response->successful() || !is_array($response->json('items'))) {
+                if (! $response->successful() || ! is_array($response->json('items'))) {
                     return [];
                 }
 
                 $results = [];
                 foreach ($response->json('items') as $row) {
-                    if (!is_array($row)) {
+                    if (! is_array($row)) {
                         continue;
                     }
 
                     $id = $this->nullableInt($row['id'] ?? null);
-                    if (!$id || $id < 1) {
+                    if (! $id || $id < 1) {
                         continue;
                     }
 
@@ -516,12 +516,12 @@ class PublicSubtitleController extends Controller
                 ]);
 
             $url = $tokenResponse->json('link');
-            if (!$tokenResponse->successful() || !is_string($url) || $url === '') {
+            if (! $tokenResponse->successful() || ! is_string($url) || $url === '') {
                 return $this->failure('subtitle_download_unavailable', 503);
             }
 
             $download = $this->fetchAllowedDownload($url, 'opensubtitles.com');
-            if (!$download || !$download->successful()) {
+            if (! $download || ! $download->successful()) {
                 return $this->failure('subtitle_download_unavailable', 503);
             }
 
@@ -545,7 +545,7 @@ class PublicSubtitleController extends Controller
                 ['X-API-Key' => $apiKey, 'Accept' => '*/*'],
             );
 
-            if (!$download || !$download->successful()) {
+            if (! $download || ! $download->successful()) {
                 return $this->failure('subtitle_download_unavailable', 503);
             }
 
@@ -569,7 +569,7 @@ class PublicSubtitleController extends Controller
                 ['Authorization' => 'Bearer '.$apiKey, 'Accept' => '*/*'],
             );
 
-            if (!$download || !$download->successful()) {
+            if (! $download || ! $download->successful()) {
                 return $this->failure('subtitle_download_unavailable', 503);
             }
 
@@ -587,7 +587,7 @@ class PublicSubtitleController extends Controller
     private function fetchAllowedDownload(string $url, string $allowedDomain, array $headers = []): ?UpstreamResponse
     {
         for ($attempt = 0; $attempt < 4; $attempt++) {
-            if (!$this->isAllowedProviderUrl($url, $allowedDomain)) {
+            if (! $this->isAllowedProviderUrl($url, $allowedDomain)) {
                 return null;
             }
 
@@ -596,7 +596,7 @@ class PublicSubtitleController extends Controller
                 ->timeout(20)
                 ->get($url);
 
-            if (!in_array($response->status(), [301, 302, 303, 307, 308], true)) {
+            if (! in_array($response->status(), [301, 302, 303, 307, 308], true)) {
                 return $response;
             }
 
@@ -617,7 +617,7 @@ class PublicSubtitleController extends Controller
     private function isAllowedProviderUrl(string $url, string $allowedDomain): bool
     {
         $parts = parse_url($url);
-        if (!is_array($parts)
+        if (! is_array($parts)
             || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
             || isset($parts['user'])
             || isset($parts['pass'])
@@ -636,7 +636,7 @@ class PublicSubtitleController extends Controller
         }
 
         $base = parse_url($baseUrl);
-        if (!is_array($base) || !isset($base['host']) || !str_starts_with($location, '/')) {
+        if (! is_array($base) || ! isset($base['host']) || ! str_starts_with($location, '/')) {
             return '';
         }
 
@@ -686,7 +686,7 @@ class PublicSubtitleController extends Controller
             $path = is_array($parts) ? trim((string) ($parts['path'] ?? ''), '/') : '';
             $fileId = ctype_digit($path) ? (int) $path : 0;
 
-            if (!in_array($provider, ['opensubtitles', 'subsource', 'arabicsubs'], true)
+            if (! in_array($provider, ['opensubtitles', 'subsource', 'arabicsubs'], true)
                 || $fileId < 1) {
                 continue;
             }
@@ -715,8 +715,8 @@ class PublicSubtitleController extends Controller
         $signature = strtolower((string) $request->query('signature', ''));
 
         if ($key === ''
-            || !ctype_digit($expiresRaw)
-            || !preg_match('/^[a-f0-9]{64}$/D', $signature)) {
+            || ! ctype_digit($expiresRaw)
+            || ! preg_match('/^[a-f0-9]{64}$/D', $signature)) {
             return false;
         }
 
