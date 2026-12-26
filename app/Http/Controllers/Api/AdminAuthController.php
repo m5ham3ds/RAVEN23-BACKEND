@@ -196,6 +196,7 @@ class AdminAuthController extends Controller
             }
 
             $now = now();
+
             if ((bool) $membership->mfa_enabled === false || $membership->mfa_confirmed_at === null) {
                 DB::table('admin_memberships')
                     ->where('id', $membership->id)
