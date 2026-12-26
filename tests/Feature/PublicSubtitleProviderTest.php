@@ -120,7 +120,7 @@ class PublicSubtitleProviderTest extends TestCase
             && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key')
             && $request['languages'] === 'ar'
             && $request['ai_translated'] === 'exclude'
-            && $request['machine_translated'] === 'exclude');
+            && str_contains($request->url(), 'machine_translated=') === false);
     }
 
     public function test_subsource_search_uses_documented_api_and_rejects_other_episode_candidates(): void
