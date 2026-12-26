@@ -70,6 +70,7 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::post('/users/{userId}/warning', [AdminAnnouncementController::class, 'warn'])->whereNumber('userId')->middleware('admin.permission:users.warn');
             Route::get('/notifications', [AdminOperationsController::class, 'notifications'])->middleware('admin.permission:notifications.read');
             Route::post('/notifications/announcements', [AdminAnnouncementController::class, 'store'])->middleware('admin.permission:notifications.publish');
+            Route::patch('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->whereUuid('announcement')->middleware('admin.permission:notifications.publish');
             Route::delete('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereUuid('announcement')->middleware('admin.permission:notifications.delete');
             Route::get('/runtime-config', [AdminOperationsController::class, 'runtimeConfig'])->middleware('admin.permission:config.read');
             Route::put('/runtime-config', [AdminRuntimeSettingsController::class, 'update'])->middleware('admin.permission:config.write');
@@ -78,6 +79,9 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::get('/releases', [AdminReleasesController::class, 'index'])
                 ->middleware('admin.permission:releases.read');
             Route::post('/releases', [AdminReleasesController::class, 'store'])
+                ->middleware('admin.permission:releases.publish');
+            Route::put('/releases/{release}', [AdminReleasesController::class, 'update'])
+                ->whereNumber('release')
                 ->middleware('admin.permission:releases.publish');
             Route::post('/releases/{release}/publish', [AdminReleasesController::class, 'publish'])
                 ->whereNumber('release')
