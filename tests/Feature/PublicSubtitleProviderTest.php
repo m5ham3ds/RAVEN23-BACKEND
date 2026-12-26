@@ -281,11 +281,11 @@ class PublicSubtitleProviderTest extends TestCase
 
             if ($path === '/api/v1/download') {
                 return Http::response([
-                    'link' => 'https://dl.opensubtitles.com/files/4567.srt',
+                    'link' => 'https://dl.opensubtitles.org/files/4567.srt',
                 ]);
             }
 
-            if ($request->url() === 'https://dl.opensubtitles.com/files/4567.srt') {
+            if ($request->url() === 'https://dl.opensubtitles.org/files/4567.srt') {
                 return Http::response(
                     "1\n00:00:01,000 --> 00:00:02,000\nمرحبا\n",
                     200,
@@ -312,10 +312,12 @@ class PublicSubtitleProviderTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
 
         $this->assertStringContainsString('مرحبا', $response->getContent());
-        $this->assertStringNotContainsString('dl.opensubtitles.com', $response->getContent());
+        $this->assertStringNotContainsString('dl.opensubtitles.org', $response->getContent());
         $this->assertStringNotContainsString('test-server-only-opensubtitles-key', $response->getContent());
 
         Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/api/v1/download')
             && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key'));
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://dl.opensubtitles.org/files/4567.srt'
+            && $request->hasHeader('User-Agent', 'RAVEN23 PRO v1.0'));
     }
 }

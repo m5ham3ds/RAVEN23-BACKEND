@@ -98,7 +98,6 @@ class PublicSubtitleController extends Controller
         $parameters = [
             'ai_translated' => 'exclude',
             'languages' => $criteria['language'],
-            'machine_translated' => 'exclude',
             'order_by' => 'download_count',
             'order_direction' => 'desc',
             'type' => $isMovie ? 'movie' : 'episode',
@@ -520,7 +519,11 @@ class PublicSubtitleController extends Controller
                 return $this->failure('subtitle_download_unavailable', 503);
             }
 
-            $download = $this->fetchAllowedDownload($url, 'opensubtitles.com');
+            $download = $this->fetchAllowedDownload(
+                $url,
+                'opensubtitles.com',
+                ['User-Agent' => 'RAVEN23 PRO v1.0', 'Accept' => '*/*'],
+            );
             if ($download === null || $download->successful() === false) {
                 return $this->failure('subtitle_download_unavailable', 503);
             }
@@ -626,6 +629,10 @@ class PublicSubtitleController extends Controller
         }
 
         $host = strtolower((string) ($parts['host'] ?? ''));
+        if ($allowedDomain === 'opensubtitles.com' && $host === 'dl.opensubtitles.org') {
+            return true;
+        }
+
         return $host === $allowedDomain || str_ends_with($host, '.'.$allowedDomain);
     }
 
