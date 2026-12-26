@@ -54,6 +54,7 @@ class PublicSubtitleController extends Controller
                 $this->searchArabicSubs($criteria),
             );
         });
+        $results = $this->signDownloadCapabilities($results);
 
         return response()->json([
             'success' => true,
@@ -61,10 +62,14 @@ class PublicSubtitleController extends Controller
         ])->header('Cache-Control', 'private, max-age=60');
     }
 
-    public function download(string $provider, int $fileId): Response|JsonResponse
+    public function download(Request $request, string $provider, int $fileId): Response|JsonResponse
     {
         if ($fileId < 1) {
             return $this->failure('invalid_subtitle_request', 422);
+        }
+
+        if (! $this->hasValidDownloadCapability($request, $provider, $fileId)) {
+            return $this->failure('invalid_download_capability', 403);
         }
 
         return match ($provider) {
@@ -660,17 +665,98 @@ class PublicSubtitleController extends Controller
         ) === true;
     }
 
+    /**
+     * @param list<array<string, mixed>> $results
+     * @return list<array<string, mixed>>
+     */
+    private function signDownloadCapabilities(array $results): array
+    {
+        $key = trim((string) config('app.key', ''));
+        if ($key === '') {
+            return [];
+        }
+
+        $signed = [];
+        foreach ($results as $result) {
+            $parts = parse_url((string) ($result['url'] ?? ''));
+            $provider = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
+            $path = is_array($parts) ? trim((string) ($parts['path'] ?? ''), '/') : '';
+            $fileId = ctype_digit($path) ? (int) $path : 0;
+
+            if (! in_array($provider, ['opensubtitles', 'subsource', 'arabicsubs'], true)
+                || $fileId < 1) {
+                continue;
+            }
+
+            $expires = now()->addMinutes(30)->timestamp;
+            $signature = hash_hmac(
+                'sha256',
+                $this->downloadCapabilityPayload($provider, $fileId, $expires),
+                $key,
+            );
+
+            $result['url'] = 'raven23-api://'.$provider.'/'.$fileId.'?'.http_build_query([
+                'expires' => $expires,
+                'signature' => $signature,
+            ]);
+            $signed[] = $result;
+        }
+
+        return $signed;
+    }
+
+    private function hasValidDownloadCapability(Request $request, string $provider, int $fileId): bool
+    {
+        $key = trim((string) config('app.key', ''));
+        $expiresRaw = (string) $request->query('expires', '');
+        $signature = strtolower((string) $request->query('signature', ''));
+
+        if ($key === ''
+            || ! ctype_digit($expiresRaw)
+            || ! preg_match('/^[a-f0-9]{64}$/D', $signature)) {
+            return false;
+        }
+
+        $expires = (int) $expiresRaw;
+        $now = now()->timestamp;
+        if ($expires < $now || $expires > $now + 31 * 60) {
+            return false;
+        }
+
+        $expected = hash_hmac(
+            'sha256',
+            $this->downloadCapabilityPayload($provider, $fileId, $expires),
+            $key,
+        );
+
+        return hash_equals($expected, $signature);
+    }
+
+    private function downloadCapabilityPayload(string $provider, int $fileId, int $expires): string
+    {
+        return strtolower($provider).'|'.$fileId.'|'.$expires;
+    }
+
     private function releaseMatchesEpisode(string $release, int $season, int $episode): bool
     {
         if (preg_match('/E\d+\s*-\s*E?\d+/i', $release) === 1) {
             return false;
         }
 
-        $pattern = '/(?:S0*'.$season.'[ ._-]*E0*'.$episode.'(?!\d))'
-            .'|(?<![a-z0-9])'.$season.'x0*'.$episode.'(?!\d)'
-            .'|(?<![a-z0-9])E0*'.$episode.'(?!\d)/i';
+        if (preg_match('/S0*(\d+)[ ._-]*E0*(\d+)(?!\d)/i', $release, $match) === 1) {
+            return (int) $match[1] === $season && (int) $match[2] === $episode;
+        }
 
-        return preg_match($pattern, $release) === 1;
+        if (preg_match('/(?<![a-z0-9])(\d+)x0*(\d+)(?!\d)/i', $release, $match) === 1) {
+            return (int) $match[1] === $season && (int) $match[2] === $episode;
+        }
+
+        if (preg_match('/(?<![a-z0-9])E0*(\d+)(?!\d)/i', $release, $match) === 1
+            && preg_match('/S0*\d+/i', $release) !== 1) {
+            return (int) $match[1] === $episode;
+        }
+
+        return false;
     }
 
     private function releaseInfo(mixed $value): string

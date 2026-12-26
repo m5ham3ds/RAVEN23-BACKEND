@@ -98,6 +98,14 @@ class PublicSubtitleProviderTest extends TestCase
             ->assertJsonPath('data.0.isTrustedUploader', true);
 
         $this->assertStringNotContainsString('test-server-only-opensubtitles-key', $response->getContent());
+        $downloadUrl = (string) $response->json('data.0.url');
+        parse_str((string) parse_url($downloadUrl, PHP_URL_QUERY), $capability);
+        $expectedSignature = hash_hmac(
+            'sha256',
+            'opensubtitles|4567|'.$capability['expires'],
+            (string) config('app.key'),
+        );
+        $this->assertSame($expectedSignature, $capability['signature']);
         Http::assertSent(fn ($request): bool => str_contains($request->url(), '/api/v1/subtitles')
             && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key')
             && $request['languages'] === 'ar'
@@ -140,6 +148,12 @@ class PublicSubtitleProviderTest extends TestCase
                             'subtitleId' => 11,
                             'language' => 'arabic',
                             'releaseInfo' => ['Example.Show.S01E03.1080p.WEB-DL'],
+                            'releaseType' => 'web',
+                        ],
+                        [
+                            'subtitleId' => 14,
+                            'language' => 'arabic',
+                            'releaseInfo' => ['Example.Show.S02E02.1080p.WEB-DL'],
                             'releaseType' => 'web',
                         ],
                         [
@@ -229,6 +243,35 @@ class PublicSubtitleProviderTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer test-server-only-arabicsubs-key'));
     }
 
+    public function test_download_rejects_missing_expired_or_forged_capabilities_before_upstream_request(): void
+    {
+        Http::fake();
+
+        $this->getJson('/api/v1/public/subtitles/opensubtitles/4567/download')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'invalid_download_capability');
+
+        $expired = now()->subMinute()->timestamp;
+        $expiredSignature = hash_hmac(
+            'sha256',
+            'opensubtitles|4567|'.$expired,
+            (string) config('app.key'),
+        );
+        $this->getJson('/api/v1/public/subtitles/opensubtitles/4567/download?'.http_build_query([
+            'expires' => $expired,
+            'signature' => $expiredSignature,
+        ]))->assertForbidden();
+
+        $future = now()->addMinutes(10)->timestamp;
+        $forged = hash_hmac('sha256', 'opensubtitles|9999|'.$future, (string) config('app.key'));
+        $this->getJson('/api/v1/public/subtitles/opensubtitles/4567/download?'.http_build_query([
+            'expires' => $future,
+            'signature' => $forged,
+        ]))->assertForbidden();
+
+        Http::assertNothingSent();
+    }
+
     public function test_open_subtitles_download_is_proxied_without_returning_upstream_url_or_key(): void
     {
         config(['services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key']);
@@ -253,7 +296,16 @@ class PublicSubtitleProviderTest extends TestCase
             return Http::response([], 404);
         });
 
-        $response = $this->get('/api/v1/public/subtitles/opensubtitles/4567/download')
+        $expires = now()->addMinutes(15)->timestamp;
+        $signature = hash_hmac(
+            'sha256',
+            'opensubtitles|4567|'.$expires,
+            (string) config('app.key'),
+        );
+        $response = $this->get('/api/v1/public/subtitles/opensubtitles/4567/download?'.http_build_query([
+            'expires' => $expires,
+            'signature' => $signature,
+        ]))
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
