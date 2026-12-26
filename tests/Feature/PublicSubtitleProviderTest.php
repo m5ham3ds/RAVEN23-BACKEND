@@ -255,8 +255,7 @@ class PublicSubtitleProviderTest extends TestCase
 
         $response = $this->get('/api/v1/public/subtitles/opensubtitles/4567/download')
             ->assertOk()
-            ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ;
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
 
