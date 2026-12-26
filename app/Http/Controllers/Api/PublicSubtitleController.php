@@ -14,8 +14,11 @@ use Illuminate\Support\Facades\RateLimiter;
 class PublicSubtitleController extends Controller
 {
     private const OPEN_SUBTITLES_BASE = 'https://api.opensubtitles.com/api/v1';
+
     private const SUBSOURCE_BASE = 'https://api.subsource.net/api/v1';
+
     private const ARABICSUBS_BASE = 'https://arabicsubs.com/api/v1';
+
     private const MAX_DOWNLOAD_BYTES = 25165824;
 
     public function search(Request $request): JsonResponse
