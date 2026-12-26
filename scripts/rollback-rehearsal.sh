@@ -56,7 +56,7 @@ if historical != current:
         "Rollback composer.json differs beyond the reviewed nesbot/carbon security constraint."
     )
 historical_path.write_text(
-    json.dumps(current, ensure_ascii=False, indent=4) + "\\n",
+    json.dumps(current, ensure_ascii=False, indent=4) + "\n",
     encoding="utf-8",
 )
 PYTHON
