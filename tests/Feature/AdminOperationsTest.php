@@ -253,6 +253,7 @@ final class AdminOperationsTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
     }
+
     public function test_in_app_announcement_can_be_edited_and_change_is_visible_to_users(): void
     {
         $adminToken = $this->adminToken();
