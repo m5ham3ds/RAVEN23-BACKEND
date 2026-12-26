@@ -169,18 +169,6 @@ class AdminAuthenticationTest extends TestCase
         });
     }
 
-        Schema::connection('sqlite')->create('user_account_statuses', function (Blueprint $table): void {
-            $table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();$table->string('status',20)->default('active');$table->string('reason',500)->nullable();$table->timestamp('suspended_at')->nullable();$table->foreignId('suspended_by_user_id')->nullable()->constrained('users')->nullOnDelete();$table->timestamps();
-        });
-        Schema::connection('sqlite')->create('user_entitlements', function (Blueprint $table): void {
-            $table->id();$table->foreignId('user_id')->constrained('users')->cascadeOnDelete();$table->string('code',80);$table->timestamp('starts_at')->nullable();$table->timestamp('expires_at')->nullable();$table->timestamp('revoked_at')->nullable();$table->unsignedBigInteger('revision')->default(1);$table->string('source',32)->default('internal');$table->string('source_reference',128)->nullable();$table->timestamp('last_event_occurred_at')->nullable();$table->timestamps();$table->unique(['user_id','code']);
-        });
-        Schema::connection('sqlite')->create('admin_announcements', function (Blueprint $table): void {
-            $table->uuid('id')->primary();$table->foreignId('user_id')->nullable()->constrained('users')->cascadeOnDelete();$table->foreignId('created_by_membership_id')->nullable()->constrained('admin_memberships')->nullOnDelete();$table->string('title',160);$table->text('body');$table->string('category',20)->default('info');$table->string('status',16)->default('published');$table->timestamp('published_at')->nullable();$table->timestamp('deleted_at')->nullable();$table->timestamps();
-        });
-        Schema::connection('sqlite')->create('admin_runtime_settings', function (Blueprint $table): void {
-            $table->string('setting_key',80)->primary();$table->text('setting_value');$table->foreignId('updated_by_membership_id')->nullable()->constrained('admin_memberships')->nullOnDelete();$table->timestamps();
-        });
 
     private function user(string $email, string $password = 'same-raven23-password'): User
     {
