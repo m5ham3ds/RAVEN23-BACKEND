@@ -25,8 +25,8 @@ if [ ! -d "$REPOSITORY_ROOT/database/migrations" ]; then
 fi
 
 migration_file_count="$(find "$REPOSITORY_ROOT/database/migrations" -maxdepth 1 -type f -name '*.php' -print | wc -l | tr -d '[:space:]')"
-if [ "$migration_file_count" != "32" ]; then
-  echo "::error::Expected the reviewed baseline of 32 migration files (including E notification policies, G2 worker heartbeats, G3 attempt metrics, account-state documents and ADMIN access tables); found $migration_file_count."
+if [ "$migration_file_count" != "33" ]; then
+  echo "::error::Expected the reviewed baseline of 33 migration files (including E notification policies, G2 worker heartbeats, G3 attempt metrics, account-state documents, ADMIN access tables and ADMIN release history); found $migration_file_count."
   exit 1
 fi
 
@@ -304,10 +304,10 @@ expect_scalar() {
   fi
 }
 
-# The current repository has 32 migrations; one additional historical
+# The current repository has 33 migrations; one additional historical
 # orphan ledger row is intentionally preserved from the synthetic Neon shape.
-expect_scalar "33" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
-expect_scalar "32" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
+expect_scalar "34" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
+expect_scalar "33" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
 expect_scalar "1" "SELECT COUNT(*) FROM migrations WHERE migration = '2026_11_18_153036_create_personal_access_tokens_table'" "Preserved historical migration ledger row"
 expect_scalar "1" "SELECT COUNT(*) FROM user_profiles WHERE user_id = 42 AND profile_id = 27 AND photo_url = 'https://cdn.example.test/legacy-profile.webp'" "Legacy profile backfill"
 expect_scalar "1" "SELECT COUNT(*) FROM user_preferences WHERE user_id = 42 AND timezone = 'UTC'" "Legacy preferences backfill"
@@ -323,6 +323,10 @@ expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_sc
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'user_account_state_operations'" "Account-state idempotency table"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' AND table_name = 'user_account_state_documents' AND constraint_type = 'UNIQUE'" "Account-state owner/collection uniqueness"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' AND table_name = 'user_account_state_operations' AND constraint_type = 'UNIQUE'" "Account-state operation idempotency uniqueness"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'admin_releases'" "Admin release history table"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'admin_releases' AND column_name = 'build_number'" "Admin release build number column"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' AND table_name = 'admin_releases' AND constraint_type = 'UNIQUE'" "Admin release platform/channel/build uniqueness"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' AND table_name = 'admin_releases' AND constraint_type = 'FOREIGN KEY'" "Admin release creator foreign key"
 
 # A second migrate pass must be a no-op and leave the ledger unchanged.
 docker run --rm --network host \
@@ -335,6 +339,6 @@ docker run --rm --network host \
   --entrypoint php "$APP_TEST_IMAGE" \
   artisan migrate --force --no-interaction
 
-expect_scalar "33" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
+expect_scalar "34" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
 
-echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 24 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
+echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 25 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
