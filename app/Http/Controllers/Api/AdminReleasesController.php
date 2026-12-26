@@ -87,6 +87,68 @@ class AdminReleasesController extends Controller
         ], 201)->header('Cache-Control', 'no-store');
     }
 
+    public function update(Request $request, int $release): JsonResponse
+    {
+        $row = DB::table('admin_releases')->where('id', $release)->first();
+        if ($row === null) {
+            return $this->notFound();
+        }
+        if ($row->status !== 'draft') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only draft releases can be edited. Published releases are immutable; create a new release instead.',
+            ], 409);
+        }
+
+        $data = $request->validate([
+            'platform' => ['required', 'string', 'in:android,android_tv'],
+            'channel' => ['required', 'string', 'in:stable,beta'],
+            'version' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9.+_-]+$/'],
+            'build_number' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'minimum_supported_build' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2147483647'],
+            'download_url' => ['required', 'url', 'max:2048', 'regex:/^https:\/\//i'],
+            'release_notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'force_update' => ['sometimes', 'boolean'],
+        ]);
+
+        if (
+            isset($data['minimum_supported_build'])
+            && $data['minimum_supported_build'] !== null
+            && (int) $data['minimum_supported_build'] > (int) $data['build_number']
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The minimum supported build cannot be greater than this release build.',
+            ], 422);
+        }
+
+        try {
+            DB::table('admin_releases')->where('id', $release)->update([
+                'platform' => $data['platform'],
+                'channel' => $data['channel'],
+                'version' => $data['version'],
+                'build_number' => (int) $data['build_number'],
+                'minimum_supported_build' => $data['minimum_supported_build'] ?? null,
+                'download_url' => $data['download_url'],
+                'release_notes' => $data['release_notes'] ?? null,
+                'force_update' => (bool) ($data['force_update'] ?? false),
+                'updated_at' => now(),
+            ]);
+        } catch (QueryException) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A release with this platform, channel and build number already exists.',
+            ], 409);
+        }
+
+        $this->audit($request, 'admin.release.updated', $release);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->releaseDto(DB::table('admin_releases')->where('id', $release)->first()),
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function publish(Request $request, int $release): JsonResponse
     {
         $row = DB::table('admin_releases')->where('id', $release)->first();
