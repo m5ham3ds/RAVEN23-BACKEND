@@ -40,6 +40,16 @@ return [
         'api_key' => env('TMDB_API_KEY', ''),
         'base_url' => 'https://api.themoviedb.org/3',
     ],
+    'opensubtitles' => [
+        'api_key' => env('OPENSUBTITLES_API_KEY', ''),
+    ],
+    'subsource' => [
+        'api_key' => env('SUBSOURCE_API_KEY', ''),
+    ],
+    'arabicsubs' => [
+        'api_key' => env('ARABICSUBS_API_KEY', ''),
+        'base_url' => 'https://arabicsubs.com/api/v1',
+    ],
     'google' => [
         // Same public Web OAuth client ID used by the Flutter GoogleSignIn client.
         // An empty/missing deployment environment value falls back to this matching client ID.

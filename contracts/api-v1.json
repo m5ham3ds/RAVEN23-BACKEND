@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "base_path": "/api/v1",
-  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing and bilingual read-only TMDB movie/TV search. TMDB credentials remain server-side.",
+  "description": "Provider-neutral RAVEN23 Backend API v1 route and authentication boundary, including owner-controlled public playlist sharing and bilingual read-only TMDB movie/TV search. TMDB credentials remain server-side. Subtitle-provider keys are server-side; the mobile client uses the public read-only subtitle search/download proxy.",
   "conventions": {
     "format": "JSON",
     "bearer_auth": "Authorization: Bearer <Sanctum token>",
@@ -289,6 +289,18 @@
       "path": "api/v1/sync/account-state",
       "auth": true,
       "purpose": "Read or compare-and-swap bounded account state documents for search history, manga reading state and portable app preferences"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/public/subtitles/search",
+      "auth": false,
+      "purpose": "Read-only, rate-limited Arabic/selected-language subtitle search through server-side OpenSubtitles, SubSource and ArabicSubs credentials; normalized result records only"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/public/subtitles/{provider}/{fileId}/download",
+      "auth": false,
+      "purpose": "Rate-limited binary subtitle download proxy; provider credentials and temporary upstream download URLs remain server-side"
     }
   ]
 }

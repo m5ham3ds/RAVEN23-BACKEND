@@ -1,0 +1,796 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\Response as UpstreamResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
+
+class PublicSubtitleController extends Controller
+{
+    private const OPEN_SUBTITLES_BASE = 'https://api.opensubtitles.com/api/v1';
+    private const SUBSOURCE_BASE = 'https://api.subsource.net/api/v1';
+    private const ARABICSUBS_BASE = 'https://arabicsubs.com/api/v1';
+    private const MAX_DOWNLOAD_BYTES = 25165824;
+
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'tmdb_id' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'imdb_id' => ['nullable', 'string', 'regex:/^tt\d{5,12}$/i'],
+            'media_type' => ['required', 'string', 'in:movie,tv,anime'],
+            'title' => ['required', 'string', 'min:1', 'max:180'],
+            'year' => ['nullable', 'integer', 'between:1900,2200'],
+            'season' => ['nullable', 'integer', 'min:0', 'max:999', 'required_unless:media_type,movie'],
+            'episode' => ['nullable', 'integer', 'min:1', 'max:9999', 'required_unless:media_type,movie'],
+            'language' => ['sometimes', 'string', 'regex:/^[a-z]{2,3}$/i'],
+        ]);
+
+        $criteria = [
+            'tmdb_id' => (int) $validated['tmdb_id'],
+            'imdb_id' => strtolower(trim((string) ($validated['imdb_id'] ?? ''))),
+            'media_type' => $validated['media_type'],
+            'title' => trim($validated['title']),
+            'year' => isset($validated['year']) ? (int) $validated['year'] : null,
+            'season' => isset($validated['season']) ? (int) $validated['season'] : null,
+            'episode' => isset($validated['episode']) ? (int) $validated['episode'] : null,
+            'language' => $this->normaliseLanguage((string) ($validated['language'] ?? 'ar')),
+        ];
+
+        $cacheKey = 'raven23:public-subtitles:v1:'.hash(
+            'sha256',
+            json_encode($criteria, JSON_THROW_ON_ERROR),
+        );
+
+        $results = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($criteria): array {
+            return array_merge(
+                $this->searchOpenSubtitles($criteria),
+                $this->searchSubSource($criteria),
+                $this->searchArabicSubs($criteria),
+            );
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => array_values($results),
+        ])->header('Cache-Control', 'private, max-age=60');
+    }
+
+    public function download(string $provider, int $fileId): Response|JsonResponse
+    {
+        if ($fileId < 1) {
+            return $this->failure('invalid_subtitle_request', 422);
+        }
+
+        return match ($provider) {
+            'opensubtitles' => $this->downloadOpenSubtitles($fileId),
+            'subsource' => $this->downloadSubSource($fileId),
+            'arabicsubs' => $this->downloadArabicSubs($fileId),
+            default => $this->failure('subtitle_provider_not_found', 404),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $criteria
+     * @return list<array<string, mixed>>
+     */
+    private function searchOpenSubtitles(array $criteria): array
+    {
+        $apiKey = trim((string) config('services.opensubtitles.api_key', ''));
+        if ($apiKey === '') {
+            return [];
+        }
+
+        $isMovie = $criteria['media_type'] === 'movie';
+        $parameters = [
+            'ai_translated' => 'exclude',
+            'languages' => $criteria['language'],
+            'machine_translated' => 'exclude',
+            'order_by' => 'download_count',
+            'order_direction' => 'desc',
+            'type' => $isMovie ? 'movie' : 'episode',
+        ];
+
+        if ($isMovie) {
+            $parameters['tmdb_id'] = (string) $criteria['tmdb_id'];
+        } else {
+            $parameters['parent_tmdb_id'] = (string) $criteria['tmdb_id'];
+            $parameters['season_number'] = (string) $criteria['season'];
+            $parameters['episode_number'] = (string) $criteria['episode'];
+        }
+
+        ksort($parameters);
+
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders([
+                    'Api-Key' => $apiKey,
+                    'User-Agent' => 'RAVEN23 PRO v1.0',
+                ])
+                ->timeout(8)
+                ->get(self::OPEN_SUBTITLES_BASE.'/subtitles', $parameters);
+
+            if (! $response->successful() || ! is_array($response->json('data'))) {
+                return [];
+            }
+
+            $results = [];
+            foreach ($response->json('data') as $item) {
+                if (! is_array($item) || ! is_array($item['attributes'] ?? null)) {
+                    continue;
+                }
+
+                $attributes = $item['attributes'];
+                $language = $this->normaliseLanguage((string) ($attributes['language'] ?? ''));
+                if ($language !== $criteria['language']) {
+                    continue;
+                }
+
+                if ($this->isTruthy($attributes['ai_translated'] ?? false)
+                    || $this->isTruthy($attributes['machine_translated'] ?? false)) {
+                    continue;
+                }
+
+                $files = $attributes['files'] ?? [];
+                if (! is_array($files)) {
+                    continue;
+                }
+
+                $uploader = is_array($attributes['uploader'] ?? null)
+                    ? $attributes['uploader']
+                    : [];
+
+                foreach ($files as $file) {
+                    if (! is_array($file)) {
+                        continue;
+                    }
+
+                    $fileId = filter_var($file['file_id'] ?? null, FILTER_VALIDATE_INT);
+                    if (! $fileId || $fileId < 1) {
+                        continue;
+                    }
+
+                    $fileName = (string) ($file['file_name'] ?? '');
+                    $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                    $results[] = [
+                        'id' => 'raven23_opensubtitles_'.$fileId,
+                        'url' => 'raven23-api://opensubtitles/'.$fileId,
+                        'flagUrl' => '',
+                        'format' => in_array($extension, ['srt', 'vtt', 'ass', 'ssa'], true) ? $extension : 'auto',
+                        'encoding' => 'UTF-8/auto',
+                        'display' => $this->languageName($language),
+                        'language' => $language,
+                        'media' => $isMovie ? 'movie' : 'tv',
+                        'isHearingImpaired' => $this->isTruthy($attributes['hearing_impaired'] ?? false),
+                        'release' => (string) ($attributes['release'] ?? $fileName),
+                        'source' => 'OpenSubtitles',
+                        'translationType' => 'human',
+                        'isExactIdentity' => true,
+                        'downloadCount' => $this->nullableInt($attributes['download_count'] ?? null),
+                        'newDownloadCount' => $this->nullableInt($attributes['new_download_count'] ?? null),
+                        'providerRating' => $this->nullableFloat($attributes['ratings'] ?? null),
+                        'providerVotes' => $this->nullableInt($attributes['votes'] ?? null),
+                        'frameRate' => $this->nullableFloat($attributes['fps'] ?? null),
+                        'uploaderName' => $uploader['name'] ?? null,
+                        'uploaderRank' => $uploader['rank'] ?? null,
+                        'isTrustedUploader' => $this->nullableBool($attributes['from_trusted'] ?? null),
+                        'foreignParts' => $this->nullableBool($attributes['foreign_parts_only'] ?? null),
+                        'createdAt' => $attributes['upload_date'] ?? null,
+                    ];
+                }
+            }
+
+            return $results;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $criteria
+     * @return list<array<string, mixed>>
+     */
+    private function searchSubSource(array $criteria): array
+    {
+        $apiKey = trim((string) config('services.subsource.api_key', ''));
+        $languageName = $this->subSourceLanguageName($criteria['language']);
+        $imdbId = $criteria['imdb_id'];
+
+        if ($apiKey === '' || $languageName === null || $imdbId === '') {
+            return [];
+        }
+
+        try {
+            $headers = [
+                'X-API-Key' => $apiKey,
+                'Accept' => 'application/json, application/zip, */*',
+            ];
+            $isMovie = $criteria['media_type'] === 'movie';
+
+            $movieResponse = Http::acceptJson()
+                ->withHeaders($headers)
+                ->timeout(8)
+                ->get(self::SUBSOURCE_BASE.'/movies/search', [
+                    'searchType' => 'imdb',
+                    'imdb' => $imdbId,
+                    'type' => $isMovie ? 'movie' : 'series',
+                    ...(! $isMovie ? ['season' => (string) $criteria['season']] : []),
+                ]);
+
+            if (! $movieResponse->successful() || ! is_array($movieResponse->json('data'))) {
+                return [];
+            }
+
+            $movieId = null;
+            foreach ($movieResponse->json('data') as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $returnedImdb = strtolower(trim((string) ($row['imdbId'] ?? '')));
+                $rowType = strtolower(trim((string) ($row['type'] ?? '')));
+                $typeMatches = $isMovie
+                    ? $rowType === 'movie'
+                    : in_array($rowType, ['series', 'tv'], true);
+                $candidateId = $this->nullableInt($row['movieId'] ?? null);
+
+                if ($candidateId && $candidateId > 0 && $returnedImdb === $imdbId && $typeMatches) {
+                    $movieId = $candidateId;
+                    break;
+                }
+            }
+
+            if ($movieId === null) {
+                return [];
+            }
+
+            $subtitleResponse = Http::acceptJson()
+                ->withHeaders($headers)
+                ->timeout(8)
+                ->get(self::SUBSOURCE_BASE.'/subtitles', [
+                    'movieId' => (string) $movieId,
+                    'language' => $languageName,
+                    'page' => '1',
+                    'limit' => '100',
+                ]);
+
+            if (! $subtitleResponse->successful() || ! is_array($subtitleResponse->json('data'))) {
+                return [];
+            }
+
+            $results = [];
+            $seen = [];
+            foreach ($subtitleResponse->json('data') as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $id = $this->nullableInt($row['subtitleId'] ?? $row['id'] ?? null);
+                $rowLanguage = strtolower(trim((string) ($row['language'] ?? '')));
+                $release = $this->releaseInfo($row['releaseInfo'] ?? '');
+                $releaseType = strtolower(trim((string) ($row['releaseType'] ?? '')));
+
+                if (! $id || $id < 1 || isset($seen[$id]) || $rowLanguage !== $languageName || $releaseType === 'trailer') {
+                    continue;
+                }
+
+                if (! $isMovie && ! $this->releaseMatchesEpisode($release, $criteria['season'], $criteria['episode'])) {
+                    continue;
+                }
+
+                $seen[$id] = true;
+                $rating = is_array($row['rating'] ?? null) ? $row['rating'] : [];
+                $contributors = is_array($row['contributors'] ?? null) ? $row['contributors'] : [];
+                $names = [];
+                foreach ($contributors as $contributor) {
+                    if (! is_array($contributor)) {
+                        continue;
+                    }
+                    $name = trim((string) ($contributor['displayname'] ?? ''));
+                    if ($name !== '') {
+                        $names[] = $name;
+                    }
+                }
+
+                $results[] = [
+                    'id' => 'raven23_subsource_'.$id,
+                    'url' => 'raven23-api://subsource/'.$id,
+                    'flagUrl' => '',
+                    'format' => 'auto',
+                    'encoding' => 'zip/auto',
+                    'display' => $this->languageName($criteria['language']),
+                    'language' => $criteria['language'],
+                    'media' => $isMovie ? 'movie' : 'tv',
+                    'isHearingImpaired' => $this->isTruthy($row['hearingImpaired'] ?? false),
+                    'release' => $release,
+                    'source' => 'SubSource',
+                    'productionType' => $row['productionType'] ?? null,
+                    'translationType' => $row['translationType'] ?? null,
+                    'isExactIdentity' => true,
+                    'releaseType' => $row['releaseType'] ?? null,
+                    'downloadCount' => $this->nullableInt($row['downloads'] ?? null),
+                    'ratingGood' => $this->nullableInt($rating['good'] ?? null),
+                    'ratingBad' => $this->nullableInt($rating['bad'] ?? null),
+                    'providerVotes' => $this->nullableInt($rating['total'] ?? null),
+                    'frameRate' => $this->nullableFloat($row['framerate'] ?? null),
+                    'uploaderName' => implode(', ', array_values(array_unique($names))),
+                    'foreignParts' => $this->nullableBool($row['foreignParts'] ?? null),
+                    'createdAt' => $row['createdAt'] ?? null,
+                ];
+            }
+
+            return $results;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $criteria
+     * @return list<array<string, mixed>>
+     */
+    private function searchArabicSubs(array $criteria): array
+    {
+        $apiKey = trim((string) config('services.arabicsubs.api_key', ''));
+        if ($apiKey === '' || $criteria['language'] !== 'ar') {
+            return [];
+        }
+
+        $isMovie = $criteria['media_type'] === 'movie';
+        $expectedType = $isMovie ? 'movie' : 'series';
+        $titleCacheKey = 'raven23:arabicsubs:title:'.hash('sha256', json_encode([
+            $criteria['tmdb_id'],
+            $criteria['title'],
+            $criteria['year'],
+            $expectedType,
+        ], JSON_THROW_ON_ERROR));
+
+        try {
+            $title = Cache::remember($titleCacheKey, now()->addDay(), function () use ($apiKey, $criteria, $expectedType): ?array {
+                if (! $this->reserveArabicSubsRequest()) {
+                    return null;
+                }
+
+                $search = Http::acceptJson()
+                    ->withToken($apiKey)
+                    ->timeout(6)
+                    ->get(self::ARABICSUBS_BASE.'/search', [
+                        'q' => $criteria['title'],
+                        'limit' => '25',
+                    ]);
+
+                if (! $search->successful() || ! is_array($search->json('items'))) {
+                    return null;
+                }
+
+                foreach ($search->json('items') as $candidate) {
+                    if (! is_array($candidate)) {
+                        continue;
+                    }
+
+                    $candidateId = $this->nullableInt($candidate['id'] ?? null);
+                    $candidateType = strtolower(trim((string) ($candidate['type'] ?? '')));
+                    $candidateYear = $this->nullableInt($candidate['year'] ?? null);
+                    $yearMatches = $criteria['year'] === null || $candidateYear === null || $candidateYear === $criteria['year'];
+
+                    if (! $candidateId || $candidateType !== $expectedType || ! $yearMatches) {
+                        continue;
+                    }
+
+                    if (! $this->reserveArabicSubsRequest()) {
+                        return null;
+                    }
+
+                    $details = Http::acceptJson()
+                        ->withToken($apiKey)
+                        ->timeout(6)
+                        ->get(self::ARABICSUBS_BASE.'/titles/'.$candidateId);
+
+                    $detail = $details->json('title');
+                    if (! $details->successful() || ! is_array($detail)) {
+                        continue;
+                    }
+
+                    $provider = strtolower(trim((string) ($detail['provider'] ?? '')));
+                    $providerId = trim((string) ($detail['providerId'] ?? ''));
+                    $detailType = strtolower(trim((string) ($detail['type'] ?? '')));
+
+                    if ($provider !== 'tmdb'
+                        || $providerId !== (string) $criteria['tmdb_id']
+                        || $detailType !== $expectedType) {
+                        continue;
+                    }
+
+                    return [
+                        'id' => $candidateId,
+                        'title' => (string) ($detail['title'] ?? $candidate['title'] ?? $criteria['title']),
+                        'year' => $this->nullableInt($detail['year'] ?? $candidate['year'] ?? null),
+                    ];
+                }
+
+                return null;
+            });
+
+            if (! is_array($title) || ! isset($title['id'])) {
+                return [];
+            }
+
+            $subtitleCacheKey = 'raven23:arabicsubs:subtitles:'.hash('sha256', json_encode([
+                $title['id'],
+                $criteria['season'],
+                $criteria['episode'],
+            ], JSON_THROW_ON_ERROR));
+
+            return Cache::remember($subtitleCacheKey, now()->addMinutes(5), function () use ($apiKey, $criteria, $title, $isMovie): array {
+                if (! $this->reserveArabicSubsRequest()) {
+                    return [];
+                }
+
+                $query = [
+                    'limit' => '100',
+                    'offset' => '0',
+                ];
+                if (! $isMovie) {
+                    $query['season'] = (string) $criteria['season'];
+                    $query['episode'] = (string) $criteria['episode'];
+                }
+
+                $response = Http::acceptJson()
+                    ->withToken($apiKey)
+                    ->timeout(6)
+                    ->get(self::ARABICSUBS_BASE.'/titles/'.$title['id'].'/subtitles', $query);
+
+                if (! $response->successful() || ! is_array($response->json('items'))) {
+                    return [];
+                }
+
+                $results = [];
+                foreach ($response->json('items') as $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+
+                    $id = $this->nullableInt($row['id'] ?? null);
+                    if (! $id || $id < 1) {
+                        continue;
+                    }
+
+                    $fileName = (string) ($row['originalFilename'] ?? '');
+                    $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                    $results[] = [
+                        'id' => 'raven23_arabicsubs_'.$id,
+                        'url' => 'raven23-api://arabicsubs/'.$id,
+                        'flagUrl' => '',
+                        'format' => in_array($extension, ['srt', 'ass', 'ssa', 'vtt'], true) ? $extension : 'auto',
+                        'encoding' => 'UTF-8/auto',
+                        'display' => 'Arabic',
+                        'language' => 'ar',
+                        'media' => $isMovie ? 'movie' : 'tv',
+                        'isHearingImpaired' => $this->isTruthy($row['hearingImpaired'] ?? false),
+                        'release' => (string) ($row['releaseLabel'] ?? $fileName),
+                        'source' => 'ArabicSubs',
+                        'translationType' => $row['translationType'] ?? null,
+                        'isExactIdentity' => true,
+                        'downloadCount' => $this->nullableInt($row['downloads'] ?? null),
+                        'uploaderName' => $row['uploader']['name'] ?? null,
+                        'createdAt' => $row['createdAt'] ?? null,
+                    ];
+                }
+
+                return $results;
+            });
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    private function downloadOpenSubtitles(int $fileId): Response|JsonResponse
+    {
+        $apiKey = trim((string) config('services.opensubtitles.api_key', ''));
+        if ($apiKey === '') {
+            return $this->failure('subtitle_provider_not_configured', 503);
+        }
+
+        try {
+            $tokenResponse = Http::acceptJson()
+                ->withHeaders([
+                    'Api-Key' => $apiKey,
+                    'User-Agent' => 'RAVEN23 PRO v1.0',
+                ])
+                ->timeout(8)
+                ->post(self::OPEN_SUBTITLES_BASE.'/download', [
+                    'file_id' => $fileId,
+                ]);
+
+            $url = $tokenResponse->json('link');
+            if (! $tokenResponse->successful() || ! is_string($url) || $url === '') {
+                return $this->failure('subtitle_download_unavailable', 503);
+            }
+
+            $download = $this->fetchAllowedDownload($url, 'opensubtitles.com');
+            if (! $download || ! $download->successful()) {
+                return $this->failure('subtitle_download_unavailable', 503);
+            }
+
+            return $this->binarySubtitleResponse($download, $fileId);
+        } catch (\Throwable) {
+            return $this->failure('subtitle_download_unavailable', 503);
+        }
+    }
+
+    private function downloadSubSource(int $fileId): Response|JsonResponse
+    {
+        $apiKey = trim((string) config('services.subsource.api_key', ''));
+        if ($apiKey === '') {
+            return $this->failure('subtitle_provider_not_configured', 503);
+        }
+
+        try {
+            $download = $this->fetchAllowedDownload(
+                self::SUBSOURCE_BASE.'/subtitles/'.$fileId.'/download',
+                'subsource.net',
+                ['X-API-Key' => $apiKey, 'Accept' => '*/*'],
+            );
+
+            if (! $download || ! $download->successful()) {
+                return $this->failure('subtitle_download_unavailable', 503);
+            }
+
+            return $this->binarySubtitleResponse($download, $fileId);
+        } catch (\Throwable) {
+            return $this->failure('subtitle_download_unavailable', 503);
+        }
+    }
+
+    private function downloadArabicSubs(int $fileId): Response|JsonResponse
+    {
+        $apiKey = trim((string) config('services.arabicsubs.api_key', ''));
+        if ($apiKey === '') {
+            return $this->failure('subtitle_provider_not_configured', 503);
+        }
+
+        try {
+            $download = $this->fetchAllowedDownload(
+                self::ARABICSUBS_BASE.'/subtitles/'.$fileId.'/download',
+                'arabicsubs.com',
+                ['Authorization' => 'Bearer '.$apiKey, 'Accept' => '*/*'],
+            );
+
+            if (! $download || ! $download->successful()) {
+                return $this->failure('subtitle_download_unavailable', 503);
+            }
+
+            return $this->binarySubtitleResponse($download, $fileId);
+        } catch (\Throwable) {
+            return $this->failure('subtitle_download_unavailable', 503);
+        }
+    }
+
+    /**
+     * Follow only HTTPS redirects that stay inside the selected provider's domain.
+     *
+     * @param array<string, string> $headers
+     */
+    private function fetchAllowedDownload(string $url, string $allowedDomain, array $headers = []): ?UpstreamResponse
+    {
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            if (! $this->isAllowedProviderUrl($url, $allowedDomain)) {
+                return null;
+            }
+
+            $response = Http::withOptions(['allow_redirects' => false])
+                ->withHeaders($headers)
+                ->timeout(20)
+                ->get($url);
+
+            if (! in_array($response->status(), [301, 302, 303, 307, 308], true)) {
+                return $response;
+            }
+
+            $location = trim((string) $response->header('Location'));
+            if ($location === '') {
+                return null;
+            }
+
+            $url = $this->resolveRedirectUrl($url, $location);
+            if ($url === '') {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private function isAllowedProviderUrl(string $url, string $allowedDomain): bool
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['port'])) {
+            return false;
+        }
+
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        return $host === $allowedDomain || str_ends_with($host, '.'.$allowedDomain);
+    }
+
+    private function resolveRedirectUrl(string $baseUrl, string $location): string
+    {
+        if (str_starts_with($location, 'https://')) {
+            return $location;
+        }
+
+        $base = parse_url($baseUrl);
+        if (! is_array($base) || ! isset($base['host']) || ! str_starts_with($location, '/')) {
+            return '';
+        }
+
+        return 'https://'.$base['host'].$location;
+    }
+
+    private function binarySubtitleResponse(UpstreamResponse $upstream, int $fileId): Response|JsonResponse
+    {
+        $body = $upstream->body();
+        if ($body === '' || strlen($body) > self::MAX_DOWNLOAD_BYTES) {
+            return $this->failure('subtitle_download_unavailable', 503);
+        }
+
+        return response($body, 200, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="raven23-subtitle-'.$fileId.'.bin"',
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function reserveArabicSubsRequest(): bool
+    {
+        return RateLimiter::attempt(
+            'raven23:provider:arabicsubs:global',
+            4,
+            static fn (): bool => true,
+            60,
+        ) === true;
+    }
+
+    private function releaseMatchesEpisode(string $release, int $season, int $episode): bool
+    {
+        if (preg_match('/E\d+\s*-\s*E?\d+/i', $release) === 1) {
+            return false;
+        }
+
+        $pattern = '/(?:S0*'.$season.'[ ._-]*E0*'.$episode.'(?!\d))'
+            .'|(?<![a-z0-9])'.$season.'x0*'.$episode.'(?!\d)'
+            .'|(?<![a-z0-9])E0*'.$episode.'(?!\d)/i';
+
+        return preg_match($pattern, $release) === 1;
+    }
+
+    private function releaseInfo(mixed $value): string
+    {
+        if (is_array($value)) {
+            return implode(' | ', array_values(array_filter(array_map(
+                static fn ($item): string => trim((string) $item),
+                $value,
+            ))));
+        }
+
+        return trim((string) $value);
+    }
+
+    private function normaliseLanguage(string $language): string
+    {
+        $code = strtolower(trim(explode('-', str_replace('_', '-', $language))[0]));
+        return match ($code) {
+            'ara', 'arabic' => 'ar',
+            'eng', 'english' => 'en',
+            default => $code,
+        };
+    }
+
+    private function languageName(string $language): string
+    {
+        return match ($language) {
+            'ar' => 'Arabic',
+            'en' => 'English',
+            'es' => 'Spanish',
+            'fr' => 'French',
+            'de' => 'German',
+            'ja' => 'Japanese',
+            'ko' => 'Korean',
+            'zh' => 'Chinese',
+            'it' => 'Italian',
+            'pt' => 'Portuguese',
+            'ru' => 'Russian',
+            'tr' => 'Turkish',
+            default => strtoupper($language),
+        };
+    }
+
+    private function subSourceLanguageName(string $language): ?string
+    {
+        return [
+            'ar' => 'arabic',
+            'bg' => 'bulgarian',
+            'zh' => 'chinese',
+            'hr' => 'croatian',
+            'cs' => 'czech',
+            'da' => 'danish',
+            'nl' => 'dutch',
+            'en' => 'english',
+            'et' => 'estonian',
+            'fi' => 'finnish',
+            'fr' => 'french',
+            'de' => 'german',
+            'el' => 'greek',
+            'he' => 'hebrew',
+            'hi' => 'hindi',
+            'hu' => 'hungarian',
+            'id' => 'indonesian',
+            'it' => 'italian',
+            'ja' => 'japanese',
+            'ko' => 'korean',
+            'lv' => 'latvian',
+            'lt' => 'lithuanian',
+            'ms' => 'malay',
+            'no' => 'norwegian',
+            'pl' => 'polish',
+            'pt' => 'portuguese',
+            'ro' => 'romanian',
+            'ru' => 'russian',
+            'sr' => 'serbian',
+            'sk' => 'slovak',
+            'sl' => 'slovenian',
+            'es' => 'spanish',
+            'sv' => 'swedish',
+            'th' => 'thai',
+            'tr' => 'turkish',
+            'uk' => 'ukrainian',
+        ][$language] ?? null;
+    }
+
+    private function isTruthy(mixed $value): bool
+    {
+        return $value === true || $value === 1 || $value === '1' || $value === 'true';
+    }
+
+    private function nullableInt(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+        return $parsed === false ? null : $parsed;
+    }
+
+    private function nullableFloat(mixed $value): ?float
+    {
+        return is_numeric($value) ? (float) $value : null;
+    }
+
+    private function nullableBool(mixed $value): ?bool
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return $this->isTruthy($value);
+    }
+
+    private function failure(string $code, int $status): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'code' => $code,
+            'message' => 'Subtitle service is temporarily unavailable.',
+        ], $status)->header('Cache-Control', 'no-store');
+    }
+}

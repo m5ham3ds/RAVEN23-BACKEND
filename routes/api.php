@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\PlaylistSharingController;
 use App\Http\Controllers\Api\PlaylistSyncController;
 use App\Http\Controllers\Api\PreferenceSyncController;
 use App\Http\Controllers\Api\PublicMediaController;
+use App\Http\Controllers\Api\PublicSubtitleController;
 use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\RecentlyWatchedSyncController;
 use App\Http\Controllers\Api\UserMediaController;
@@ -89,6 +90,14 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('admin.permission:admins.revoke');
         });
     });
+
+    // Subtitle-provider keys remain server-side. These public read-only routes are rate-limited.
+    Route::get('/public/subtitles/search', [PublicSubtitleController::class, 'search'])
+        ->middleware('throttle:5,1');
+    Route::get('/public/subtitles/{provider}/{fileId}/download', [PublicSubtitleController::class, 'download'])
+        ->where('provider', 'opensubtitles|subsource|arabicsubs')
+        ->whereNumber('fileId')
+        ->middleware('throttle:12,1');
 
     // Public metadata proxy; TMDB credentials remain server-side.
     Route::get('/public/media/search', [PublicMediaController::class, 'search'])
