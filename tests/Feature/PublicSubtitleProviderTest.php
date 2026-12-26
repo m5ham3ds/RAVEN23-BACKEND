@@ -501,5 +501,4 @@ class PublicSubtitleProviderTest extends TestCase
             .'.'.$encode(['exp' => $expiresAt, 'jti' => $nonce])
             .'.test-signature';
     }
-
 }
