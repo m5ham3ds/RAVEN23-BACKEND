@@ -300,6 +300,7 @@ class AdminAuthController extends Controller
 
         // MFA is opt-in for each administrator membership. A disabled factor
         // must never create a challenge or disclose a pending enrollment seed.
+
         if ((int) $membership->mfa_enabled === 0) {
             return $this->issueAdminSession($user, $membership, $method);
         }
