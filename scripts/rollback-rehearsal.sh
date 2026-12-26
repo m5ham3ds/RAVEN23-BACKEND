@@ -51,19 +51,32 @@ import sys
 
 dockerfile = Path(sys.argv[1])
 source = dockerfile.read_text(encoding="utf-8")
-historical_only = (
-    "app/Http/Controllers/Api/AccountStateSyncController.php",
-    "tests/Feature/AccountStateSyncTest.php",
-    "database/migrations/2026_12_25_000027_create_user_account_state_documents.php",
-)
-for relative_path in historical_only:
-    inventory_line = f"      {relative_path} \\\n"
-    count = source.count(inventory_line)
-    if count != 2:
-        raise SystemExit(
-            f"Expected two current Dockerfile inventory entries for {relative_path}; found {count}."
-        )
-    source = source.replace(inventory_line, "")
+historical_only = {
+ "app/Http/Controllers/Api/AccountStateSyncController.php":2,
+ "tests/Feature/AccountStateSyncTest.php":2,
+ "database/migrations/2026_12_25_000027_create_user_account_state_documents.php":2,
+ "app/Http/Controllers/Api/AdminAuthController.php":1,
+ "app/Http/Controllers/Api/AdminAdministratorsController.php":1,
+ "app/Http/Controllers/Api/AdminOperationsController.php":1,
+ "app/Http/Controllers/Api/AdminReleasesController.php":1,
+ "app/Http/Controllers/Api/AdminUserLifecycleController.php":1,
+ "app/Http/Controllers/Api/AdminAnnouncementController.php":1,
+ "app/Http/Controllers/Api/AdminRuntimeSettingsController.php":1,
+ "app/Http/Controllers/Api/UserAnnouncementController.php":1,
+ "app/Http/Middleware/AuthenticateAdminSession.php":1,
+ "app/Http/Middleware/RequireAdminPermission.php":1,
+ "app/Http/Middleware/RequireActiveUserAccount.php":1,
+ "app/Http/Middleware/PlatformAvailability.php":1,
+ "database/migrations/2026_12_25_000028_create_admin_access_tables.php":1,
+ "database/migrations/2026_12_26_000029_create_admin_releases_table.php":1,
+ "database/migrations/2026_12_26_000030_create_admin_operational_tables.php":1,
+ "tests/Feature/AdminAuthenticationTest.php":1,
+ "tests/Feature/AdminOperationsTest.php":1,
+}
+for relative_path, expected_count in historical_only.items():
+ count=source.count(relative_path)
+ if count!=expected_count: raise SystemExit(f"Expected {expected_count} Dockerfile entries for {relative_path}; found {count}.")
+ source=source.replace(relative_path,"")
 dockerfile.write_text(source, encoding="utf-8")
 PYTHON
 

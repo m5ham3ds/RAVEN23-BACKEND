@@ -5,6 +5,10 @@ use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminOperationsController;
 use App\Http\Controllers\Api\AdminReleasesController;
+use App\Http\Controllers\Api\AdminUserLifecycleController;
+use App\Http\Controllers\Api\AdminAnnouncementController;
+use App\Http\Controllers\Api\AdminRuntimeSettingsController;
+use App\Http\Controllers\Api\UserAnnouncementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
@@ -22,7 +26,7 @@ use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WellnessSyncController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function (): void {
+Route::prefix('v1')->middleware('platform.available')->group(function (): void {
     // Readiness includes PostgreSQL and required auth-schema checks.
     // /up remains an application-only liveness endpoint.
     Route::get('/health', [HealthController::class, 'apiHealth']);
@@ -56,12 +60,19 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
             Route::get('/overview', [AdminOperationsController::class, 'overview'])
                 ->middleware('admin.permission:dashboard.read');
-            Route::get('/users', [AdminOperationsController::class, 'users'])
-                ->middleware('admin.permission:users.read');
-            Route::get('/notifications', [AdminOperationsController::class, 'notifications'])
-                ->middleware('admin.permission:notifications.read');
-            Route::get('/runtime-config', [AdminOperationsController::class, 'runtimeConfig'])
-                ->middleware('admin.permission:config.read');
+            Route::get('/users', [AdminOperationsController::class, 'users'])->middleware('admin.permission:users.read');
+            Route::get('/users/{userId}', [AdminUserLifecycleController::class, 'show'])->whereNumber('userId')->middleware('admin.permission:users.read');
+            Route::post('/users/{userId}/suspend', [AdminUserLifecycleController::class, 'suspend'])->whereNumber('userId')->middleware('admin.permission:users.suspend');
+            Route::post('/users/{userId}/restore', [AdminUserLifecycleController::class, 'restore'])->whereNumber('userId')->middleware('admin.permission:users.restore');
+            Route::post('/users/{userId}/sessions/revoke', [AdminUserLifecycleController::class, 'revokeSessions'])->whereNumber('userId')->middleware('admin.permission:users.sessions.revoke');
+            Route::post('/users/{userId}/entitlement', [AdminUserLifecycleController::class, 'entitlement'])->whereNumber('userId')->middleware('admin.permission:users.subscription.manage');
+            Route::delete('/users/{userId}', [AdminUserLifecycleController::class, 'destroy'])->whereNumber('userId')->middleware('admin.permission:users.delete');
+            Route::post('/users/{userId}/warning', [AdminAnnouncementController::class, 'warn'])->whereNumber('userId')->middleware('admin.permission:users.warn');
+            Route::get('/notifications', [AdminOperationsController::class, 'notifications'])->middleware('admin.permission:notifications.read');
+            Route::post('/notifications/announcements', [AdminAnnouncementController::class, 'store'])->middleware('admin.permission:notifications.publish');
+            Route::delete('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereUuid('announcement')->middleware('admin.permission:notifications.delete');
+            Route::get('/runtime-config', [AdminOperationsController::class, 'runtimeConfig'])->middleware('admin.permission:config.read');
+            Route::put('/runtime-config', [AdminRuntimeSettingsController::class, 'update'])->middleware('admin.permission:config.write');
             Route::get('/audit-logs', [AdminOperationsController::class, 'auditLogs'])
                 ->middleware('admin.permission:audit.read');
             Route::get('/releases', [AdminReleasesController::class, 'index'])
@@ -115,7 +126,7 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:30,1');
     Route::get('/users/check-username', [AuthController::class, 'usernameAvailable'])->middleware('throttle:auth-username-check');
 
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum','user.active'])->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/devices/register', [PushSubscriptionController::class, 'registerFcm'])->middleware('throttle:auth-device-management');
         Route::post('/push/subscriptions', [PushSubscriptionController::class, 'registerOneSignal'])->middleware('throttle:auth-device-management');
@@ -133,6 +144,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/user/media', [UserMediaController::class, 'store'])->middleware('throttle:12,1');
         Route::delete('/user/media/{media}', [UserMediaController::class, 'destroy'])->whereUuid('media')->middleware('throttle:12,1');
         Route::get('/user/entitlements', [EntitlementController::class, 'show']);
+        Route::get('/user/announcements', [UserAnnouncementController::class, 'index']);
+        Route::post('/user/announcements/{announcement}/read', [UserAnnouncementController::class, 'read'])->whereUuid('announcement');
         Route::get('/wallet', [WalletController::class, 'show']);
         Route::get('/wallet/transactions', [WalletController::class, 'transactions']);
         Route::get('/user/profile', [AuthController::class, 'profile']);

@@ -462,6 +462,8 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (DB::table('user_account_statuses')->where('user_id',$user->getKey())->where('status','suspended')->exists()) return response()->json(['success'=>false,'code'=>'account_suspended','message'=>'This account is suspended. Contact support.'],403)->header('Cache-Control','no-store');
+
         $this->markStage($request, 'login.consume_guest_account');
         $guest = $this->guestAccount($data['guest_token'] ?? null);
         if ($guest && ! $guest->is($user)) {
@@ -556,6 +558,7 @@ class AuthController extends Controller
                     ->first();
             }
 
+            if ($user && DB::table('user_account_statuses')->where('user_id',$user->getKey())->where('status','suspended')->exists()) return response()->json(['success'=>false,'code'=>'account_suspended','message'=>'This account is suspended. Contact support.'],403);
             $guest = $this->guestAccount($data['guest_token'] ?? null);
 
             if ($user && $user->google_id && ! hash_equals((string) $user->google_id, $googleId)) {

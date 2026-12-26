@@ -1,0 +1,8 @@
+<?php
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;use Illuminate\Http\JsonResponse;use Illuminate\Http\Request;use Illuminate\Support\Facades\DB;use Illuminate\Support\Str;
+final class AdminRuntimeSettingsController extends Controller {
+ public function update(Request $r):JsonResponse{$d=$r->validate(['maintenance_mode'=>['sometimes','boolean'],'maintenance_message'=>['sometimes','nullable','string','max:500']]);if(!$d)return response()->json(['success'=>false,'message'=>'Provide a supported setting.'],422);$m=$r->attributes->get('raven23_admin_membership');
+ DB::transaction(function()use($r,$d,$m):void{foreach($d as $key=>$v)DB::table('admin_runtime_settings')->updateOrInsert(['setting_key'=>$key],['setting_value'=>json_encode($v,JSON_THROW_ON_ERROR),'updated_by_membership_id'=>$m->id,'created_at'=>now(),'updated_at'=>now()]);DB::table('admin_audit_logs')->insert(['id'=>(string)Str::uuid(),'actor_membership_id'=>$m->id,'event'=>'admin.runtime_settings.updated','subject_membership_id'=>null,'metadata'=>json_encode(['keys'=>array_keys($d)],JSON_THROW_ON_ERROR),'ip_fingerprint'=>hash_hmac('sha256','ip:'.(string)($r->ip()?:'unknown'),(string)config('app.key')),'created_at'=>now()]);});
+ $rows=DB::table('admin_runtime_settings')->pluck('setting_value','setting_key');$msg=isset($rows['maintenance_message'])?json_decode((string)$rows['maintenance_message'],true):'';return response()->json(['success'=>true,'data'=>['settings'=>['maintenance_mode'=>isset($rows['maintenance_mode'])&&json_decode((string)$rows['maintenance_mode'],true)===true,'maintenance_message'=>is_string($msg)?$msg:'']]]);}
+}

@@ -1,0 +1,7 @@
+<?php
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;use Illuminate\Http\JsonResponse;use Illuminate\Http\Request;use Illuminate\Support\Facades\DB;
+final class UserAnnouncementController extends Controller {
+ public function index(Request $r):JsonResponse{$uid=$r->user()->getKey();$items=DB::table('admin_announcements as a')->leftJoin('admin_announcement_reads as rd',function($j)use($uid){$j->on('rd.announcement_id','=','a.id')->where('rd.user_id','=',$uid);})->whereNull('a.deleted_at')->where('a.status','published')->where(function($q)use($uid){$q->whereNull('a.user_id')->orWhere('a.user_id',$uid);})->orderByDesc('a.published_at')->limit(100)->get(['a.id','a.title','a.body','a.category','a.published_at','rd.read_at']);return response()->json(['success'=>true,'data'=>['items'=>$items]])->header('Cache-Control','no-store');}
+ public function read(Request $r,string $id):JsonResponse{$uid=$r->user()->getKey();$ok=DB::table('admin_announcements')->where('id',$id)->whereNull('deleted_at')->where('status','published')->where(fn($q)=>$q->whereNull('user_id')->orWhere('user_id',$uid))->exists();if(!$ok)return response()->json(['success'=>false,'message'=>'Announcement not found.'],404);DB::table('admin_announcement_reads')->updateOrInsert(['announcement_id'=>$id,'user_id'=>$uid],['read_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);return response()->json(['success'=>true,'data'=>['id'=>$id,'read'=>true]]);}
+}
