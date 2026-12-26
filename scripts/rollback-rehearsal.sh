@@ -31,12 +31,37 @@ docker tag raven23-backend:ci "$current_image"
 git archive "$rollback_sha" | tar -x -C "$context"
 
 # Rebuild the previous application source with the exact current security-fix
-# build recipe and Composer lock. The historical composer.json must match byte
-# for byte so the lock content hash is still valid; otherwise fail closed.
+# build recipe and Composer lock. The historical manifest may differ only by
+# the Carbon constraint added for the current security floor. Reject all other
+# manifest changes, then use the current manifest and lock as a matched pair.
 if ! cmp -s "$context/composer.json" "$GITHUB_WORKSPACE/composer.json"; then
-  echo "::error::Rollback source composer.json differs from the current release; a patched lock overlay is not safe."
-  exit 1
+  python3 - "$context/composer.json" "$GITHUB_WORKSPACE/composer.json" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+historical_path = Path(sys.argv[1])
+current_path = Path(sys.argv[2])
+historical = json.loads(historical_path.read_text(encoding="utf-8"))
+current = json.loads(current_path.read_text(encoding="utf-8"))
+
+historical_require = historical.get("require")
+current_require = current.get("require")
+if not isinstance(historical_require, dict) or not isinstance(current_require, dict):
+    raise SystemExit("Composer manifests do not have a valid require object.")
+
+historical_require["nesbot/carbon"] = current_require.get("nesbot/carbon")
+if historical != current:
+    raise SystemExit(
+        "Rollback composer.json differs beyond the reviewed nesbot/carbon security constraint."
+    )
+historical_path.write_text(
+    json.dumps(current, ensure_ascii=False, indent=4) + "\\n",
+    encoding="utf-8",
+)
+PYTHON
 fi
+cmp -s "$context/composer.json" "$GITHUB_WORKSPACE/composer.json"
 cp "$GITHUB_WORKSPACE/composer.lock" "$context/composer.lock"
 cp "$GITHUB_WORKSPACE/Dockerfile" "$context/Dockerfile"
 
