@@ -167,6 +167,54 @@ class AdminAuthenticationTest extends TestCase
             $table->timestamps();
             $table->unique(['platform', 'channel', 'build_number']);
         });
+
+        Schema::connection('sqlite')->create('user_account_statuses', function (Blueprint $table): void {
+            $table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();
+            $table->string('status', 20)->default('active');
+            $table->string('reason', 500)->nullable();
+            $table->timestamp('suspended_at')->nullable();
+            $table->foreignId('suspended_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
+        });
+        Schema::connection('sqlite')->create('user_entitlements', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('code', 80);
+            $table->timestamp('starts_at');
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamp('revoked_at')->nullable();
+            $table->unsignedBigInteger('revision')->default(1);
+            $table->string('source', 32)->default('internal');
+            $table->string('source_reference', 128)->nullable();
+            $table->timestamps();
+            $table->unique(['user_id', 'code']);
+        });
+        Schema::connection('sqlite')->create('admin_announcements', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->foreignId('user_id')->nullable()->constrained('users')->cascadeOnDelete();
+            $table->foreignId('created_by_membership_id')->nullable()->constrained('admin_memberships')->nullOnDelete();
+            $table->string('title', 160);
+            $table->text('body');
+            $table->string('category', 20)->default('info');
+            $table->string('status', 16)->default('published');
+            $table->timestamp('published_at')->nullable();
+            $table->timestamp('deleted_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::connection('sqlite')->create('admin_announcement_reads', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('announcement_id')->constrained('admin_announcements')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->timestamp('read_at');
+            $table->timestamps();
+            $table->unique(['announcement_id', 'user_id']);
+        });
+        Schema::connection('sqlite')->create('admin_runtime_settings', function (Blueprint $table): void {
+            $table->string('setting_key', 80)->primary();
+            $table->text('setting_value');
+            $table->foreignId('updated_by_membership_id')->nullable()->constrained('admin_memberships')->nullOnDelete();
+            $table->timestamps();
+        });
     }
 
 
