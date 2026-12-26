@@ -418,7 +418,9 @@ class PublicSubtitleProviderTest extends TestCase
             }
 
             if ($path === '/api/v1/download') {
-                $downloadAuthorizations[] = (string) $request->header('Authorization');
+                $downloadAuthorizations[] = $request->hasHeader('Authorization', 'Bearer '.$firstToken)
+                    ? 'first'
+                    : ($request->hasHeader('Authorization', 'Bearer '.$secondToken) ? 'second' : 'missing');
 
                 if (count($downloadAuthorizations) === 1) {
                     return Http::response(['message' => 'Expired token'], 401);
@@ -442,8 +444,7 @@ class PublicSubtitleProviderTest extends TestCase
 
         $this->assertSame(2, $loginCount);
         $this->assertCount(2, $downloadAuthorizations);
-        $this->assertSame('Bearer '.$firstToken, $downloadAuthorizations[0]);
-        $this->assertSame('Bearer '.$secondToken, $downloadAuthorizations[1]);
+        $this->assertSame(['first', 'second'], $downloadAuthorizations);
     }
 
     public function test_open_subtitles_rejected_credentials_are_not_retried_for_every_download(): void
