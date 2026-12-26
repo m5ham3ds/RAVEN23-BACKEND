@@ -217,7 +217,6 @@ class AdminAuthenticationTest extends TestCase
         });
     }
 
-
     private function user(string $email, string $password = 'same-raven23-password'): User
     {
         return User::query()->forceCreate([
