@@ -241,6 +241,7 @@ class AdminAuthController extends Controller
 
         if (isset($result['error'])) {
             $unavailable = $result['error'] === 'mfa_unavailable';
+
             return response()->json([
                 'success' => false,
                 'message' => $unavailable
