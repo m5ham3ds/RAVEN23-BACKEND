@@ -782,4 +782,36 @@ class RecentlyWatchedSyncTest extends TestCase
         $this->assertDatabaseMissing('user_recent_media_sync_snapshots', ['id' => $snapshotId]);
         $this->assertDatabaseMissing('user_recent_media_sync_snapshot_rows', ['snapshot_id' => $snapshotId]);
     }
+
+    public function test_upload_only_v2_accepts_local_progress_without_issuing_a_snapshot_or_device_checkpoint(): void
+    {
+        $account = $this->registerAccount();
+        $this->attachSyncDevice($account, '33333333-3333-4333-8333-333333333333');
+
+        $response = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/recently-watched', [
+                'sync_contract_version' => 2,
+                'upload_only' => true,
+                'client_time_utc' => $this->clientTime(),
+                'movies' => [$this->movie(2000, 'Local progress')],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('upload_only', true)
+            ->assertJsonPath('sync_contract_version', 2)
+            ->assertJsonCount(1, 'uploads.movies')
+            ->assertJsonMissingPath('movies')
+            ->assertJsonMissingPath('episodes')
+            ->assertJsonMissingPath('snapshot_id');
+
+        $this->assertSame(1, $response->json('server_revision'));
+        $this->assertDatabaseHas('user_recent_media', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 550,
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseCount('user_device_sync_checkpoints', 0);
+    }
+
 }

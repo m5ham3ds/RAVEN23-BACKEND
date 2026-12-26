@@ -702,4 +702,32 @@ class WellnessSyncTest extends TestCase
         $this->assertSame(0, $empty->json('server_revision'));
         $this->assertDatabaseCount('user_wellness_sessions', 1);
     }
+
+    public function test_upload_only_wellness_batch_is_confirmed_without_a_pull_page(): void
+    {
+        $account = $this->registerAccount();
+        $sessionId = '44444444-4444-4444-8444-444444444444';
+
+        $response = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/wellness', [
+                'upload_only' => true,
+                'client_time_utc' => $this->clientTime(),
+                'sessions' => [$this->wellnessSession($sessionId, 2000)],
+                'daily' => [],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('upload_only', true)
+            ->assertJsonMissingPath('sessions')
+            ->assertJsonMissingPath('daily')
+            ->assertJsonMissingPath('next_cursor');
+
+        $this->assertSame(1, $response->json('server_revision'));
+        $this->assertDatabaseHas('user_wellness_sessions', [
+            'user_id' => $account['id'],
+            'session_id' => $sessionId,
+            'updated_at_utc' => 2000,
+        ]);
+    }
+
 }

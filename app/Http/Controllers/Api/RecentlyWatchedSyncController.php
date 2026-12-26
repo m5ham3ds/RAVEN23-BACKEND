@@ -33,6 +33,7 @@ class RecentlyWatchedSyncController extends Controller
             'limit' => ['sometimes', 'integer', 'min:1', 'max:200'],
             'cursor' => ['sometimes', 'nullable', 'string', 'max:4096'],
             'client_time_utc' => ['required', 'integer', 'min:1'],
+            'upload_only' => ['sometimes', 'boolean', 'prohibits:since_revision,cursor,limit'],
 
             'movies' => ['sometimes', 'array', 'max:'.self::MAX_BATCH],
             'movies.*' => ['required', 'array'],
@@ -73,6 +74,13 @@ class RecentlyWatchedSyncController extends Controller
             ? (int) $validated['since_revision']
             : 0;
         $full = $sinceRevision === 0;
+        $uploadOnly = (bool) ($validated['upload_only'] ?? false);
+        if ($uploadOnly && $contractVersion !== 2) {
+            return response()->json([
+                'success' => false,
+                'code' => 'upload_only_requires_v2',
+            ], 422);
+        }
         $deviceContext = $contractVersion === 2
             ? $this->authenticatedDeviceContext($request, $userId)
             : null;
@@ -112,6 +120,7 @@ class RecentlyWatchedSyncController extends Controller
             $contractVersion,
             $deviceContext,
             $pagedLimit,
+            $uploadOnly,
         ): array {
             $connection = DB::connection();
             $connection->table('user_sync_revisions')->insertOrIgnore([
@@ -148,7 +157,7 @@ class RecentlyWatchedSyncController extends Controller
             $requiresFullSync = false;
             $checkpointId = null;
 
-            if ($contractVersion === 2) {
+            if ($contractVersion === 2 && $uploadOnly === false) {
                 $checkpoint = $connection->table('user_device_sync_checkpoints')
                     ->where('user_id', $userId)
                     ->where('user_device_id', $deviceContext['user_device_id'])
@@ -195,7 +204,7 @@ class RecentlyWatchedSyncController extends Controller
                 $hasUploads = ($validated['movies'] ?? []) !== []
                     || ($validated['episodes'] ?? []) !== [];
 
-                if ($requiresFullSync && $hasUploads) {
+                if ($requiresFullSync && $hasUploads && $uploadOnly === false) {
                     return [
                         'full_sync_required' => true,
                         'minimum_retained_revision' => $minimumRetainedRevision,
@@ -251,6 +260,16 @@ class RecentlyWatchedSyncController extends Controller
                 $minimumRetainedRevision,
                 $serverTime,
             );
+
+            if ($uploadOnly) {
+                return [
+                    'upload_only' => true,
+                    'server_revision' => $revision,
+                    'uploads' => $uploads,
+                    'conflicts' => $conflicts,
+                    'minimum_retained_revision' => $minimumRetainedRevision,
+                ];
+            }
 
             $pagination = null;
             if ($contractVersion === 2 && $pagedLimit !== null) {
@@ -318,6 +337,18 @@ class RecentlyWatchedSyncController extends Controller
                 'code' => 'ack_required',
                 'acknowledged_revision' => (int) $result['acknowledged_revision'],
             ], 409);
+        }
+
+        if (($result['upload_only'] ?? false) === true) {
+            return response()->json([
+                'success' => true,
+                'upload_only' => true,
+                'sync_contract_version' => 2,
+                'server_revision' => (int) $result['server_revision'],
+                'server_time_utc' => $serverTime,
+                'uploads' => $result['uploads'],
+                'conflicts' => $result['conflicts'],
+            ]);
         }
 
         if (($result['revision_ahead'] ?? false) === true) {

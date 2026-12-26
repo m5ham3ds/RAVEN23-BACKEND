@@ -24,6 +24,7 @@ class WellnessSyncController extends Controller
     {
         $validated = $request->validate([
             'client_time_utc' => ['required', 'integer', 'min:1'],
+            'upload_only' => ['sometimes', 'boolean', 'prohibits:since_revision,cursor'],
             'since_revision' => ['sometimes', 'integer', 'min:0'],
             'cursor' => ['sometimes', 'string', 'max:2048'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_PAGE],
@@ -194,6 +195,7 @@ class WellnessSyncController extends Controller
         if (! array_key_exists('since_revision', $validated) && ! array_key_exists('cursor', $validated)) {
             return response()->json([
                 'success' => true,
+                'upload_only' => (bool) ($validated['upload_only'] ?? false),
                 'server_revision' => (int) $upload['revision'],
                 'server_time_utc' => $serverTime,
             ]);

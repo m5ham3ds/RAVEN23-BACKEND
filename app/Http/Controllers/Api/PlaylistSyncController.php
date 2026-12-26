@@ -32,6 +32,7 @@ class PlaylistSyncController extends Controller
     {
         $validated = $request->validate([
             'since_revision' => ['sometimes', 'integer', 'min:0'],
+            'upload_only' => ['sometimes', 'boolean', 'prohibits:until_revision,cursor'],
             'until_revision' => ['sometimes', 'integer', 'min:0'],
             'cursor' => ['required_with:until_revision', 'integer', 'min:0'],
             'operations' => ['sometimes', 'array', 'max:'.self::MAX_OPERATIONS, 'prohibits:until_revision'],
@@ -60,6 +61,7 @@ class PlaylistSyncController extends Controller
         $sinceRevision = (int) ($validated['since_revision'] ?? 0);
         $pageRequest = array_key_exists('until_revision', $validated);
         $cursor = isset($validated['cursor']) ? (int) $validated['cursor'] : null;
+        $uploadOnly = (bool) ($validated['upload_only'] ?? false);
 
         $result = DB::transaction(function () use (
             $validated,
@@ -67,6 +69,7 @@ class PlaylistSyncController extends Controller
             $sinceRevision,
             $pageRequest,
             $cursor,
+            $uploadOnly,
         ): array {
             $connection = DB::connection();
 
@@ -94,7 +97,7 @@ class PlaylistSyncController extends Controller
                 return ['invalid_until' => true];
             }
 
-            if (! $pageRequest && $sinceRevision > $revision) {
+            if (! $pageRequest && ! $uploadOnly && $sinceRevision > $revision) {
                 return [
                     'revision_ahead' => true,
                     'revision' => $revision,
@@ -142,6 +145,14 @@ class PlaylistSyncController extends Controller
                     ]);
             }
 
+            if ($uploadOnly && ! $pageRequest) {
+                return [
+                    'upload_only' => true,
+                    'server_revision' => $revision,
+                    'results' => $results,
+                ];
+            }
+
             $untilRevision = $pageRequest ? $untilRevision : $revision;
             $page = $this->changePage(
                 $connection,
@@ -185,6 +196,15 @@ class PlaylistSyncController extends Controller
                 'next_cursor' => $hasMore ? (int) end($itemRows)->id : null,
             ];
         });
+
+        if (($result['upload_only'] ?? false) === true) {
+            return response()->json([
+                'success' => true,
+                'upload_only' => true,
+                'server_revision' => (int) $result['server_revision'],
+                'results' => $result['results'],
+            ]);
+        }
 
         if (($result['revision_ahead'] ?? false) === true) {
             return response()->json([

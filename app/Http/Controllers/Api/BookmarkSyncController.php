@@ -60,6 +60,7 @@ class BookmarkSyncController extends Controller
             'tvShows.*.popularity' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'tvShows.*.genre_ids' => ['sometimes', 'nullable'],
 
+            'upload_only' => ['sometimes', 'boolean'],
             'deleted_media' => ['sometimes', 'array', 'max:1000'],
             'deleted_media.*' => ['required', 'array'],
             'deleted_media.*.media_type' => ['required', 'in:movie,tv'],
@@ -184,6 +185,13 @@ class BookmarkSyncController extends Controller
                 }
             }
         });
+
+        if (($validated['upload_only'] ?? false) === true) {
+            return response()->json([
+                'success' => true,
+                'upload_only' => true,
+            ]);
+        }
 
         $rows = DB::table('user_bookmarks')
             ->where('user_id', $userId)

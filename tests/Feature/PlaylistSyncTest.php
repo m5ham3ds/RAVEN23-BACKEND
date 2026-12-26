@@ -603,4 +603,35 @@ class PlaylistSyncTest extends TestCase
         $this->assertStringNotContainsString($other['email'] ?? '', $export->getContent());
         $this->assertDatabaseCount('user_playlist_items', 1);
     }
+
+    public function test_upload_only_playlist_batch_returns_operation_receipts_without_change_stream_rows(): void
+    {
+        $account = $this->registerAccount();
+        $operations = [
+            $this->createOperation('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+            $this->addOperation('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 550),
+        ];
+
+        $response = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/playlists', [
+                'upload_only' => true,
+                'since_revision' => 0,
+                'operations' => $operations,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('upload_only', true)
+            ->assertJsonCount(2, 'results')
+            ->assertJsonPath('results.0.status', 'applied')
+            ->assertJsonPath('results.1.status', 'applied')
+            ->assertJsonMissingPath('playlists')
+            ->assertJsonMissingPath('items')
+            ->assertJsonMissingPath('next_cursor');
+
+        $this->assertSame(2, $response->json('server_revision'));
+        $this->assertDatabaseCount('user_playlists', 1);
+        $this->assertDatabaseCount('user_playlist_items', 1);
+        $this->assertDatabaseCount('user_playlist_changes', 2);
+    }
+
 }

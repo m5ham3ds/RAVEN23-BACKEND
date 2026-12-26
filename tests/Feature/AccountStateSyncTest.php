@@ -254,4 +254,58 @@ class AccountStateSyncTest extends TestCase
             'operation_id' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
         ]);
     }
+
+    public function test_upload_only_merges_missing_local_fields_without_returning_or_overwriting_remote_preferences(): void
+    {
+        $account = $this->registerAccount();
+
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/account-state', [
+                'collection' => 'account_preferences',
+                'base_revision' => 0,
+                'operation_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                'payload' => [
+                    'schema_version' => 1,
+                    'theme_mode' => 'amoled',
+                    'app_language' => 'ar',
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('server_revision', 1);
+
+        Auth::forgetGuards();
+        $response = $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/account-state', [
+                'collection' => 'account_preferences',
+                'base_revision' => 0,
+                'operation_id' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                'base_payload' => ['schema_version' => 1],
+                'payload' => [
+                    'schema_version' => 1,
+                    'theme_mode' => 'dark',
+                    'subtitle_language' => 'en',
+                ],
+                'upload_only' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('upload_only', true)
+            ->assertJsonPath('conflict', true)
+            ->assertJsonPath('payload', null)
+            ->assertJsonMissingPath('payload.theme_mode');
+
+        $document = DB::table('user_account_state_documents')
+            ->where('user_id', $account['id'])
+            ->where('collection', 'account_preferences')
+            ->first();
+        $payload = json_decode((string) $document->payload, true);
+
+        $this->assertSame('amoled', $payload['theme_mode']);
+        $this->assertSame('ar', $payload['app_language']);
+        $this->assertSame('en', $payload['subtitle_language']);
+        $this->assertSame(2, (int) $document->revision);
+        $this->assertSame(2, $response->json('server_revision'));
+        $this->assertDatabaseCount('user_account_state_operations', 2);
+    }
+
 }

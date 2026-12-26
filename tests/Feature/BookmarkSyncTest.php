@@ -730,4 +730,36 @@ class BookmarkSyncTest extends TestCase
         $this->deleteJson('/api/v1/sync/bookmarks/movie/1')
             ->assertUnauthorized();
     }
+
+    public function test_upload_only_bookmark_request_returns_acknowledgement_without_account_union(): void
+    {
+        $account = $this->registerAccount();
+
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'movies' => [['id' => 550, 'title' => 'Existing remote']],
+            ])
+            ->assertOk()
+            ->assertJsonCount(1, 'movies');
+
+        Auth::forgetGuards();
+        $this->withToken($account['token'])
+            ->postJson('/api/v1/sync/bookmarks', [
+                'upload_only' => true,
+                'movies' => [['id' => 551, 'title' => 'Local missing row']],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('upload_only', true)
+            ->assertJsonMissingPath('movies')
+            ->assertJsonMissingPath('tvShows');
+
+        $this->assertDatabaseCount('user_bookmarks', 2);
+        $this->assertDatabaseHas('user_bookmarks', [
+            'user_id' => $account['id'],
+            'media_type' => 'movie',
+            'media_id' => 551,
+        ]);
+    }
+
 }

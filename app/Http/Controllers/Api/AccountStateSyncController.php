@@ -15,15 +15,26 @@ class AccountStateSyncController extends Controller
     {
         $data = $request->validate([
             'collection' => ['required', 'in:search_history,manga_state,account_preferences'],
-            'since_revision' => ['sometimes', 'integer', 'min:0'],
+            'since_revision' => ['sometimes', 'integer', 'min:0', 'prohibits:upload_only'],
             'base_revision' => ['required_with:payload', 'integer', 'min:0'],
             'operation_id' => ['required_with:payload', 'uuid'],
             'payload' => ['sometimes', 'array'],
+            'base_payload' => ['sometimes', 'array'],
+            'upload_only' => ['sometimes', 'boolean'],
         ]);
 
         $collection = (string) $data['collection'];
         $hasPayload = array_key_exists('payload', $data);
         $payload = $data['payload'] ?? [];
+        $basePayload = $data['base_payload'] ?? [];
+        $uploadOnly = (bool) ($data['upload_only'] ?? false);
+        if ($uploadOnly && (! $hasPayload || ! array_key_exists('base_payload', $data))) {
+            return response()->json([
+                'success' => false,
+                'code' => 'upload_only_payload_required',
+                'message' => 'Upload-only account-state writes require both payload and base_payload.',
+            ], 422);
+        }
         if ($hasPayload) {
             $error = $this->validatePayload($collection, $payload);
             if ($error !== null) {
@@ -41,12 +52,30 @@ class AccountStateSyncController extends Controller
                     'message' => 'The account-state document exceeds the 1 MiB limit.',
                 ], 422);
             }
+            if ($uploadOnly) {
+                $baseError = $this->validatePayload($collection, $basePayload);
+                if ($baseError !== null) {
+                    return response()->json([
+                        'success' => false,
+                        'code' => 'invalid_account_state_base_payload',
+                        'message' => $baseError,
+                    ], 422);
+                }
+                $baseEncoded = json_encode($basePayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                if (strlen($baseEncoded) > self::MAX_DOCUMENT_BYTES) {
+                    return response()->json([
+                        'success' => false,
+                        'code' => 'account_state_base_too_large',
+                        'message' => 'The account-state base document exceeds the 1 MiB limit.',
+                    ], 422);
+                }
+            }
         }
 
         $userId = (int) $request->user()->getAuthIdentifier();
         $serverTime = (int) floor(microtime(true) * 1000);
         $sinceRevision = (int) ($data['since_revision'] ?? ($data['base_revision'] ?? 0));
-        $result = DB::transaction(function () use ($data, $collection, $hasPayload, $payload, $userId, $serverTime, $sinceRevision): array {
+        $result = DB::transaction(function () use ($data, $collection, $hasPayload, $payload, $basePayload, $uploadOnly, $userId, $serverTime, $sinceRevision): array {
             $connection = DB::connection();
             $now = now();
             $connection->table('user_account_state_documents')->insertOrIgnore([
@@ -75,6 +104,8 @@ class AccountStateSyncController extends Controller
                     'collection' => $collection,
                     'base_revision' => (int) $data['base_revision'],
                     'payload' => $this->canonicalize($payload),
+                    'base_payload' => $this->canonicalize($basePayload),
+                    'upload_only' => $uploadOnly,
                 ];
                 $fingerprint = hash('sha256', json_encode($this->canonicalize($normalized), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
                 $operationId = (string) $data['operation_id'];
@@ -88,12 +119,15 @@ class AccountStateSyncController extends Controller
                     if (hash_equals((string) $receipt->payload_hash, $fingerprint) === false) {
                         return ['operation_id_reused' => true, 'revision' => $revision, 'payload' => $current];
                     }
-                    return ['replayed' => true, 'revision' => $revision, 'payload' => $current, 'updated_at_utc' => (int) $document->updated_at_utc];
+                    return ['replayed' => true, 'revision' => $revision, 'payload' => $uploadOnly ? null : $current, 'updated_at_utc' => (int) $document->updated_at_utc, 'upload_only' => $uploadOnly];
                 }
-                if ((int) $data['base_revision'] !== $revision) {
+                $conflict = (int) $data['base_revision'] !== $revision;
+                if ($conflict && ! $uploadOnly) {
                     return ['conflict' => true, 'revision' => $revision, 'payload' => $current, 'updated_at_utc' => (int) $document->updated_at_utc];
                 }
-                $next = $this->canonicalize($payload);
+                $next = $uploadOnly && $conflict
+                    ? $this->mergeUploadOnly($collection, $current, $payload, $basePayload)
+                    : $this->canonicalize($payload);
                 if ($next !== $this->canonicalize($current)) {
                     $revision++;
                     $connection->table('user_account_state_documents')
@@ -122,12 +156,13 @@ class AccountStateSyncController extends Controller
             $includePayload = $hasPayload || $sinceRevision === 0 || $sinceRevision < $revision;
             return [
                 'revision' => $revision,
-                'payload' => $includePayload ? $current : null,
+                'payload' => $uploadOnly ? null : ($includePayload ? $current : null),
                 'updated_at_utc' => (int) $document->updated_at_utc,
                 'changed' => $sinceRevision < $revision,
                 'full' => $sinceRevision === 0,
-                'conflict' => false,
+                'conflict' => $conflict ?? false,
                 'replayed' => false,
+                'upload_only' => $uploadOnly,
             ];
         });
 
@@ -149,8 +184,150 @@ class AccountStateSyncController extends Controller
             'full' => (bool) ($result['full'] ?? false),
             'conflict' => (bool) ($result['conflict'] ?? false),
             'replayed' => (bool) ($result['replayed'] ?? false),
+            'upload_only' => (bool) ($result['upload_only'] ?? false),
         ]);
     }
+
+    private function mergeUploadOnly(
+        string $collection,
+        array $remote,
+        array $local,
+        array $base,
+    ): array {
+        if ($collection === 'search_history') {
+            $normalize = static function (mixed $value): array {
+                if (! is_array($value)) return [];
+                $items = [];
+                $seen = [];
+                foreach ($value as $item) {
+                    if (! is_string($item)) continue;
+                    $item = trim($item);
+                    $identity = mb_strtolower($item);
+                    if ($item !== '' && ! isset($seen[$identity])) {
+                        $seen[$identity] = true;
+                        $items[] = $item;
+                    }
+                }
+
+                return array_slice($items, 0, 100);
+            };
+            $result = ['schema_version' => 1];
+            foreach (['mobile', 'tv'] as $field) {
+                $left = $normalize($local[$field] ?? []);
+                $right = $normalize($remote[$field] ?? []);
+                $previous = $normalize($base[$field] ?? []);
+                if ($left === $previous) {
+                    $result[$field] = $right;
+                } elseif ($right === $previous) {
+                    $result[$field] = $left;
+                } else {
+                    $result[$field] = $normalize(array_merge($left, $right));
+                }
+            }
+
+            return $this->canonicalize($result);
+        }
+
+        if ($collection === 'manga_state') {
+            $result = ['schema_version' => 1];
+            foreach (['progress', 'saved_works', 'reading_statuses', 'work_preferences', 'bindings'] as $field) {
+                $left = is_array($local[$field] ?? null) ? $local[$field] : [];
+                $right = is_array($remote[$field] ?? null) ? $remote[$field] : [];
+                $previous = is_array($base[$field] ?? null) ? $base[$field] : [];
+                $merged = [];
+                $keys = array_unique([...array_keys($left), ...array_keys($right), ...array_keys($previous)]);
+
+                foreach ($keys as $key) {
+                    $hasLocal = array_key_exists($key, $left);
+                    $hasRemote = array_key_exists($key, $right);
+                    $hasBase = array_key_exists($key, $previous);
+                    $localValue = $left[$key] ?? null;
+                    $remoteValue = $right[$key] ?? null;
+                    $baseValue = $previous[$key] ?? null;
+                    $localChanged = $hasLocal !== $hasBase || ($hasLocal && $hasBase && $localValue !== $baseValue);
+                    $remoteChanged = $hasRemote !== $hasBase || ($hasRemote && $hasBase && $remoteValue !== $baseValue);
+
+                    if ($localChanged && ! $remoteChanged) {
+                        if ($hasLocal) $merged[$key] = $localValue;
+                        continue;
+                    }
+                    if ($remoteChanged && ! $localChanged) {
+                        if ($hasRemote) $merged[$key] = $remoteValue;
+                        continue;
+                    }
+                    if ($hasLocal && $hasRemote) {
+                        if (is_array($localValue) && is_array($remoteValue)) {
+                            $localStamp = (int) ($localValue['updatedAtUtc'] ?? $localValue['updatedAt'] ?? 0);
+                            $remoteStamp = (int) ($remoteValue['updatedAtUtc'] ?? $remoteValue['updatedAt'] ?? 0);
+                            $merged[$key] = $localStamp > $remoteStamp ? $localValue : $remoteValue;
+                        } else {
+                            // On an unresolvable same-key conflict, preserve the
+                            // already-accepted account copy instead of overwriting it.
+                            $merged[$key] = $remoteValue;
+                        }
+                    } elseif ($hasRemote) {
+                        $merged[$key] = $remoteValue;
+                    } elseif ($hasLocal) {
+                        $merged[$key] = $localValue;
+                    }
+                }
+                $result[$field] = $merged;
+            }
+
+            $localSettings = is_array($local['reader_settings'] ?? null) ? $local['reader_settings'] : [];
+            $remoteSettings = is_array($remote['reader_settings'] ?? null) ? $remote['reader_settings'] : [];
+            $baseSettings = is_array($base['reader_settings'] ?? null) ? $base['reader_settings'] : [];
+            $settings = [];
+            $keys = array_unique([...array_keys($localSettings), ...array_keys($remoteSettings), ...array_keys($baseSettings)]);
+            foreach ($keys as $key) {
+                $hasLocal = array_key_exists($key, $localSettings);
+                $hasRemote = array_key_exists($key, $remoteSettings);
+                $hasBase = array_key_exists($key, $baseSettings);
+                $localValue = $localSettings[$key] ?? null;
+                $remoteValue = $remoteSettings[$key] ?? null;
+                $baseValue = $baseSettings[$key] ?? null;
+                $localChanged = $hasLocal !== $hasBase || ($hasLocal && $hasBase && $localValue !== $baseValue);
+                $remoteChanged = $hasRemote !== $hasBase || ($hasRemote && $hasBase && $remoteValue !== $baseValue);
+                if ($localChanged && ! $remoteChanged) {
+                    if ($hasLocal) $settings[$key] = $localValue;
+                } elseif ($hasRemote) {
+                    $settings[$key] = $remoteValue;
+                } elseif ($hasLocal) {
+                    $settings[$key] = $localValue;
+                }
+            }
+            $result['reader_settings'] = $settings;
+
+            return $this->canonicalize($result);
+        }
+
+        $result = ['schema_version' => 1];
+        $fields = array_unique([...array_keys($remote), ...array_keys($local), ...array_keys($base)]);
+        foreach ($fields as $field) {
+            if ($field === 'schema_version') continue;
+            $hasLocal = array_key_exists($field, $local);
+            $hasRemote = array_key_exists($field, $remote);
+            $hasBase = array_key_exists($field, $base);
+            $localValue = $local[$field] ?? null;
+            $remoteValue = $remote[$field] ?? null;
+            $baseValue = $base[$field] ?? null;
+            $localChanged = $hasLocal !== $hasBase || ($hasLocal && $hasBase && $localValue !== $baseValue);
+            $remoteChanged = $hasRemote !== $hasBase || ($hasRemote && $hasBase && $remoteValue !== $baseValue);
+
+            if ($localChanged && ! $remoteChanged) {
+                if ($hasLocal) $result[$field] = $localValue;
+            } elseif ($hasRemote) {
+                // Existing server preferences win an ambiguous concurrent
+                // change; a missing remote field is still filled from local.
+                $result[$field] = $remoteValue;
+            } elseif ($hasLocal) {
+                $result[$field] = $localValue;
+            }
+        }
+
+        return $this->canonicalize($result);
+    }
+
 
     private function validatePayload(string $collection, array $payload): ?string
     {
