@@ -90,7 +90,7 @@ class PublicSubtitleController extends Controller
     private function searchOpenSubtitles(array $criteria): array
     {
         $apiKey = trim((string) config('services.opensubtitles.api_key', ''));
-        if ($apiKey === '') {
+        if ($apiKey === '' || $this->reserveOpenSubtitlesRequest() === false) {
             return [];
         }
 
@@ -208,7 +208,8 @@ class PublicSubtitleController extends Controller
         $languageName = $this->subSourceLanguageName($criteria['language']);
         $imdbId = $criteria['imdb_id'];
 
-        if ($apiKey === '' || $languageName === null || $imdbId === '') {
+        if ($apiKey === '' || $languageName === null || $imdbId === ''
+            || $this->reserveSubSourceRequest() === false) {
             return [];
         }
 
@@ -253,6 +254,10 @@ class PublicSubtitleController extends Controller
             }
 
             if ($movieId === null) {
+                return [];
+            }
+
+            if ($this->reserveSubSourceRequest() === false) {
                 return [];
             }
 
@@ -502,6 +507,9 @@ class PublicSubtitleController extends Controller
         if ($apiKey === '') {
             return $this->failure('subtitle_provider_not_configured', 503);
         }
+        if ($this->reserveOpenSubtitlesRequest() === false) {
+            return $this->failure('provider_rate_limited', 429);
+        }
 
         try {
             $tokenResponse = Http::acceptJson()
@@ -540,6 +548,9 @@ class PublicSubtitleController extends Controller
         if ($apiKey === '') {
             return $this->failure('subtitle_provider_not_configured', 503);
         }
+        if ($this->reserveSubSourceRequest() === false) {
+            return $this->failure('provider_rate_limited', 429);
+        }
 
         try {
             $download = $this->fetchAllowedDownload(
@@ -563,6 +574,9 @@ class PublicSubtitleController extends Controller
         $apiKey = trim((string) config('services.arabicsubs.api_key', ''));
         if ($apiKey === '') {
             return $this->failure('subtitle_provider_not_configured', 503);
+        }
+        if ($this->reserveArabicSubsRequest() === false) {
+            return $this->failure('provider_rate_limited', 429);
         }
 
         try {
@@ -665,15 +679,55 @@ class PublicSubtitleController extends Controller
         ]);
     }
 
+    private function reserveOpenSubtitlesRequest(): bool
+    {
+        return $this->reserveProviderRequest('opensubtitles', [
+            'second' => [4, 1],
+        ]);
+    }
+
+    private function reserveSubSourceRequest(): bool
+    {
+        return $this->reserveProviderRequest('subsource', [
+            'minute' => [50, 60],
+            'hour' => [1700, 3600],
+            'day' => [6800, 86400],
+        ]);
+    }
+
     private function reserveArabicSubsRequest(): bool
     {
-        return RateLimiter::attempt(
-            'raven23:provider:arabicsubs:global',
-            4,
-            static fn (): bool => true,
-            60,
-        ) === true;
+        return $this->reserveProviderRequest('arabicsubs', [
+            'minute' => [4, 60],
+            'day' => [180, 86400],
+            'month' => [4500, 2592000],
+        ]);
     }
+
+    /**
+     * Reserve one request against each provider-wide safety window.
+     *
+     * @param array<string, array{0: int, 1: int}> $windows
+     */
+    private function reserveProviderRequest(string $provider, array $windows): bool
+    {
+        foreach ($windows as $window => [$limit]) {
+            $key = 'raven23:provider:'.$provider.':'.$window;
+            if (RateLimiter::tooManyAttempts($key, $limit)) {
+                return false;
+            }
+        }
+
+        foreach ($windows as $window => [, $decaySeconds]) {
+            RateLimiter::hit(
+                'raven23:provider:'.$provider.':'.$window,
+                $decaySeconds,
+            );
+        }
+
+        return true;
+    }
+
 
     /**
      * @param list<array<string, mixed>> $results

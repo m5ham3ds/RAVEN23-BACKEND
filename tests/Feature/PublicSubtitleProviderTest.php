@@ -21,7 +21,17 @@ class PublicSubtitleProviderTest extends TestCase
         ]);
 
         Cache::flush();
-        RateLimiter::clear('raven23:provider:arabicsubs:global');
+        foreach ([
+            'opensubtitles:second',
+            'subsource:minute',
+            'subsource:hour',
+            'subsource:day',
+            'arabicsubs:minute',
+            'arabicsubs:day',
+            'arabicsubs:month',
+        ] as $providerWindow) {
+            RateLimiter::clear('raven23:provider:'.$providerWindow);
+        }
     }
 
     public function test_search_fails_closed_when_provider_credentials_are_missing(): void
