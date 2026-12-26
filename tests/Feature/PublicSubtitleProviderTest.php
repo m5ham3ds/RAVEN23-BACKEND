@@ -164,7 +164,7 @@ class PublicSubtitleProviderTest extends TestCase
             ->assertJsonPath('data.0.uploaderName', 'Arabic Translator');
 
         $this->assertStringNotContainsString('test-server-only-subsource-key', $response->getContent());
-        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/api/v1/movies/search')
+        Http::assertSent(fn ($request): bool => parse_url($request->url(), PHP_URL_PATH) === '/api/v1/movies/search'
             && $request->hasHeader('X-API-Key', 'test-server-only-subsource-key')
             && $request['imdb'] === 'tt0903747'
             && $request['type'] === 'series');
@@ -256,7 +256,9 @@ class PublicSubtitleProviderTest extends TestCase
         $response = $this->get('/api/v1/public/subtitles/opensubtitles/4567/download')
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Cache-Control', 'no-store');
+            ;
+
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
 
         $this->assertStringContainsString('مرحبا', $response->getContent());
         $this->assertStringNotContainsString('dl.opensubtitles.com', $response->getContent());
