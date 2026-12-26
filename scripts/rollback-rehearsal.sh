@@ -64,7 +64,6 @@ historical_only = {
  "app/Http/Controllers/Api/AdminRuntimeSettingsController.php":1,
  "app/Http/Controllers/Api/UserAnnouncementController.php":1,
  "app/Http/Middleware/AuthenticateAdminSession.php":1,
- "app/Http/Middleware/RequireAdminPermission.php":1,
  "app/Http/Middleware/RequireActiveUserAccount.php":1,
  "app/Http/Middleware/PlatformAvailability.php":1,
  "database/migrations/2026_12_25_000028_create_admin_access_tables.php":1,
