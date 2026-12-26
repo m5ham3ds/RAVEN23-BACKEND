@@ -722,7 +722,7 @@ class WellnessSyncTest extends TestCase
             ->assertJsonMissingPath('daily')
             ->assertJsonMissingPath('next_cursor');
 
-        $this->assertSame(1, $response->json('server_revision'));
+        $this->assertSame(2, $response->json('server_revision'));
         $this->assertDatabaseHas('user_wellness_sessions', [
             'user_id' => $account['id'],
             'session_id' => $sessionId,

@@ -150,7 +150,7 @@ class AccountStateSyncController extends Controller
                 ]);
             }
 
-            if ($sinceRevision > $revision) {
+            if ($sinceRevision > $revision && ! $uploadOnly) {
                 return ['revision_ahead' => true, 'revision' => $revision, 'payload' => $current];
             }
             $includePayload = $hasPayload || $sinceRevision === 0 || $sinceRevision < $revision;
