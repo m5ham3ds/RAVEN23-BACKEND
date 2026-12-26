@@ -253,4 +253,85 @@ final class AdminOperationsTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
     }
+    public function test_in_app_announcement_can_be_edited_and_change_is_visible_to_users(): void
+    {
+        $adminToken = $this->adminToken();
+        $user = $this->user('announcement-edit@example.test');
+        $userToken = $user->createToken('inbox')->plainTextToken;
+
+        $announcement = $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/notifications/announcements', [
+                'title' => 'Original title',
+                'body' => 'Original message',
+                'category' => 'info',
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $this->withToken($adminToken)
+            ->patchJson('/api/v1/admin/notifications/announcements/'.$announcement['id'], [
+                'title' => 'Updated title',
+                'body' => 'Updated message',
+                'category' => 'security',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Updated title')
+            ->assertJsonPath('data.category', 'security');
+
+        $this->withToken($userToken)
+            ->getJson('/api/v1/user/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.title', 'Updated title')
+            ->assertJsonPath('data.items.0.body', 'Updated message');
+    }
+
+    public function test_only_draft_releases_can_be_edited(): void
+    {
+        $adminToken = $this->adminToken();
+
+        $release = $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/releases', [
+                'platform' => 'android',
+                'channel' => 'stable',
+                'version' => '1.0.0',
+                'build_number' => 100,
+                'minimum_supported_build' => 1,
+                'download_url' => 'https://downloads.example.test/raven23.apk',
+                'release_notes' => 'Initial draft',
+                'force_update' => false,
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $this->withToken($adminToken)
+            ->putJson('/api/v1/admin/releases/'.$release['id'], [
+                'platform' => 'android',
+                'channel' => 'beta',
+                'version' => '1.0.1',
+                'build_number' => 101,
+                'minimum_supported_build' => 100,
+                'download_url' => 'https://downloads.example.test/raven23-beta.apk',
+                'release_notes' => 'Revised draft',
+                'force_update' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.version', '1.0.1')
+            ->assertJsonPath('data.channel', 'beta')
+            ->assertJsonPath('data.force_update', true);
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/publish')
+            ->assertOk();
+
+        $this->withToken($adminToken)
+            ->putJson('/api/v1/admin/releases/'.$release['id'], [
+                'platform' => 'android',
+                'channel' => 'stable',
+                'version' => '1.0.2',
+                'build_number' => 102,
+                'download_url' => 'https://downloads.example.test/raven23-next.apk',
+            ])
+            ->assertStatus(409);
+    }
+
 }
