@@ -16,6 +16,8 @@ class PublicSubtitleProviderTest extends TestCase
         config([
             'cache.default' => 'array',
             'services.opensubtitles.api_key' => '',
+            'services.opensubtitles.username' => '',
+            'services.opensubtitles.password' => '',
             'services.subsource.api_key' => '',
             'services.arabicsubs.api_key' => '',
         ]);
@@ -121,6 +123,48 @@ class PublicSubtitleProviderTest extends TestCase
             && $request['languages'] === 'ar'
             && $request['ai_translated'] === 'exclude'
             && str_contains($request->url(), 'machine_translated=') === false);
+    }
+
+    public function test_open_subtitles_vip_search_uses_the_login_host_and_bearer_token(): void
+    {
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+            'services.opensubtitles.username' => 'raven23-test-user',
+            'services.opensubtitles.password' => 'raven23-test-password',
+        ]);
+
+        $token = $this->opensubtitlesJwt(now()->addHour()->timestamp);
+        Http::fake(function ($request) use ($token) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            if ($path === '/api/v1/login') {
+                return Http::response([
+                    'token' => $token,
+                    'base_url' => 'vip-api.opensubtitles.com',
+                    'status' => 200,
+                    'user' => [],
+                ]);
+            }
+
+            if (str_starts_with($request->url(), 'https://vip-api.opensubtitles.com/api/v1/subtitles?')) {
+                return Http::response(['data' => []]);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $this->getJson('/api/v1/public/subtitles/search?tmdb_id=550&media_type=movie&title=Fight%20Club&year=1999&language=ar')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.opensubtitles.com/api/v1/login'
+            && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key')
+            && $request->hasHeader('Authorization') === false
+            && $request['username'] === 'raven23-test-user'
+            && $request['password'] === 'raven23-test-password');
+        Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://vip-api.opensubtitles.com/api/v1/subtitles?')
+            && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key')
+            && $request->hasHeader('Authorization', 'Bearer '.$token));
     }
 
     public function test_subsource_search_uses_documented_api_and_rejects_other_episode_candidates(): void
@@ -282,12 +326,26 @@ class PublicSubtitleProviderTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_open_subtitles_download_is_proxied_without_returning_upstream_url_or_key(): void
+    public function test_open_subtitles_download_uses_cached_account_login_and_both_auth_headers(): void
     {
-        config(['services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key']);
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+            'services.opensubtitles.username' => 'raven23-test-user',
+            'services.opensubtitles.password' => 'raven23-test-password',
+        ]);
 
-        Http::fake(function ($request) {
+        $token = $this->opensubtitlesJwt(now()->addHour()->timestamp);
+        Http::fake(function ($request) use ($token) {
             $path = parse_url($request->url(), PHP_URL_PATH);
+
+            if ($path === '/api/v1/login') {
+                return Http::response([
+                    'token' => $token,
+                    'base_url' => 'api.opensubtitles.com',
+                    'status' => 200,
+                    'user' => [],
+                ]);
+            }
 
             if ($path === '/api/v1/download') {
                 return Http::response([
@@ -306,28 +364,141 @@ class PublicSubtitleProviderTest extends TestCase
             return Http::response([], 404);
         });
 
-        $expires = now()->addMinutes(15)->timestamp;
-        $signature = hash_hmac(
-            'sha256',
-            'opensubtitles|4567|'.$expires,
-            (string) config('app.key'),
-        );
-        $response = $this->get('/api/v1/public/subtitles/opensubtitles/4567/download?'.http_build_query([
-            'expires' => $expires,
-            'signature' => $signature,
-        ]))
+        $response = $this->downloadOpenSubtitlesFile(4567)
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-
         $this->assertStringContainsString('مرحبا', $response->getContent());
         $this->assertStringNotContainsString('dl.opensubtitles.org', $response->getContent());
         $this->assertStringNotContainsString('test-server-only-opensubtitles-key', $response->getContent());
+        $this->assertStringNotContainsString($token, $response->getContent());
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.opensubtitles.com/api/v1/login'
+            && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key')
+            && $request->hasHeader('Authorization') === false
+            && $request['username'] === 'raven23-test-user'
+            && $request['password'] === 'raven23-test-password');
 
         Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/api/v1/download')
-            && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key'));
-        Http::assertSent(fn ($request): bool => $request->url() === 'https://dl.opensubtitles.org/files/4567.srt'
+            && $request->hasHeader('Api-Key', 'test-server-only-opensubtitles-key')
+            && $request->hasHeader('Authorization', 'Bearer '.$token)
             && $request->hasHeader('User-Agent', 'RAVEN23 PRO v1.0'));
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://dl.opensubtitles.org/files/4567.srt'
+            && $request->hasHeader('User-Agent', 'RAVEN23 PRO v1.0')
+            && $request->hasHeader('Authorization') === false);
     }
+
+    public function test_open_subtitles_download_refreshes_a_rejected_token_once(): void
+    {
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+            'services.opensubtitles.username' => 'raven23-test-user',
+            'services.opensubtitles.password' => 'raven23-test-password',
+        ]);
+
+        $firstToken = $this->opensubtitlesJwt(now()->addHour()->timestamp, 'first');
+        $secondToken = $this->opensubtitlesJwt(now()->addHour()->timestamp, 'second');
+        $loginCount = 0;
+        $downloadAuthorizations = [];
+
+        Http::fake(function ($request) use (&$loginCount, &$downloadAuthorizations, $firstToken, $secondToken) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            if ($path === '/api/v1/login') {
+                $loginCount++;
+
+                return Http::response([
+                    'token' => $loginCount === 1 ? $firstToken : $secondToken,
+                    'base_url' => 'api.opensubtitles.com',
+                    'status' => 200,
+                    'user' => [],
+                ]);
+            }
+
+            if ($path === '/api/v1/download') {
+                $downloadAuthorizations[] = (string) $request->header('Authorization');
+
+                if (count($downloadAuthorizations) === 1) {
+                    return Http::response(['message' => 'Expired token'], 401);
+                }
+
+                return Http::response(['link' => 'https://dl.opensubtitles.org/files/4567.srt']);
+            }
+
+            if ($request->url() === 'https://dl.opensubtitles.org/files/4567.srt') {
+                return Http::response(
+                    "1\n00:00:01,000 --> 00:00:02,000\nمرحبا\n",
+                    200,
+                    ['Content-Type' => 'text/plain'],
+                );
+            }
+
+            return Http::response([], 404);
+        });
+
+        $this->downloadOpenSubtitlesFile(4567)->assertOk();
+
+        $this->assertSame(2, $loginCount);
+        $this->assertCount(2, $downloadAuthorizations);
+        $this->assertSame('Bearer '.$firstToken, $downloadAuthorizations[0]);
+        $this->assertSame('Bearer '.$secondToken, $downloadAuthorizations[1]);
+    }
+
+    public function test_open_subtitles_rejected_credentials_are_not_retried_for_every_download(): void
+    {
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+            'services.opensubtitles.username' => 'raven23-test-user',
+            'services.opensubtitles.password' => 'wrong-test-password',
+        ]);
+
+        $loginCount = 0;
+        Http::fake(function ($request) use (&$loginCount) {
+            if (parse_url($request->url(), PHP_URL_PATH) === '/api/v1/login') {
+                $loginCount++;
+
+                return Http::response(['message' => 'Unauthorized'], 401);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $this->downloadOpenSubtitlesFile(4567)->assertServiceUnavailable()
+            ->assertJsonPath('code', 'subtitle_provider_authentication_failed');
+        RateLimiter::clear('raven23:provider:opensubtitles:second');
+        $this->downloadOpenSubtitlesFile(4567)->assertServiceUnavailable()
+            ->assertJsonPath('code', 'subtitle_provider_authentication_failed');
+
+        $this->assertSame(1, $loginCount);
+    }
+
+    private function downloadOpenSubtitlesFile(int $fileId)
+    {
+        $expires = now()->addMinutes(15)->timestamp;
+        $signature = hash_hmac(
+            'sha256',
+            'opensubtitles|'.$fileId.'|'.$expires,
+            (string) config('app.key'),
+        );
+
+        return $this->get('/api/v1/public/subtitles/opensubtitles/'.$fileId.'/download?'.http_build_query([
+            'expires' => $expires,
+            'signature' => $signature,
+        ]));
+    }
+
+    private function opensubtitlesJwt(int $expiresAt, string $nonce = 'test'): string
+    {
+        $encode = static fn (array $payload): string => rtrim(
+            strtr(base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)), '+/', '-_'),
+            '=',
+        );
+
+        return $encode(['alg' => 'HS256', 'typ' => 'JWT'])
+            .'.'.$encode(['exp' => $expiresAt, 'jti' => $nonce])
+            .'.test-signature';
+    }
+
 }

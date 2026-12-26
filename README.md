@@ -137,3 +137,16 @@ Current P0/P1/P2 remediation and release gates are tracked in:
 - `phases/reports/PRELAUNCH-BACKEND-READINESS-AND-PRIORITY-PLAN-2026-12-09.md`
 
 Active work remains Backend-only on `main`. See the plan for the current section and deferred provider decisions.
+
+
+## OpenSubtitles account-authenticated downloads
+
+The OpenSubtitles integration keeps all credentials on the Laravel server. Configure these Render environment variables:
+
+- \`OPENSUBTITLES_API_KEY\`: the application API key from the OpenSubtitles API Consumers page.
+- \`OPENSUBTITLES_USERNAME\`: the OpenSubtitles account username.
+- \`OPENSUBTITLES_PASSWORD\`: the account password.
+
+Subtitle search uses the application API key. When account login returns the VIP API hostname, searches are routed to that hostname with the returned bearer token as required by OpenSubtitles. Downloads call \`POST /login\`, cache the returned JWT encrypted with the Laravel application key, and call \`POST /download\` using both \`Api-Key\` and \`Authorization: Bearer\` headers. The JWT cache lifetime follows its \`exp\` claim with a safety margin; an HTTP 401 triggers one controlled re-login and one download retry.
+
+Invalid login credentials are not repeatedly submitted: a rejected credential fingerprint is held for 24 hours. Changing the API key, username or password changes the fingerprint and permits a new login attempt. Search can still work with only the API key, but OpenSubtitles downloads are deliberately unavailable until all three environment variables are configured. Never add these values to the Flutter app or to a tracked real \`.env\` file.

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\SubtitleProviders\OpenSubtitlesAccountClient;
 use Illuminate\Http\Client\Response as UpstreamResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class PublicSubtitleController extends Controller
 {
+    public function __construct(private readonly OpenSubtitlesAccountClient $openSubtitlesAccount)
+    {
+    }
+
     private const OPEN_SUBTITLES_BASE = 'https://api.opensubtitles.com/api/v1';
 
     private const SUBSOURCE_BASE = 'https://api.subsource.net/api/v1';
@@ -114,13 +119,11 @@ class PublicSubtitleController extends Controller
         ksort($parameters);
 
         try {
+            $context = $this->openSubtitlesAccount->searchContext();
             $response = Http::acceptJson()
-                ->withHeaders([
-                    'Api-Key' => $apiKey,
-                    'User-Agent' => 'RAVEN23 PRO v1.0',
-                ])
+                ->withHeaders($context['headers'])
                 ->timeout(8)
-                ->get(self::OPEN_SUBTITLES_BASE.'/subtitles', $parameters);
+                ->get($context['base_url'].'/subtitles', $parameters);
 
             if ($response->successful() === false || is_array($response->json('data')) === false) {
                 return [];
@@ -503,8 +506,8 @@ class PublicSubtitleController extends Controller
 
     private function downloadOpenSubtitles(int $fileId): Response|JsonResponse
     {
-        $apiKey = trim((string) config('services.opensubtitles.api_key', ''));
-        if ($apiKey === '') {
+        if ($this->openSubtitlesAccount->hasApiKey() === false
+            || $this->openSubtitlesAccount->isConfigured() === false) {
             return $this->failure('subtitle_provider_not_configured', 503);
         }
         if ($this->reserveOpenSubtitlesRequest() === false) {
@@ -512,15 +515,10 @@ class PublicSubtitleController extends Controller
         }
 
         try {
-            $tokenResponse = Http::acceptJson()
-                ->withHeaders([
-                    'Api-Key' => $apiKey,
-                    'User-Agent' => 'RAVEN23 PRO v1.0',
-                ])
-                ->timeout(8)
-                ->post(self::OPEN_SUBTITLES_BASE.'/download', [
-                    'file_id' => $fileId,
-                ]);
+            $tokenResponse = $this->openSubtitlesAccount->requestDownload($fileId);
+            if ($tokenResponse === null) {
+                return $this->failure('subtitle_provider_authentication_failed', 503);
+            }
 
             $url = $tokenResponse->json('link');
             if ($tokenResponse->successful() === false || is_string($url) === false || $url === '') {

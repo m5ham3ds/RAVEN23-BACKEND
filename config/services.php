@@ -42,6 +42,8 @@ return [
     ],
     'opensubtitles' => [
         'api_key' => env('OPENSUBTITLES_API_KEY', ''),
+        'username' => env('OPENSUBTITLES_USERNAME', ''),
+        'password' => env('OPENSUBTITLES_PASSWORD', ''),
     ],
     'subsource' => [
         'api_key' => env('SUBSOURCE_API_KEY', ''),
