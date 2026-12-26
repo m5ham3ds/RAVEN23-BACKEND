@@ -334,4 +334,212 @@ final class AdminOperationsTest extends TestCase
             ])
             ->assertStatus(409);
     }
+
+
+    private function limitedAdminToken(array $permissions): string
+    {
+        $user = $this->user('limited-'.Str::lower(Str::random(10)).'@example.test');
+
+        $membershipId = DB::table('admin_memberships')->insertGetId([
+            'user_id' => $user->id,
+            'role' => 'administrator',
+            'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+            'status' => 'active',
+            'mfa_enabled' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $token = bin2hex(random_bytes(32));
+
+        DB::table('admin_sessions')->insert([
+            'id' => (string) Str::uuid(),
+            'membership_id' => $membershipId,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->addHour(),
+            'last_used_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $token;
+    }
+
+    public function test_user_lifecycle_mutations_require_their_exact_permissions(): void
+    {
+        $adminToken = $this->limitedAdminToken(['users.read']);
+        $user = $this->user('permission-target@example.test');
+        $user->createToken('device');
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/users/'.$user->id.'/suspend', ['reason' => 'Test'])
+            ->assertForbidden();
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/users/'.$user->id.'/restore')
+            ->assertForbidden();
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/users/'.$user->id.'/sessions/revoke')
+            ->assertForbidden();
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/users/'.$user->id.'/entitlement', [
+                'action' => 'grant',
+                'days' => 30,
+            ])
+            ->assertForbidden();
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/users/'.$user->id.'/warning', [
+                'title' => 'Account warning',
+                'body' => 'Please review your account activity.',
+            ])
+            ->assertForbidden();
+
+        $this->withToken($adminToken)
+            ->deleteJson('/api/v1/admin/users/'.$user->id, [
+                'confirm_email' => $user->email,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertDatabaseMissing('user_account_statuses', ['user_id' => $user->id]);
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+        $this->assertDatabaseCount('subscription_events', 0);
+        $this->assertDatabaseCount('admin_announcements', 0);
+    }
+
+    public function test_announcement_publish_and_delete_are_separately_permission_gated(): void
+    {
+        $ownerToken = $this->adminToken();
+        $announcement = $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/notifications/announcements', [
+                'title' => 'Original title',
+                'body' => 'Original body',
+                'category' => 'info',
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $readOnlyToken = $this->limitedAdminToken(['notifications.read']);
+
+        $this->withToken($readOnlyToken)
+            ->postJson('/api/v1/admin/notifications/announcements', [
+                'title' => 'Unauthorized title',
+                'body' => 'Unauthorized body',
+            ])
+            ->assertForbidden();
+
+        $this->withToken($readOnlyToken)
+            ->patchJson('/api/v1/admin/notifications/announcements/'.$announcement['id'], [
+                'title' => 'Unauthorized edit',
+            ])
+            ->assertForbidden();
+
+        $this->withToken($readOnlyToken)
+            ->deleteJson('/api/v1/admin/notifications/announcements/'.$announcement['id'])
+            ->assertForbidden();
+
+        $publisherToken = $this->limitedAdminToken(['notifications.publish']);
+
+        $this->withToken($publisherToken)
+            ->patchJson('/api/v1/admin/notifications/announcements/'.$announcement['id'], [
+                'title' => 'Authorized publisher edit',
+            ])
+            ->assertOk();
+
+        $this->withToken($publisherToken)
+            ->deleteJson('/api/v1/admin/notifications/announcements/'.$announcement['id'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('admin_announcements', [
+            'id' => $announcement['id'],
+            'title' => 'Authorized publisher edit',
+            'status' => 'published',
+            'deleted_at' => null,
+        ]);
+    }
+
+    public function test_runtime_configuration_write_requires_config_write_permission(): void
+    {
+        $adminToken = $this->limitedAdminToken(['config.read']);
+
+        $this->withToken($adminToken)
+            ->putJson('/api/v1/admin/runtime-config', [
+                'maintenance_mode' => true,
+                'maintenance_message' => 'Unauthorized maintenance',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('admin_runtime_settings', [
+            'setting_key' => 'maintenance_mode',
+        ]);
+        $this->assertDatabaseMissing('admin_runtime_settings', [
+            'setting_key' => 'maintenance_message',
+        ]);
+    }
+
+    public function test_release_writes_require_publish_block_and_restore_permissions(): void
+    {
+        $ownerToken = $this->adminToken();
+        $release = $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/releases', [
+                'platform' => 'android',
+                'channel' => 'stable',
+                'version' => '2.0.0',
+                'build_number' => 200,
+                'minimum_supported_build' => 100,
+                'download_url' => 'https://downloads.example.test/raven23-2.apk',
+                'release_notes' => 'Permission test fixture',
+                'force_update' => false,
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/publish')
+            ->assertOk();
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/block')
+            ->assertOk();
+
+        $readOnlyToken = $this->limitedAdminToken(['releases.read']);
+
+        $this->withToken($readOnlyToken)
+            ->postJson('/api/v1/admin/releases', [
+                'platform' => 'android',
+                'channel' => 'beta',
+                'version' => '2.0.1',
+                'build_number' => 201,
+                'download_url' => 'https://downloads.example.test/raven23-2-1.apk',
+            ])
+            ->assertForbidden();
+
+        $this->withToken($readOnlyToken)
+            ->putJson('/api/v1/admin/releases/'.$release['id'], [
+                'version' => '2.0.2',
+            ])
+            ->assertForbidden();
+
+        $this->withToken($readOnlyToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/publish')
+            ->assertForbidden();
+
+        $this->withToken($readOnlyToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/block')
+            ->assertForbidden();
+
+        $this->withToken($readOnlyToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/restore')
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('admin_releases', [
+            'id' => $release['id'],
+            'status' => 'blocked',
+            'version' => '2.0.0',
+        ]);
+    }
+
 }
