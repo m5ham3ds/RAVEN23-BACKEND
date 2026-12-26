@@ -1,6 +1,6 @@
 # Upload-only synchronization API contract — 2026-12-26
 
-**Status:** Implementation prepared; backend CI is pending.
+**Status:** Backend GitHub Actions CI passed on main commit 48593422f7db8442c6fe00195787dc5165638265; app integration and ARM64 build passed on app commit a8c812207cd2666bc2b410016c8fd5b458080eca. Physical-device acceptance remains pending.
 
 ## Contract
 
@@ -26,6 +26,22 @@ Account-state writes retain the existing optimistic revision and idempotency rec
 - The client receives no remote content in an upload-only acknowledgement.
 - Acknowledging a request must not advance a pull cursor or device snapshot checkpoint.
 
-## Verification
+## Verification — 26 December 2026
 
-Feature coverage is added for bookmark, recently-watched, wellness, playlist, and account-state upload-only contracts, including assertions that remote union/snapshot/change-stream payloads are absent. The backend CI result must be recorded here after the main-branch workflow completes.
+The feature coverage for bookmark, recently-watched, wellness, playlist, and account-state upload-only contracts passed in the backend CI pipeline.
+
+- Portable Docker runtime and feature suite: workflow run 51989603129 — **success**. This includes SQLite tests, restricted-role PostgreSQL auth/media-sync suites, PostgreSQL 18 migration/ledger rehearsal, encrypted backup and restore, database-role restrictions, non-root runtime/liveness/readiness, S3Mock compatibility, and isolated rollback rehearsal.
+- Security scans: workflow run 51989603127 — **success**, including production-image OS/Composer scans and the HIGH/CRITICAL policy.
+- Authentication regression: workflow run 51989603130 — **success**.
+- Laravel Pint: workflow run 51989603068 — **success**.
+- Release and rollback image archives received signed SLSA build-provenance and SBOM attestations. The final release bundle is tied to commit 48593422f7db8442c6fe00195787dc5165638265.
+
+## Security dependency and rollback compatibility
+
+The backend Composer lock was moved from nesbot/carbon 3.15.2 to the security-fixed 3.17.0 release, with composer.json constrained to ^3.17 and the exact upstream source reference recorded in composer.lock. The rollback rehearsal was updated to normalize only this reviewed Carbon constraint when comparing historical and current Composer manifests; any other manifest difference still fails closed. The isolated rollback rehearsal passed.
+
+## Client integration and remaining acceptance
+
+The app's scheduled path sends upload-only requests and does not consume account snapshots/change streams. The Android Release APK and Media3/offline-download CI gates passed on app main commit a8c812207cd2666bc2b410016c8fd5b458080eca.
+
+Physical-device acceptance remains required: verify once-only upload on initial eligibility, no upload on repeated reopen before 12 hours, no remote download or account-data hydration during this scheduled pass, and correct upload timing after the 12-hour window. No physical-device pass is claimed by CI alone.
