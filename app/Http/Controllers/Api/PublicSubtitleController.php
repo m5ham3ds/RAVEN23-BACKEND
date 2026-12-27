@@ -980,7 +980,6 @@ class PublicSubtitleController extends Controller
         $queryLanguage = $this->normalizeSubtitleLanguage($request->query('lang'));
 
         if ($key === ''
-            || $language === 'und'
             || ! hash_equals($language, $queryLanguage)
             || ctype_digit($expiresRaw) === false
             || preg_match('/^[a-f0-9]{64}$/D', $signature) !== 1) {
