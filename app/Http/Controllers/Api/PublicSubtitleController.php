@@ -128,7 +128,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $criteria
+     * @param  array<string, mixed> $criteria
      * @return list<array<string, mixed>>
      */
     private function searchOpenSubtitles(array $criteria): array
@@ -241,7 +241,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $criteria
+     * @param  array<string, mixed> $criteria
      * @return list<array<string, mixed>>
      */
     private function searchSubSource(array $criteria): array
@@ -385,7 +385,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $criteria
+     * @param  array<string, mixed> $criteria
      * @return list<array<string, mixed>>
      */
     private function searchArabicSubs(array $criteria): array
@@ -929,7 +929,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param list<array<string, mixed>> $results
+     * @param  list<array<string, mixed>> $results
      * @return list<array<string, mixed>>
      */
     private function signDownloadCapabilities(array $results): array
