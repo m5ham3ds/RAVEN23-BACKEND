@@ -928,7 +928,6 @@ class PublicSubtitleController extends Controller
         return true;
     }
 
-
     /**
      * @param list<array<string, mixed>> $results
      * @return list<array<string, mixed>>
