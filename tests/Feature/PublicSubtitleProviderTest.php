@@ -2,14 +2,16 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class PublicSubtitleProviderTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -24,7 +26,6 @@ class PublicSubtitleProviderTest extends TestCase
         ]);
 
         Cache::flush();
-        DB::table('shared_subtitle_files')->delete();
         foreach ([
             'opensubtitles:second',
             'subsource:minute',
