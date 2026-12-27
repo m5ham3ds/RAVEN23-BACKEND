@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
@@ -23,6 +24,7 @@ class PublicSubtitleProviderTest extends TestCase
         ]);
 
         Cache::flush();
+        DB::table('shared_subtitle_files')->delete();
         foreach ([
             'opensubtitles:second',
             'subsource:minute',
@@ -326,6 +328,57 @@ class PublicSubtitleProviderTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_search_catalogue_caches_all_alternatives_across_requests(): void
+    {
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+        ]);
+
+        Http::fake([
+            'api.opensubtitles.com/api/v1/subtitles*' => Http::response([
+                'data' => [
+                    [
+                        'id' => '100',
+                        'attributes' => [
+                            'language' => 'ar',
+                            'ai_translated' => false,
+                            'release' => 'Fight.Club.1999.1080p.BluRay',
+                            'download_count' => 123,
+                            'files' => [['file_id' => 4567, 'file_name' => 'Fight.Club.1999.ar.srt']],
+                        ],
+                    ],
+                    [
+                        'id' => '101',
+                        'attributes' => [
+                            'language' => 'ar',
+                            'ai_translated' => false,
+                            'release' => 'Fight.Club.1999.720p.WEB-DL',
+                            'download_count' => 90,
+                            'files' => [['file_id' => 4568, 'file_name' => 'Fight.Club.1999.ar.720p.srt']],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $path = '/api/v1/public/subtitles/search?tmdb_id=550&media_type=movie&title=Fight%20Club&year=1999&language=ar';
+        $first = $this->getJson($path)
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertHeader('X-RAVEN23-Subtitle-Catalogue-Cache', 'miss');
+
+        $second = $this->getJson($path)
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertHeader('X-RAVEN23-Subtitle-Catalogue-Cache', 'hit');
+
+        $this->assertSame(
+            collect($first->json('data'))->pluck('id')->sort()->values()->all(),
+            collect($second->json('data'))->pluck('id')->sort()->values()->all(),
+        );
+        Http::assertSentCount(1);
+    }
+
     public function test_open_subtitles_download_uses_cached_account_login_and_both_auth_headers(): void
     {
         config([
@@ -388,6 +441,64 @@ class PublicSubtitleProviderTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->url() === 'https://dl.opensubtitles.org/files/4567.srt'
             && $request->hasHeader('User-Agent', 'RAVEN23 PRO v1.0')
             && $request->hasHeader('Authorization') === false);
+    }
+
+    public function test_successful_provider_file_is_shared_and_reused_without_another_provider_call(): void
+    {
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+            'services.opensubtitles.username' => 'raven23-test-user',
+            'services.opensubtitles.password' => 'raven23-test-password',
+        ]);
+
+        $token = $this->opensubtitlesJwt(now()->addHour()->timestamp);
+        Http::fake(function ($request) use ($token) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            if ($path === '/api/v1/login') {
+                return Http::response([
+                    'token' => $token,
+                    'base_url' => 'api.opensubtitles.com',
+                    'status' => 200,
+                    'user' => [],
+                ]);
+            }
+
+            if ($path === '/api/v1/download') {
+                return Http::response([
+                    'link' => 'https://dl.opensubtitles.org/files/4567.srt',
+                ]);
+            }
+
+            if ($request->url() === 'https://dl.opensubtitles.org/files/4567.srt') {
+                return Http::response(
+                    "1\n00:00:01,000 --> 00:00:02,000\nمرحبا\n",
+                    200,
+                    ['Content-Type' => 'text/plain'],
+                );
+            }
+
+            return Http::response([], 404);
+        });
+
+        $first = $this->downloadOpenSubtitlesFile(4567)
+            ->assertOk()
+            ->assertHeader('X-RAVEN23-Subtitle-Cache', 'miss');
+        $this->assertDatabaseHas('shared_subtitle_files', [
+            'provider' => 'opensubtitles',
+            'provider_file_id' => 4567,
+            'sha256' => hash('sha256', $first->getContent()),
+        ]);
+
+        // A different user/device makes the same signed public file request.
+        RateLimiter::clear('raven23:provider:opensubtitles:second');
+        $second = $this->downloadOpenSubtitlesFile(4567)
+            ->assertOk()
+            ->assertHeader('X-RAVEN23-Subtitle-Cache', 'hit');
+
+        $this->assertSame($first->getContent(), $second->getContent());
+        $this->assertSame($first->headers->get('ETag'), $second->headers->get('ETag'));
+        Http::assertSentCount(3); // login + download-token request + one file fetch
     }
 
     public function test_open_subtitles_download_refreshes_a_rejected_token_once(): void

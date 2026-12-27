@@ -8,7 +8,9 @@ use Illuminate\Http\Client\Response as UpstreamResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -50,24 +52,54 @@ class PublicSubtitleController extends Controller
             'language' => $this->normaliseLanguage((string) ($validated['language'] ?? 'ar')),
         ];
 
-        $cacheKey = 'raven23:public-subtitles:v1:'.hash(
+        $cacheKey = 'raven23:public-subtitles:v2:'.hash(
             'sha256',
             json_encode($criteria, JSON_THROW_ON_ERROR),
         );
+        $catalogueCacheHit = Cache::has($cacheKey);
+        $results = Cache::get($cacheKey);
 
-        $results = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($criteria): array {
-            return array_merge(
-                $this->searchOpenSubtitles($criteria),
-                $this->searchSubSource($criteria),
-                $this->searchArabicSubs($criteria),
-            );
-        });
+        if (is_array($results) === false) {
+            try {
+                $results = Cache::lock($cacheKey.':lock', 90)->block(35, function () use ($cacheKey, $criteria): array {
+                    $cached = Cache::get($cacheKey);
+                    if (is_array($cached)) {
+                        return $cached;
+                    }
+
+                    // Keep the complete catalogue, including every alternative.
+                    // A single-flight lock prevents simultaneous users from
+                    // multiplying the same provider searches and quota usage.
+                    $catalogue = array_merge(
+                        $this->searchOpenSubtitles($criteria),
+                        $this->searchSubSource($criteria),
+                        $this->searchArabicSubs($criteria),
+                    );
+                    Cache::put(
+                        $cacheKey,
+                        $catalogue,
+                        now()->addSeconds($catalogue === [] ? 600 : 1209600),
+                    );
+
+                    return $catalogue;
+                });
+            } catch (LockTimeoutException) {
+                $results = Cache::get($cacheKey);
+                if (is_array($results) === false) {
+                    return $this->failure('subtitle_search_temporarily_unavailable', 503)
+                        ->header('Retry-After', '3');
+                }
+            }
+        }
+
         $results = $this->signDownloadCapabilities($results);
 
         return response()->json([
             'success' => true,
             'data' => array_values($results),
-        ])->header('Cache-Control', 'private, max-age=60');
+        ])
+            ->header('Cache-Control', 'private, max-age=300')
+            ->header('X-RAVEN23-Subtitle-Catalogue-Cache', $catalogueCacheHit ? 'hit' : 'miss');
     }
 
     public function download(Request $request, string $provider, int $fileId): Response|JsonResponse
@@ -80,12 +112,11 @@ class PublicSubtitleController extends Controller
             return $this->failure('invalid_download_capability', 403);
         }
 
-        return match ($provider) {
-            'opensubtitles' => $this->downloadOpenSubtitles($fileId),
-            'subsource' => $this->downloadSubSource($fileId),
-            'arabicsubs' => $this->downloadArabicSubs($fileId),
-            default => $this->failure('subtitle_provider_not_found', 404),
-        };
+        if (in_array($provider, ['opensubtitles', 'subsource', 'arabicsubs'], true) === false) {
+            return $this->failure('subtitle_provider_not_found', 404);
+        }
+
+        return $this->downloadWithSharedCache($provider, $fileId);
     }
 
     /**
@@ -502,6 +533,148 @@ class PublicSubtitleController extends Controller
         } catch (\Throwable) {
             return [];
         }
+    }
+
+    private const MAX_SHARED_SUBTITLE_CACHE_BYTES = 8388608;
+
+    private const SHARED_SUBTITLE_CACHE_DAYS = 180;
+
+    /**
+     * Resolve a provider file through the durable shared cache first.
+     *
+     * The database stores gzip-compressed subtitle bytes, not temporary provider
+     * links or bearer tokens. A cache lock makes a cold download single-flight
+     * across users and app instances.
+     */
+    private function downloadWithSharedCache(string $provider, int $fileId): Response|JsonResponse
+    {
+        $cached = $this->sharedSubtitleFileResponse($provider, $fileId);
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $lockKey = 'raven23:shared-subtitle-file:'.hash('sha256', $provider.'|'.$fileId);
+        try {
+            return Cache::lock($lockKey, 90)->block(35, function () use ($provider, $fileId): Response|JsonResponse {
+                $cached = $this->sharedSubtitleFileResponse($provider, $fileId);
+                if ($cached !== null) {
+                    return $cached;
+                }
+
+                $response = match ($provider) {
+                    'opensubtitles' => $this->downloadOpenSubtitles($fileId),
+                    'subsource' => $this->downloadSubSource($fileId),
+                    'arabicsubs' => $this->downloadArabicSubs($fileId),
+                };
+
+                if ($response instanceof Response && $response->getStatusCode() === 200) {
+                    return $this->storeSharedSubtitleFile($provider, $fileId, $response);
+                }
+
+                return $response;
+            });
+        } catch (LockTimeoutException) {
+            // Another request may have completed while this caller waited.
+            $cached = $this->sharedSubtitleFileResponse($provider, $fileId);
+            if ($cached !== null) {
+                return $cached;
+            }
+
+            return $this->failure('subtitle_download_pending', 503)
+                ->header('Retry-After', '3');
+        }
+    }
+
+    private function sharedSubtitleFileResponse(string $provider, int $fileId): ?Response
+    {
+        $row = DB::table('shared_subtitle_files')
+            ->where('provider', $provider)
+            ->where('provider_file_id', $fileId)
+            ->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        if ($row->expires_at === null || now()->greaterThanOrEqualTo($row->expires_at)) {
+            DB::table('shared_subtitle_files')->where('id', $row->id)->delete();
+
+            return null;
+        }
+
+        $compressed = base64_decode((string) $row->content_gzip, true);
+        $body = is_string($compressed)
+            ? @gzdecode($compressed, self::MAX_DOWNLOAD_BYTES + 1)
+            : false;
+
+        if (! is_string($body)
+            || $body === ''
+            || strlen($body) > self::MAX_DOWNLOAD_BYTES
+            || ! hash_equals((string) $row->sha256, hash('sha256', $body))
+            || strlen($body) !== (int) $row->size_bytes) {
+            DB::table('shared_subtitle_files')->where('id', $row->id)->delete();
+
+            return null;
+        }
+
+        return $this->sharedSubtitleResponse($provider, $fileId, $body, (string) $row->sha256, true);
+    }
+
+    private function storeSharedSubtitleFile(string $provider, int $fileId, Response $response): Response
+    {
+        $body = $response->getContent();
+        if (! is_string($body)
+            || $body === ''
+            || strlen($body) > self::MAX_SHARED_SUBTITLE_CACHE_BYTES) {
+            // Large provider files still work; they are simply not persisted in
+            // PostgreSQL, keeping the shared cache bounded and safe to operate.
+            return $response
+                ->header('X-RAVEN23-Subtitle-Cache', 'not-stored')
+                ->header('Cache-Control', 'private, max-age=300');
+        }
+
+        $compressed = gzencode($body, 6);
+        if (! is_string($compressed)) {
+            return $response
+                ->header('X-RAVEN23-Subtitle-Cache', 'not-stored')
+                ->header('Cache-Control', 'private, max-age=300');
+        }
+
+        $sha256 = hash('sha256', $body);
+        $now = now();
+        DB::table('shared_subtitle_files')->updateOrInsert(
+            [
+                'provider' => $provider,
+                'provider_file_id' => $fileId,
+            ],
+            [
+                'content_gzip' => base64_encode($compressed),
+                'sha256' => $sha256,
+                'size_bytes' => strlen($body),
+                'expires_at' => $now->copy()->addDays(self::SHARED_SUBTITLE_CACHE_DAYS),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        );
+
+        return $this->sharedSubtitleResponse($provider, $fileId, $body, $sha256, false);
+    }
+
+    private function sharedSubtitleResponse(
+        string $provider,
+        int $fileId,
+        string $body,
+        string $sha256,
+        bool $cacheHit,
+    ): Response {
+        return response($body, 200, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="raven23-'.$provider.'-'.$fileId.'.bin"',
+            'Cache-Control' => 'private, max-age=86400',
+            'ETag' => '"'.$sha256.'"',
+            'X-RAVEN23-Subtitle-Cache' => $cacheHit ? 'hit' : 'miss',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function downloadOpenSubtitles(int $fileId): Response|JsonResponse
