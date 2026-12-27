@@ -335,7 +335,6 @@ final class AdminOperationsTest extends TestCase
             ->assertStatus(409);
     }
 
-
     private function limitedAdminToken(array $permissions): string
     {
         $user = $this->user('limited-'.Str::lower(Str::random(10)).'@example.test');
