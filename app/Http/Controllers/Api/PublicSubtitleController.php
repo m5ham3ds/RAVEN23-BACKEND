@@ -128,7 +128,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param  array<string, mixed> $criteria
+     * @param  array<string, mixed>  $criteria
      * @return list<array<string, mixed>>
      */
     private function searchOpenSubtitles(array $criteria): array
@@ -241,7 +241,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param  array<string, mixed> $criteria
+     * @param  array<string, mixed>  $criteria
      * @return list<array<string, mixed>>
      */
     private function searchSubSource(array $criteria): array
@@ -385,7 +385,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param  array<string, mixed> $criteria
+     * @param  array<string, mixed>  $criteria
      * @return list<array<string, mixed>>
      */
     private function searchArabicSubs(array $criteria): array
@@ -799,7 +799,7 @@ class PublicSubtitleController extends Controller
     /**
      * Follow only HTTPS redirects that stay inside the selected provider's domain.
      *
-     * @param array<string, string> $headers
+     * @param  array<string, string>  $headers
      */
     private function fetchAllowedDownload(string $url, string $allowedDomain, array $headers = []): ?UpstreamResponse
     {
@@ -907,7 +907,7 @@ class PublicSubtitleController extends Controller
     /**
      * Reserve one request against each provider-wide safety window.
      *
-     * @param array<string, array{0: int, 1: int}> $windows
+     * @param  array<string, array{0: int, 1: int}>  $windows
      */
     private function reserveProviderRequest(string $provider, array $windows): bool
     {
@@ -929,7 +929,7 @@ class PublicSubtitleController extends Controller
     }
 
     /**
-     * @param  list<array<string, mixed>> $results
+     * @param  list<array<string, mixed>>  $results
      * @return list<array<string, mixed>>
      */
     private function signDownloadCapabilities(array $results): array
