@@ -630,10 +630,10 @@ class PublicSubtitleController extends Controller
             ? @gzdecode($compressed, self::MAX_DOWNLOAD_BYTES + 1)
             : false;
 
-        if (!is_string($body)
+        if (! is_string($body)
             || $body === ''
             || strlen($body) > self::MAX_DOWNLOAD_BYTES
-            || !hash_equals((string) $row->sha256, hash('sha256', $body))
+            || ! hash_equals((string) $row->sha256, hash('sha256', $body))
             || strlen($body) !== (int) $row->size_bytes) {
             DB::table('shared_subtitle_files')->where('id', $row->id)->delete();
 
@@ -650,7 +650,7 @@ class PublicSubtitleController extends Controller
         Response $response,
     ): Response {
         $body = $response->getContent();
-        if (!is_string($body)
+        if (! is_string($body)
             || $body === ''
             || strlen($body) > self::MAX_SHARED_SUBTITLE_CACHE_BYTES) {
             // Large provider files still work; they are simply not persisted in
@@ -661,7 +661,7 @@ class PublicSubtitleController extends Controller
         }
 
         $compressed = gzencode($body, 6);
-        if (!is_string($compressed)) {
+        if (! is_string($compressed)) {
             return $response
                 ->header('X-RAVEN23-Subtitle-Cache', 'not-stored')
                 ->header('Cache-Control', 'private, max-age=300');
@@ -981,7 +981,7 @@ class PublicSubtitleController extends Controller
         $queryLanguage = $this->normalizeSubtitleLanguage($request->query('lang'));
 
         if ($key === ''
-            || !hash_equals($language, $queryLanguage)
+            || ! hash_equals($language, $queryLanguage)
             || ctype_digit($expiresRaw) === false
             || preg_match('/^[a-f0-9]{64}$/D', $signature) !== 1) {
             return false;
@@ -1004,7 +1004,7 @@ class PublicSubtitleController extends Controller
 
     private function normalizeSubtitleLanguage(mixed $value): string
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return 'und';
         }
 
