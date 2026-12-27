@@ -604,6 +604,9 @@ class PublicSubtitleController extends Controller
         };
     }
 
+    /**
+     * Return a shared file only after checking its expiry, decoded size and SHA-256.
+     */
     private function sharedSubtitleFileResponse(
         string $provider,
         int $fileId,
