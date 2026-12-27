@@ -650,7 +650,7 @@ class PublicSubtitleController extends Controller
         Response $response,
     ): Response {
         $body = $response->getContent();
-        if (! is_string($body)
+        if (!is_string($body)
             || $body === ''
             || strlen($body) > self::MAX_SHARED_SUBTITLE_CACHE_BYTES) {
             // Large provider files still work; they are simply not persisted in
