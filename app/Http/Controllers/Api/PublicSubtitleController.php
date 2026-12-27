@@ -1069,6 +1069,7 @@ class PublicSubtitleController extends Controller
     private function normaliseLanguage(string $language): string
     {
         $code = strtolower(trim(explode('-', str_replace('_', '-', $language))[0]));
+
         return match ($code) {
             'ara', 'arabic' => 'ar',
             'eng', 'english' => 'en',
@@ -1149,6 +1150,7 @@ class PublicSubtitleController extends Controller
         }
 
         $parsed = filter_var($value, FILTER_VALIDATE_INT);
+
         return $parsed === false ? null : $parsed;
     }
 
