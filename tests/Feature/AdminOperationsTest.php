@@ -541,5 +541,4 @@ final class AdminOperationsTest extends TestCase
             'version' => '2.0.0',
         ]);
     }
-
 }
