@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\SubtitleProviders\OpenSubtitlesAccountClient;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\Response as UpstreamResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -604,9 +604,7 @@ class PublicSubtitleController extends Controller
         };
     }
 
-    /**
-     * Return a shared file only after checking its expiry, decoded size and SHA-256.
-     */
+    // Return a shared file only after checking its expiry, decoded size and SHA-256.
     private function sharedSubtitleFileResponse(
         string $provider,
         int $fileId,
