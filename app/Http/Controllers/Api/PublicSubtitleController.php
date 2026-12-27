@@ -28,8 +28,11 @@ class PublicSubtitleController extends Controller
 
     private const MAX_DOWNLOAD_BYTES = 25165824;
 
-    public function __construct(private readonly OpenSubtitlesAccountClient $openSubtitlesAccount)
+    private readonly OpenSubtitlesAccountClient $openSubtitlesAccount;
+
+    public function __construct(OpenSubtitlesAccountClient $openSubtitlesAccount)
     {
+        $this->openSubtitlesAccount = $openSubtitlesAccount;
     }
 
     public function search(Request $request): JsonResponse
