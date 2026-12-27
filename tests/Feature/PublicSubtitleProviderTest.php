@@ -514,6 +514,7 @@ class PublicSubtitleProviderTest extends TestCase
         $token = $this->opensubtitlesJwt(now()->addHour()->timestamp);
         Http::fake(function ($request) use ($token) {
             $path = parse_url($request->url(), PHP_URL_PATH);
+
             if ($path === '/api/v1/login') {
                 return Http::response([
                     'token' => $token,
@@ -522,9 +523,11 @@ class PublicSubtitleProviderTest extends TestCase
                     'user' => [],
                 ]);
             }
+
             if ($path === '/api/v1/download') {
                 return Http::response(['link' => 'https://dl.opensubtitles.org/files/7777.srt']);
             }
+
             if ($request->url() === 'https://dl.opensubtitles.org/files/7777.srt') {
                 return Http::response(
                     "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n",
@@ -532,6 +535,7 @@ class PublicSubtitleProviderTest extends TestCase
                     ['Content-Type' => 'text/plain'],
                 );
             }
+
             return Http::response([], 404);
         });
 

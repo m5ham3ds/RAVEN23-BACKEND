@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class PublicSubtitleController extends Controller
 {
+    private const MAX_SHARED_SUBTITLE_CACHE_BYTES = 8388608;
+
+    private const SHARED_SUBTITLE_CACHE_DAYS = 180;
+
     public function __construct(private readonly OpenSubtitlesAccountClient $openSubtitlesAccount)
     {
     }
@@ -535,10 +539,6 @@ class PublicSubtitleController extends Controller
             return [];
         }
     }
-
-    private const MAX_SHARED_SUBTITLE_CACHE_BYTES = 8388608;
-
-    private const SHARED_SUBTITLE_CACHE_DAYS = 180;
 
     /**
      * Resolve a provider file through the durable shared cache first.
