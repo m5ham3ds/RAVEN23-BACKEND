@@ -117,7 +117,7 @@ class PublicSubtitleProviderTest extends TestCase
         parse_str((string) parse_url($downloadUrl, PHP_URL_QUERY), $capability);
         $expectedSignature = hash_hmac(
             'sha256',
-            'opensubtitles|4567|'.$capability['expires'],
+            'opensubtitles|4567|ar|'.$capability['expires'],
             (string) config('app.key'),
         );
         $this->assertSame($expectedSignature, $capability['signature']);
@@ -311,7 +311,7 @@ class PublicSubtitleProviderTest extends TestCase
         $expired = now()->subMinute()->timestamp;
         $expiredSignature = hash_hmac(
             'sha256',
-            'opensubtitles|4567|'.$expired,
+            'opensubtitles|4567|ar|'.$expired,
             (string) config('app.key'),
         );
         $this->getJson('/api/v1/public/subtitles/opensubtitles/4567/download?'.http_build_query([
@@ -320,7 +320,7 @@ class PublicSubtitleProviderTest extends TestCase
         ]))->assertForbidden();
 
         $future = now()->addMinutes(10)->timestamp;
-        $forged = hash_hmac('sha256', 'opensubtitles|9999|'.$future, (string) config('app.key'));
+        $forged = hash_hmac('sha256', 'opensubtitles|9999|ar|'.$future, (string) config('app.key'));
         $this->getJson('/api/v1/public/subtitles/opensubtitles/4567/download?'.http_build_query([
             'expires' => $future,
             'signature' => $forged,
@@ -488,6 +488,7 @@ class PublicSubtitleProviderTest extends TestCase
         $this->assertDatabaseHas('shared_subtitle_files', [
             'provider' => 'opensubtitles',
             'provider_file_id' => 4567,
+            'language' => 'ar',
             'sha256' => hash('sha256', $first->getContent()),
         ]);
 
@@ -500,6 +501,49 @@ class PublicSubtitleProviderTest extends TestCase
         $this->assertSame($first->getContent(), $second->getContent());
         $this->assertSame($first->headers->get('ETag'), $second->headers->get('ETag'));
         Http::assertSentCount(3); // login + download-token request + one file fetch
+    }
+
+    public function test_non_arabic_non_english_downloads_work_but_are_not_shared(): void
+    {
+        config([
+            'services.opensubtitles.api_key' => 'test-server-only-opensubtitles-key',
+            'services.opensubtitles.username' => 'raven23-test-user',
+            'services.opensubtitles.password' => 'raven23-test-password',
+        ]);
+
+        $token = $this->opensubtitlesJwt(now()->addHour()->timestamp);
+        Http::fake(function ($request) use ($token) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+            if ($path === '/api/v1/login') {
+                return Http::response([
+                    'token' => $token,
+                    'base_url' => 'api.opensubtitles.com',
+                    'status' => 200,
+                    'user' => [],
+                ]);
+            }
+            if ($path === '/api/v1/download') {
+                return Http::response(['link' => 'https://dl.opensubtitles.org/files/7777.srt']);
+            }
+            if ($request->url() === 'https://dl.opensubtitles.org/files/7777.srt') {
+                return Http::response(
+                    "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n",
+                    200,
+                    ['Content-Type' => 'text/plain'],
+                );
+            }
+            return Http::response([], 404);
+        });
+
+        $response = $this->downloadOpenSubtitlesFile(7777, 'fr')
+            ->assertOk()
+            ->assertHeader('X-RAVEN23-Subtitle-Cache', 'not-eligible');
+        $this->assertStringContainsString('Bonjour', $response->getContent());
+        $this->assertDatabaseMissing('shared_subtitle_files', [
+            'provider' => 'opensubtitles',
+            'provider_file_id' => 7777,
+        ]);
+        Http::assertSentCount(3);
     }
 
     public function test_open_subtitles_download_refreshes_a_rejected_token_once(): void
@@ -587,16 +631,17 @@ class PublicSubtitleProviderTest extends TestCase
         $this->assertSame(1, $loginCount);
     }
 
-    private function downloadOpenSubtitlesFile(int $fileId)
+    private function downloadOpenSubtitlesFile(int $fileId, string $language = 'ar')
     {
         $expires = now()->addMinutes(15)->timestamp;
         $signature = hash_hmac(
             'sha256',
-            'opensubtitles|'.$fileId.'|'.$expires,
+            'opensubtitles|'.$fileId.'|'.$language.'|'.$expires,
             (string) config('app.key'),
         );
 
         return $this->get('/api/v1/public/subtitles/opensubtitles/'.$fileId.'/download?'.http_build_query([
+            'lang' => $language,
             'expires' => $expires,
             'signature' => $signature,
         ]));

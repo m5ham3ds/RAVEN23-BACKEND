@@ -25,8 +25,8 @@ if [ ! -d "$REPOSITORY_ROOT/database/migrations" ]; then
 fi
 
 migration_file_count="$(find "$REPOSITORY_ROOT/database/migrations" -maxdepth 1 -type f -name '*.php' -print | wc -l | tr -d '[:space:]')"
-if [ "$migration_file_count" != "34" ]; then
-  echo "::error::Expected the reviewed baseline of 34 migration files (including E notification policies, G2 worker heartbeats, G3 attempt metrics, account-state documents, ADMIN access, releases and operations tables); found $migration_file_count."
+if [ "$migration_file_count" != "36" ]; then
+  echo "::error::Expected the reviewed baseline of 36 migration files (including E notification policies, G2 worker heartbeats, G3 attempt metrics, account-state documents, ADMIN access, releases, operations and shared subtitle cache tables); found $migration_file_count."
   exit 1
 fi
 
@@ -304,10 +304,10 @@ expect_scalar() {
   fi
 }
 
-# The current repository has 33 migrations; one additional historical
+# The current repository has 36 migrations; one additional historical
 # orphan ledger row is intentionally preserved from the synthetic Neon shape.
-expect_scalar "35" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
-expect_scalar "34" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
+expect_scalar "37" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
+expect_scalar "36" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
 expect_scalar "1" "SELECT COUNT(*) FROM migrations WHERE migration = '2026_11_18_153036_create_personal_access_tokens_table'" "Preserved historical migration ledger row"
 expect_scalar "1" "SELECT COUNT(*) FROM user_profiles WHERE user_id = 42 AND profile_id = 27 AND photo_url = 'https://cdn.example.test/legacy-profile.webp'" "Legacy profile backfill"
 expect_scalar "1" "SELECT COUNT(*) FROM user_preferences WHERE user_id = 42 AND timezone = 'UTC'" "Legacy preferences backfill"
@@ -343,6 +343,6 @@ docker run --rm --network host \
   --entrypoint php "$APP_TEST_IMAGE" \
   artisan migrate --force --no-interaction
 
-expect_scalar "35" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
+expect_scalar "37" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
 
-echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 26 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
+echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 28 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."

@@ -108,15 +108,16 @@ class PublicSubtitleController extends Controller
             return $this->failure('invalid_subtitle_request', 422);
         }
 
-        if ($this->hasValidDownloadCapability($request, $provider, $fileId) === false) {
-            return $this->failure('invalid_download_capability', 403);
-        }
-
         if (in_array($provider, ['opensubtitles', 'subsource', 'arabicsubs'], true) === false) {
             return $this->failure('subtitle_provider_not_found', 404);
         }
 
-        return $this->downloadWithSharedCache($provider, $fileId);
+        $language = $this->normalizeSubtitleLanguage($request->query('lang'));
+        if ($this->hasValidDownloadCapability($request, $provider, $fileId, $language) === false) {
+            return $this->failure('invalid_download_capability', 403);
+        }
+
+        return $this->downloadWithSharedCache($provider, $fileId, $language);
     }
 
     /**
@@ -546,36 +547,41 @@ class PublicSubtitleController extends Controller
      * links or bearer tokens. A cache lock makes a cold download single-flight
      * across users and app instances.
      */
-    private function downloadWithSharedCache(string $provider, int $fileId): Response|JsonResponse
-    {
-        $cached = $this->sharedSubtitleFileResponse($provider, $fileId);
+    private function downloadWithSharedCache(
+        string $provider,
+        int $fileId,
+        string $language,
+    ): Response|JsonResponse {
+        // Only Arabic and English are eligible for community-wide storage.
+        // Other languages remain downloadable but are never persisted or read
+        // from this shared cache.
+        if (in_array($language, ['ar', 'en'], true) === false) {
+            return $this->downloadProviderFile($provider, $fileId)
+                ->header('X-RAVEN23-Subtitle-Cache', 'not-eligible');
+        }
+
+        $cached = $this->sharedSubtitleFileResponse($provider, $fileId, $language);
         if ($cached !== null) {
             return $cached;
         }
 
         $lockKey = 'raven23:shared-subtitle-file:'.hash('sha256', $provider.'|'.$fileId);
         try {
-            return Cache::lock($lockKey, 90)->block(35, function () use ($provider, $fileId): Response|JsonResponse {
-                $cached = $this->sharedSubtitleFileResponse($provider, $fileId);
+            return Cache::lock($lockKey, 90)->block(35, function () use ($provider, $fileId, $language): Response|JsonResponse {
+                $cached = $this->sharedSubtitleFileResponse($provider, $fileId, $language);
                 if ($cached !== null) {
                     return $cached;
                 }
 
-                $response = match ($provider) {
-                    'opensubtitles' => $this->downloadOpenSubtitles($fileId),
-                    'subsource' => $this->downloadSubSource($fileId),
-                    'arabicsubs' => $this->downloadArabicSubs($fileId),
-                };
-
+                $response = $this->downloadProviderFile($provider, $fileId);
                 if ($response instanceof Response && $response->getStatusCode() === 200) {
-                    return $this->storeSharedSubtitleFile($provider, $fileId, $response);
+                    return $this->storeSharedSubtitleFile($provider, $fileId, $language, $response);
                 }
 
                 return $response;
             });
         } catch (LockTimeoutException) {
-            // Another request may have completed while this caller waited.
-            $cached = $this->sharedSubtitleFileResponse($provider, $fileId);
+            $cached = $this->sharedSubtitleFileResponse($provider, $fileId, $language);
             if ($cached !== null) {
                 return $cached;
             }
@@ -585,11 +591,25 @@ class PublicSubtitleController extends Controller
         }
     }
 
-    private function sharedSubtitleFileResponse(string $provider, int $fileId): ?Response
+    private function downloadProviderFile(string $provider, int $fileId): Response|JsonResponse
     {
+        return match ($provider) {
+            'opensubtitles' => $this->downloadOpenSubtitles($fileId),
+            'subsource' => $this->downloadSubSource($fileId),
+            'arabicsubs' => $this->downloadArabicSubs($fileId),
+            default => $this->failure('subtitle_provider_not_found', 404),
+        };
+    }
+
+    private function sharedSubtitleFileResponse(
+        string $provider,
+        int $fileId,
+        string $language,
+    ): ?Response {
         $row = DB::table('shared_subtitle_files')
             ->where('provider', $provider)
             ->where('provider_file_id', $fileId)
+            ->where('language', $language)
             ->first();
 
         if ($row === null) {
@@ -620,7 +640,12 @@ class PublicSubtitleController extends Controller
         return $this->sharedSubtitleResponse($provider, $fileId, $body, (string) $row->sha256, true);
     }
 
-    private function storeSharedSubtitleFile(string $provider, int $fileId, Response $response): Response
+    private function storeSharedSubtitleFile(
+        string $provider,
+        int $fileId,
+        string $language,
+        Response $response,
+    ): Response
     {
         $body = $response->getContent();
         if (! is_string($body)
@@ -648,6 +673,7 @@ class PublicSubtitleController extends Controller
                 'provider_file_id' => $fileId,
             ],
             [
+                'language' => $language,
                 'content_gzip' => base64_encode($compressed),
                 'sha256' => $sha256,
                 'size_bytes' => strlen($body),
@@ -923,14 +949,16 @@ class PublicSubtitleController extends Controller
                 continue;
             }
 
+            $language = $this->normalizeSubtitleLanguage($result['language'] ?? null);
             $expires = now()->addMinutes(30)->timestamp;
             $signature = hash_hmac(
                 'sha256',
-                $this->downloadCapabilityPayload($provider, $fileId, $expires),
+                $this->downloadCapabilityPayload($provider, $fileId, $language, $expires),
                 $key,
             );
 
             $result['url'] = 'raven23-api://'.$provider.'/'.$fileId.'?'.http_build_query([
+                'lang' => $language,
                 'expires' => $expires,
                 'signature' => $signature,
             ]);
@@ -940,13 +968,20 @@ class PublicSubtitleController extends Controller
         return $signed;
     }
 
-    private function hasValidDownloadCapability(Request $request, string $provider, int $fileId): bool
-    {
+    private function hasValidDownloadCapability(
+        Request $request,
+        string $provider,
+        int $fileId,
+        string $language,
+    ): bool {
         $key = trim((string) config('app.key', ''));
         $expiresRaw = (string) $request->query('expires', '');
         $signature = strtolower((string) $request->query('signature', ''));
+        $queryLanguage = $this->normalizeSubtitleLanguage($request->query('lang'));
 
         if ($key === ''
+            || $language === 'und'
+            || ! hash_equals($language, $queryLanguage)
             || ctype_digit($expiresRaw) === false
             || preg_match('/^[a-f0-9]{64}$/D', $signature) !== 1) {
             return false;
@@ -960,16 +995,38 @@ class PublicSubtitleController extends Controller
 
         $expected = hash_hmac(
             'sha256',
-            $this->downloadCapabilityPayload($provider, $fileId, $expires),
+            $this->downloadCapabilityPayload($provider, $fileId, $language, $expires),
             $key,
         );
 
         return hash_equals($expected, $signature);
     }
 
-    private function downloadCapabilityPayload(string $provider, int $fileId, int $expires): string
+    private function normalizeSubtitleLanguage(mixed $value): string
     {
-        return strtolower($provider).'|'.$fileId.'|'.$expires;
+        if (! is_string($value)) {
+            return 'und';
+        }
+
+        $normalized = strtolower(str_replace('_', '-', trim($value)));
+        $primary = explode('-', $normalized, 2)[0];
+
+        return match ($primary) {
+            'ar', 'ara', 'arabic' => 'ar',
+            'en', 'eng', 'english' => 'en',
+            default => preg_match('/^[a-z]{2,8}$/D', $primary) === 1
+                ? $primary
+                : 'und',
+        };
+    }
+
+    private function downloadCapabilityPayload(
+        string $provider,
+        int $fileId,
+        string $language,
+        int $expires,
+    ): string {
+        return strtolower($provider).'|'.$fileId.'|'.$language.'|'.$expires;
     }
 
     private function releaseMatchesEpisode(string $release, int $season, int $episode): bool

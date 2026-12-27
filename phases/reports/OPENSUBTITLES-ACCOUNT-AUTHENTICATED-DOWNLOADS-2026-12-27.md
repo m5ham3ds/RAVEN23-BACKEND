@@ -64,3 +64,12 @@ Only normalized Arabic and English are eligible for shared publication. Other la
 ### Validation
 
 CI is triggered by the implementation commit. Live multi-device verification remains a separate acceptance test.
+
+
+## 2026-12-27 — Shared cache language publication boundary
+
+- Download capabilities now include a signed normalized language code. The language cannot be changed client-side without invalidating the HMAC.
+- Only Arabic (\`ar\`) and English (\`en\`) file bytes may be written to/read from the shared PostgreSQL subtitle cache.
+- Other languages still download through the provider proxy, but are explicitly marked \`not-eligible\` and remain device-local.
+- Migration \`2026_12_27_000032_add_language_to_shared_subtitle_files.php\` adds a fail-closed \`und\` marker for existing cache entries so pre-policy rows are not silently published under an assumed language.
+- The Neon PostgreSQL 18 rehearsal ledger baseline is updated to include the shared subtitle cache table and language discriminator migrations while preserving the single historical orphan ledger row.
