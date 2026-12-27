@@ -648,8 +648,7 @@ class PublicSubtitleController extends Controller
         int $fileId,
         string $language,
         Response $response,
-    ): Response
-    {
+    ): Response {
         $body = $response->getContent();
         if (!is_string($body)
             || $body === ''
