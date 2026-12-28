@@ -1408,3 +1408,17 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 ## Phase 21 — Global device block/restore
 
 Source implementation committed on main. Automated CI and deployed acceptance pending. See `phases/PHASE-21-GLOBAL-DEVICE-BLOCK-AND-RESTORE.md`.
+
+
+# CI failure repair — release schema, conditional ETag and device access — 28 December 2026
+
+## Findings from Docker validation
+
+- `AdminAuthenticationTest` builds its own focused SQLite schema instead of running the complete migration chain. It still omitted the new `grace_period_hours` column, so the release controller's insert raised a database exception which was returned as a release conflict. The test schema now matches the persisted release contract.
+- `AdminReleasesController::update` persisted `grace_period_hours` but had not whitelisted it in request validation. Added the missing server-side validation (0–2160 hours).
+- The new release-policy helper reused one fixed owner email while publishing both Android and TV fixtures. The second fixture hit the users email unique constraint; the test helper now generates a fresh email for every release fixture.
+- Conditional ETag handling now parses multiple validators and weak validators and returns an explicit Symfony 304 response with no body.
+
+## Revalidation
+
+The above fixes and the new device-ban implementation are committed on main. The current Backend CI run is required to accept them; no CI gate was relaxed.

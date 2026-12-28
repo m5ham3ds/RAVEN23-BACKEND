@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Services\ReleasePolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 final class ConfigBootstrapController extends Controller
 {
-    public function show(Request $request, ReleasePolicy $releases): JsonResponse
+    public function show(Request $request, ReleasePolicy $releases): Response
     {
         $platform = strtolower(trim((string) $request->header('X-RAVEN23-PLATFORM', 'android')));
         if (! in_array($platform, ['android', 'android_tv'], true)) {
@@ -48,8 +49,13 @@ final class ConfigBootstrapController extends Controller
         }
 
         $etag = '"'.hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)).'"';
-        if (trim((string) $request->header('If-None-Match')) === $etag) {
-            return response()->noContent(304, [
+        $validators = array_map('trim', explode(',', (string) $request->header('If-None-Match', '')));
+        $matchesCurrent = in_array('*', $validators, true)
+            || in_array($etag, $validators, true)
+            || in_array('W/'.$etag, $validators, true);
+
+        if ($matchesCurrent) {
+            return new Response('', 304, [
                 'ETag' => $etag,
                 'Cache-Control' => 'no-cache, must-revalidate',
             ]);

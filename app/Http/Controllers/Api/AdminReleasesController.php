@@ -108,6 +108,7 @@ class AdminReleasesController extends Controller
             'version' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9.+_-]+$/'],
             'build_number' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'minimum_supported_build' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2147483647'],
+            'grace_period_hours' => ['sometimes', 'integer', 'min:0', 'max:2160'],
             'download_url' => ['required', 'url', 'max:2048', 'regex:/^https:\/\//i'],
             'release_notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'force_update' => ['sometimes', 'boolean'],

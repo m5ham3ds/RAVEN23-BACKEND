@@ -31,7 +31,7 @@ final class RuntimeReleasePolicyTest extends TestCase
     {
         $user = User::query()->forceCreate([
             'name' => 'Release Owner',
-            'email' => 'release-owner@example.test',
+            'email' => 'release-owner-'.Str::lower(Str::random(8)).'@example.test',
             'username' => 'release_'.Str::lower(Str::random(8)),
             'password' => Hash::make('Strong-test-password-123!'),
             'provider' => 'email',

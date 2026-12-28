@@ -158,6 +158,7 @@ class AdminAuthenticationTest extends TestCase
             $table->string('version', 40);
             $table->unsignedBigInteger('build_number');
             $table->unsignedBigInteger('minimum_supported_build')->nullable();
+            $table->unsignedSmallInteger('grace_period_hours')->default(168);
             $table->text('download_url');
             $table->text('release_notes')->nullable();
             $table->string('status', 16)->default('draft');
