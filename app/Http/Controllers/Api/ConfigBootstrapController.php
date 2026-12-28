@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Services\ReleasePolicy;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+final class ConfigBootstrapController extends Controller
+{
+    public function show(Request $request, ReleasePolicy $releases): JsonResponse
+    {
+        $platform = strtolower(trim((string) $request->header('X-RAVEN23-PLATFORM', 'android')));
+        if (! in_array($platform, ['android', 'android_tv'], true)) {
+            $platform = 'android';
+        }
+
+        $release = $releases->forPlatform($platform);
+        $settings = [
+            'config_source' => 'laravel',
+            'updates' => [
+                'forced_update' => (bool) $release['forced_update'],
+                'latest_version' => (string) $release['latest_version'],
+                'latest_build_number' => (int) $release['latest_build_number'],
+                'min_build_number' => (int) $release['minimum_supported_build'],
+                'app_download_url' => (string) $release['download_url'],
+                'change_log' => (string) $release['release_notes'],
+                'update_deadline_at' => $release['update_deadline_at'],
+            ],
+        ];
+
+        // Add only explicitly public bootstrap keys. Runtime maintenance
+        // messages are public; credentials and arbitrary DB values never are.
+        if (\Illuminate\Support\Facades\Schema::hasTable('admin_runtime_settings')) {
+            $stored = \Illuminate\Support\Facades\DB::table('admin_runtime_settings')
+                ->whereIn('setting_key', ['maintenance_mode', 'maintenance_message'])
+                ->pluck('setting_value', 'setting_key');
+            $maintenance = isset($stored['maintenance_mode'])
+                && json_decode((string) $stored['maintenance_mode'], true) === true;
+            $message = isset($stored['maintenance_message'])
+                ? json_decode((string) $stored['maintenance_message'], true)
+                : '';
+            $settings['runtime_settings'] = [
+                'maintenance_mode' => $maintenance,
+                'maintenance_message' => is_string($message) ? $message : '',
+            ];
+        }
+
+        $etag = '"'.hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)).'"';
+        if (trim((string) $request->header('If-None-Match')) === $etag) {
+            return response()->noContent(304, [
+                'ETag' => $etag,
+                'Cache-Control' => 'no-cache, must-revalidate',
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $settings,
+        ])->header('ETag', $etag)
+            ->header('Cache-Control', 'no-cache, must-revalidate');
+    }
+}

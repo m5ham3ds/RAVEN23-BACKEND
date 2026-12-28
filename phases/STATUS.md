@@ -1,6 +1,7 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 25 ديسمبر 2026
+**آخر تحديث:** 28 ديسمبر 2026
+**Phase 20 (ADMIN release → RAVEN23 bootstrap and server update enforcement):** source implementation committed on `main`; CI and live deployment validation pending. Added a public, ETag-backed bootstrap route consuming the latest published stable Android/Android TV release; configurable 0–2160-hour grace period; delayed mandatory-update calculation; and HTTP 426 enforcement for stale builds on non-bootstrap app API routes. The bootstrap route remains reachable so an old client can learn its update URL. This source change does not by itself deploy to Render.
 **الفرع الدائم الوحيد:** `main`
 **Latest account-actions source SHA:** `071a68a70bd8ccd7b98c79ba79fa489ace88c84d`. The Render production service remains live on `cb916bffc16e830eb2f4ab279ed9c3c6f0b98ef8` (deploy `dep-dcmlmep42hec73f11m7g`, 24 December); the new fail-closed email-change guard is not deployed. Render Auto Deploy remains intentionally disabled.
 **Production auth repair:** Neon ledger 31 rows (30/30 current migrations plus one preserved historical row); 42 public tables. Accounts 96, Sanctum tokens 18, sessions 112; profiles and preferences backfilled 96/96. Owner confirmed email/password login succeeds on the physical Android device on 22 December. Google Android OAuth remains WAITING_EXTERNAL; the request did not reach `POST /api/v1/auth/google` in the inspected window. See `phases/reports/PRODUCTION-AUTH-MIGRATION-AND-DEPLOY-2026-12-22.md`.

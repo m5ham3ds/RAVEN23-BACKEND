@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\ConfigBootstrapController;
 use App\Http\Controllers\Api\AdminOperationsController;
 use App\Http\Controllers\Api\AdminReleasesController;
 use App\Http\Controllers\Api\AdminUserLifecycleController;
@@ -30,6 +31,7 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
     // Readiness includes PostgreSQL and required auth-schema checks.
     // /up remains an application-only liveness endpoint.
     Route::get('/health', [HealthController::class, 'apiHealth']);
+    Route::get('/config/bootstrap', [ConfigBootstrapController::class, 'show'])->middleware('throttle:60,1');
     Route::get('/billing/plans', [BillingCatalogController::class, 'plans'])
         ->middleware('throttle:60,1');
 
