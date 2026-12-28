@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Services\ReleasePolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ConfigBootstrapController extends Controller
@@ -33,8 +35,8 @@ final class ConfigBootstrapController extends Controller
 
         // Add only explicitly public bootstrap keys. Runtime maintenance
         // messages are public; credentials and arbitrary DB values never are.
-        if (\Illuminate\Support\Facades\Schema::hasTable('admin_runtime_settings')) {
-            $stored = \Illuminate\Support\Facades\DB::table('admin_runtime_settings')
+        if (Schema::hasTable('admin_runtime_settings')) {
+            $stored = DB::table('admin_runtime_settings')
                 ->whereIn('setting_key', ['maintenance_mode', 'maintenance_message'])
                 ->pluck('setting_value', 'setting_key');
             $maintenance = isset($stored['maintenance_mode'])

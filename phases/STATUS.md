@@ -1422,3 +1422,10 @@ Source implementation committed on main. Automated CI and deployed acceptance pe
 ## Revalidation
 
 The above fixes and the new device-ban implementation are committed on main. The current Backend CI run is required to accept them; no CI gate was relaxed.
+
+
+## CI repair — Pint style
+
+The Docker job for `8b807f0` completed its portable runtime validation and all **297 feature tests / 3,077 assertions passed**, including the new release and device-access tests. It stopped at Pint because `ConfigBootstrapController` used fully qualified Facade class names inside methods.
+
+This repair imports `DB` and `Schema` conventionally and uses the imported Facades. No application behavior or gate is weakened.
