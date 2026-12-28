@@ -4,6 +4,7 @@ use App\Http\Middleware\RequestCorrelationId;
 use App\Http\Middleware\AuthenticateAdminSession;
 use App\Http\Middleware\RequireAdminPermission;
 use App\Http\Middleware\RequireActiveUserAccount;
+use App\Http\Middleware\RequireAvailableDevice;
 use App\Http\Middleware\PlatformAvailability;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.auth' => AuthenticateAdminSession::class,
             'admin.permission' => RequireAdminPermission::class,
             'user.active' => RequireActiveUserAccount::class,
+            'device.available' => RequireAvailableDevice::class,
             'platform.available' => PlatformAvailability::class,
         ]);
 

@@ -1403,3 +1403,8 @@ Render deployment: dep-dcn9co95efls73dfm6jg — LIVE
 - MFA remains disabled/un-enrolled until first ADMIN login; the API supplies the TOTP enrollment seed only after credential proof and before session issuance.
 - Temporary Render variables `DB_MIGRATION_URL` and `RAVEN23_RUN_MIGRATIONS_ON_START` were set empty after the successful migration; cleanup deploy `dep-dcnctgl6e07s73fj35r0` ended live at 2026-12-25 20:15:39 UTC.
 - Admin client login repair and verified APK are recorded in the RAVEN23-ADMIN Phase20 report. The primary RAVEN23 app repository remains untouched.
+
+
+## Phase 21 — Global device block/restore
+
+Source implementation committed on main. Automated CI and deployed acceptance pending. See `phases/PHASE-21-GLOBAL-DEVICE-BLOCK-AND-RESTORE.md`.

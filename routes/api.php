@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\AdminDevicesController;
 use App\Http\Controllers\Api\ConfigBootstrapController;
 use App\Http\Controllers\Api\AdminOperationsController;
 use App\Http\Controllers\Api\AdminReleasesController;
@@ -42,10 +43,10 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
         ->name('api.v1.user.media.temporary')
         ->middleware(['signed', 'throttle:60,1']);
 
-    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
-    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
-    Route::post('/auth/google', [AuthController::class, 'google'])->middleware('throttle:auth-google');
-    Route::post('/auth/guest', [AuthController::class, 'guest'])->middleware('throttle:auth-guest');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware(['device.available', 'throttle:auth-register']);
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware(['device.available', 'throttle:auth-login']);
+    Route::post('/auth/google', [AuthController::class, 'google'])->middleware(['device.available', 'throttle:auth-google']);
+    Route::post('/auth/guest', [AuthController::class, 'guest'])->middleware(['device.available', 'throttle:auth-guest']);
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-password-reset');
     Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:auth-email-verification');
@@ -62,6 +63,14 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
             Route::get('/overview', [AdminOperationsController::class, 'overview'])
                 ->middleware('admin.permission:dashboard.read');
+            Route::get('/devices', [AdminDevicesController::class, 'index'])
+                ->middleware('admin.permission:devices.read');
+            Route::post('/devices/{deviceId}/block', [AdminDevicesController::class, 'block'])
+                ->whereUuid('deviceId')
+                ->middleware('admin.permission:devices.block');
+            Route::post('/devices/{deviceId}/restore', [AdminDevicesController::class, 'restore'])
+                ->whereUuid('deviceId')
+                ->middleware('admin.permission:devices.restore');
             Route::get('/users', [AdminOperationsController::class, 'users'])->middleware('admin.permission:users.read');
             Route::get('/users/{userId}', [AdminUserLifecycleController::class, 'show'])->whereNumber('userId')->middleware('admin.permission:users.read');
             Route::post('/users/{userId}/suspend', [AdminUserLifecycleController::class, 'suspend'])->whereNumber('userId')->middleware('admin.permission:users.suspend');

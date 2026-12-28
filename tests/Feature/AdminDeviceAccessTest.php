@@ -1,0 +1,230 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class AdminDeviceAccessTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'database.default' => 'sqlite',
+            'cache.default' => 'array',
+            'queue.default' => 'sync',
+        ]);
+
+        DB::purge('sqlite');
+        DB::setDefaultConnection('sqlite');
+
+        $this->artisan('migrate:fresh', ['--force' => true])
+            ->assertExitCode(0);
+    }
+
+    private function user(string $email): User
+    {
+        return User::query()->forceCreate([
+            'name' => 'Device Test',
+            'email' => $email,
+            'username' => 'device_'.Str::lower(Str::random(10)),
+            'password' => Hash::make('Strong-test-password-123!'),
+            'provider' => 'email',
+            'email_verified_at' => now(),
+            'is_verified' => true,
+            'is_account_verified' => true,
+            'is_guest' => false,
+            'profile_id' => 0,
+        ]);
+    }
+
+    private function adminToken(array $permissions = []): string
+    {
+        $user = $this->user('device-owner-'.Str::lower(Str::random(8)).'@example.test');
+        $membershipId = DB::table('admin_memberships')->insertGetId([
+            'user_id' => $user->id,
+            'role' => $permissions === [] ? 'owner' : 'administrator',
+            'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
+            'status' => 'active',
+            'mfa_enabled' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if ($permissions === []) {
+            DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $user->id]);
+        }
+
+        $token = bin2hex(random_bytes(32));
+        DB::table('admin_sessions')->insert([
+            'id' => (string) Str::uuid(),
+            'membership_id' => $membershipId,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->addHour(),
+            'last_used_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $token;
+    }
+
+    private function registerDevice(User $user, string $deviceId): void
+    {
+        DB::table('user_devices')->insert([
+            'user_id' => $user->id,
+            'device_id' => $deviceId,
+            'device_name' => 'Honor Android',
+            'platform' => 'android',
+            'first_seen_at' => now(),
+            'last_seen_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_device_block_is_global_across_accounts_and_can_be_restored_without_revoking_the_user(): void
+    {
+        $ownerToken = $this->adminToken();
+        $firstUser = $this->user('device-first@example.test');
+        $secondUser = $this->user('device-second@example.test');
+        $deviceId = (string) Str::uuid();
+
+        $this->registerDevice($firstUser, $deviceId);
+        $this->registerDevice($secondUser, $deviceId);
+
+        $userToken = $firstUser->createToken('existing-phone')->plainTextToken;
+        DB::table('personal_access_tokens')
+            ->where('tokenable_id', $firstUser->id)
+            ->update(['device_id' => $deviceId, 'device_name' => 'Honor Android', 'platform' => 'android']);
+
+        $this->withToken($ownerToken)
+            ->getJson('/api/v1/admin/devices')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.device_id', $deviceId)
+            ->assertJsonPath('data.items.0.linked_accounts', 2)
+            ->assertJsonPath('data.items.0.access_status', 'active');
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$deviceId.'/block', [
+                'reason' => 'Repeated abuse reports',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.access_status', 'blocked');
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $secondUser->email,
+            'password' => 'Strong-test-password-123!',
+            'device_id' => $deviceId,
+            'device_name' => 'Honor Android',
+            'platform' => 'android',
+        ])->assertForbidden()
+            ->assertJsonPath('code', 'device_blocked');
+
+        $this->withToken($userToken)
+            ->getJson('/api/v1/user/profile')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'device_blocked');
+
+        $this->withToken($ownerToken)
+            ->getJson('/api/v1/admin/devices')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.access_status', 'blocked');
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$deviceId.'/restore')
+            ->assertOk()
+            ->assertJsonPath('data.access_status', 'active');
+
+        $this->withToken($userToken)
+            ->getJson('/api/v1/user/profile')
+            ->assertOk();
+
+        $this->assertDatabaseHas('users', ['id' => $firstUser->id]);
+        $this->assertDatabaseHas('users', ['id' => $secondUser->id]);
+        $this->assertDatabaseHas('device_access_controls', [
+            'device_id' => $deviceId,
+            'status' => 'active',
+            'restored_by_membership_id' => DB::table('admin_memberships')->where('role', 'owner')->value('id'),
+        ]);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.blocked']);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.restored']);
+    }
+
+    public function test_device_controls_require_separate_read_block_and_restore_permissions(): void
+    {
+        $ownerToken = $this->adminToken();
+        $user = $this->user('device-permissions@example.test');
+        $deviceId = (string) Str::uuid();
+        $this->registerDevice($user, $deviceId);
+
+        $readOnly = $this->adminToken(['devices.read']);
+        $blockOnly = $this->adminToken(['devices.block']);
+        $restoreOnly = $this->adminToken(['devices.restore']);
+
+        $this->withToken($readOnly)
+            ->getJson('/api/v1/admin/devices')
+            ->assertOk();
+
+        $this->withToken($readOnly)
+            ->postJson('/api/v1/admin/devices/'.$deviceId.'/block', ['reason' => 'Not allowed'])
+            ->assertForbidden();
+
+        $this->withToken($blockOnly)
+            ->getJson('/api/v1/admin/devices')
+            ->assertForbidden();
+
+        $this->withToken($blockOnly)
+            ->postJson('/api/v1/admin/devices/'.$deviceId.'/block', ['reason' => 'Policy violation'])
+            ->assertOk();
+
+        $this->withToken($restoreOnly)
+            ->postJson('/api/v1/admin/devices/'.$deviceId.'/restore')
+            ->assertOk();
+
+        $this->assertDatabaseHas('device_access_controls', [
+            'device_id' => $deviceId,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.blocked']);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.restored']);
+
+        $this->withToken($ownerToken)
+            ->getJson('/api/v1/admin/auth/me')
+            ->assertOk();
+    }
+
+    public function test_unknown_or_already_blocked_devices_cannot_be_changed(): void
+    {
+        $ownerToken = $this->adminToken();
+        $unknown = (string) Str::uuid();
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$unknown.'/block', ['reason' => 'Unknown'])
+            ->assertNotFound();
+
+        $user = $this->user('device-repeat@example.test');
+        $this->registerDevice($user, $unknown);
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$unknown.'/block', ['reason' => 'Abuse'])
+            ->assertOk();
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$unknown.'/block', ['reason' => 'Duplicate'])
+            ->assertStatus(409);
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$unknown.'/restore')
+            ->assertOk();
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$unknown.'/restore')
+            ->assertStatus(409);
+    }
+}

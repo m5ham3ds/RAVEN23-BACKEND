@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DeletePrivateObjectJob;
 use App\Models\User;
 use App\Services\Notifications\NotificationOutboxService;
+use App\Services\DeviceAccessService;
 use App\Services\Storage\PrivateMediaMigrationJournal;
 use App\Support\GoogleIdTokenVerifier;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -27,6 +28,7 @@ class AuthController extends Controller
     public function __construct(
         private readonly GoogleIdTokenVerifier $googleVerifier,
         private readonly PrivateMediaMigrationJournal $mediaJournal,
+        private readonly DeviceAccessService $deviceAccess,
     ) {}
 
     private function markStage(Request $request, string $stage): void
@@ -181,6 +183,9 @@ class AuthController extends Controller
         $this->markStage($request, 'session.validate_device_metadata');
         $device = $this->deviceMetadata($request);
         $deviceId = $device['device_id'] ?? null;
+        if ($this->deviceAccess->isBlocked(is_string($deviceId) ? $deviceId : null)) {
+            return $this->deviceAccess->blockedResponse();
+        }
         $platform = $device['platform'] ?? 'client';
 
         // Registration persists the account in its own transaction. Recreate
