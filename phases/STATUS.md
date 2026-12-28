@@ -1435,3 +1435,8 @@ Phase 21 follow-up: registered the three device-access capabilities in the admin
 
 
 2026-12-28 security follow-up: updated `nette/utils` 4.1.6 → 4.1.7 to address GHSA-hccp-p4jh-xqp3 / PKSA-n1cr-865k-z8y6 (quadratic-time `toAscii()`/`webalize()` DoS). Composer audit, Docker and Pint gates must revalidate the updated lock.
+
+
+## CI repair — Neon synthetic legacy rehearsal baseline — 28 December 2026
+
+The Docker workflow applied all 38 repository migrations and passed the PostgreSQL restricted-role and integration tests, then the disposable Neon-shaped legacy rehearsal stopped because its guard expected 36 migration files. The guard counted the two new release/device migrations as unreviewed. Updated the expected count to 38, ledger total to 39 (including the existing single synthetic historical orphan), and pending count to 30. Added direct schema assertions for the new grace-period column and global device-access table/unique device ID. Full Docker and Security revalidation pending; no production database was used.
