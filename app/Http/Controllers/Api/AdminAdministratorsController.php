@@ -20,6 +20,9 @@ class AdminAdministratorsController extends Controller
         'users.delete',
         'users.subscription.manage',
         'users.warn',
+        'devices.read',
+        'devices.block',
+        'devices.restore',
         'notifications.read',
         'notifications.publish',
         'notifications.delete',
@@ -77,7 +80,7 @@ class AdminAdministratorsController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email:rfc', 'max:230'],
-            'permissions' => ['required', 'array', 'max:23'],
+            'permissions' => ['required', 'array', 'max:26'],
             'permissions.*' => ['required', 'string', 'distinct'],
         ]);
 
@@ -164,7 +167,7 @@ class AdminAdministratorsController extends Controller
     public function updatePermissions(Request $request, int $administrator): JsonResponse
     {
         $data = $request->validate([
-            'permissions' => ['required', 'array', 'max:23'],
+            'permissions' => ['required', 'array', 'max:26'],
             'permissions.*' => ['required', 'string', 'distinct'],
         ]);
         $permissions = array_values(array_unique($data['permissions']));

@@ -1429,3 +1429,6 @@ The above fixes and the new device-ban implementation are committed on main. The
 The Docker job for `8b807f0` completed its portable runtime validation and all **297 feature tests / 3,077 assertions passed**, including the new release and device-access tests. It stopped at Pint because `ConfigBootstrapController` used fully qualified Facade class names inside methods.
 
 This repair imports `DB` and `Schema` conventionally and uses the imported Facades. No application behavior or gate is weakened.
+
+
+Phase 21 follow-up: registered the three device-access capabilities in the administrator delegation allowlist and expanded the maximum selectable permission count to 26. Owner-invite test covers returned permissions.

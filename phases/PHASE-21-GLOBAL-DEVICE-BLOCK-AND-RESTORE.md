@@ -27,3 +27,8 @@ RAVEN23 stores a random installation UUID in local key-value storage across sign
 ## Tests
 
 Feature tests cover global cross-account blocking, login rejection, existing-token rejection, restore without user mutation, separate admin permissions, audit history and invalid state transitions.
+
+
+## Delegated ADMIN device permissions
+
+The shared administrator permission catalogue now recognizes `devices.read`, `devices.block`, and `devices.restore` for invitations and permission updates. Its maximum selected-permission count was raised from 23 to 26 to match the complete catalogue. The owner invitation regression now asserts that all three permissions can be granted and returned by the API.

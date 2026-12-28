@@ -492,10 +492,13 @@ class AdminAuthenticationTest extends TestCase
         $invitee = $this->user('staff@example.test');
         $response = $this->withToken($token)->postJson('/api/v1/admin/administrators', [
             'email' => $invitee->email,
-            'permissions' => ['dashboard.read', 'users.read'],
+            'permissions' => ['dashboard.read', 'users.read', 'devices.read', 'devices.block', 'devices.restore'],
         ])->assertCreated()
             ->assertJsonPath('data.email', $invitee->email)
-            ->assertJsonPath('data.role', 'administrator');
+            ->assertJsonPath('data.role', 'administrator')
+            ->assertJsonPath('data.permissions.2', 'devices.read')
+            ->assertJsonPath('data.permissions.3', 'devices.block')
+            ->assertJsonPath('data.permissions.4', 'devices.restore');
 
         $this->assertDatabaseHas('admin_memberships', [
             'user_id' => $invitee->id,
