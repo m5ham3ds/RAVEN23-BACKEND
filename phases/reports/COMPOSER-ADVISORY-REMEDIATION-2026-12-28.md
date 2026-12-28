@@ -21,3 +21,8 @@ These were not caused by the release-policy code. The Auth regression suite pass
 ## Acceptance
 
 The dependency remediation is not accepted until Composer audit, Docker build, image scan, Auth regression, Pint and PostgreSQL integration gates pass on the resulting main SHA.
+
+
+## Additional advisory — nette/utils / GHSA-hccp-p4jh-xqp3
+
+The December 26 Composer advisory feed identified the `nette/utils` 4.1.6 quadratic-time denial of service in `Strings::toAscii()` / `webalize()`. Upstream released `v4.1.7` on December 26, 2026; its release notes explicitly state that both functions now take linear time for very long runs of Greek vowels. The lock now points to the v4.1.7 upstream tag commit `08d394957db169a7295fcd455f63af200721610d`. Composer audit remains fully enabled.

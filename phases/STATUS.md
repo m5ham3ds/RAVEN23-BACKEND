@@ -1432,3 +1432,6 @@ This repair imports `DB` and `Schema` conventionally and uses the imported Facad
 
 
 Phase 21 follow-up: registered the three device-access capabilities in the administrator delegation allowlist and expanded the maximum selectable permission count to 26. Owner-invite test covers returned permissions.
+
+
+2026-12-28 security follow-up: updated `nette/utils` 4.1.6 → 4.1.7 to address GHSA-hccp-p4jh-xqp3 / PKSA-n1cr-865k-z8y6 (quadratic-time `toAscii()`/`webalize()` DoS). Composer audit, Docker and Pint gates must revalidate the updated lock.
