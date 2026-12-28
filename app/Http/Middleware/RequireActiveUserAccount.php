@@ -45,8 +45,14 @@ final class RequireActiveUserAccount
             $deviceId = is_object($token) && method_exists($token, 'getAttribute')
                 ? $token->getAttribute('device_id')
                 : null;
+            $fingerprint = is_object($token) && method_exists($token, 'getAttribute')
+                ? $token->getAttribute('device_fingerprint')
+                : null;
 
-            if ($this->deviceAccess->isBlocked(is_string($deviceId) ? $deviceId : null)) {
+            if ($this->deviceAccess->isBlocked(
+                is_string($deviceId) ? $deviceId : null,
+                is_string($fingerprint) ? $fingerprint : null,
+            )) {
                 return $this->deviceAccess->blockedResponse();
             }
         }

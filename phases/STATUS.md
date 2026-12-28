@@ -1440,3 +1440,8 @@ Phase 21 follow-up: registered the three device-access capabilities in the admin
 ## CI repair — Neon synthetic legacy rehearsal baseline — 28 December 2026
 
 The Docker workflow applied all 38 repository migrations and passed the PostgreSQL restricted-role and integration tests, then the disposable Neon-shaped legacy rehearsal stopped because its guard expected 36 migration files. The guard counted the two new release/device migrations as unreviewed. Updated the expected count to 38, ledger total to 39 (including the existing single synthetic historical orphan), and pending count to 30. Added direct schema assertions for the new grace-period column and global device-access table/unique device ID. Full Docker and Security revalidation pending; no production database was used.
+
+
+## Phase 22 — Reinstall-resistant Android stable device identity
+
+The existing installation UUID remains unchanged; optional `device_fingerprint` support adds a namespaced SHA-256 Android ANDROID_ID derivative to device registrations and Sanctum tokens. Device blocking checks either identity, and admin restoration works through any known installation alias. Raw Android ID is never sent or persisted. Source committed; CI and physical-device acceptance pending. See `phases/PHASE-22-STABLE-ANDROID-DEVICE-FINGERPRINT.md`.

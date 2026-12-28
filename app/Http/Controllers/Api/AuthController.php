@@ -40,6 +40,7 @@ class AuthController extends Controller
     {
         return $request->validate([
             'device_id' => ['sometimes', 'nullable', 'uuid'],
+            'device_fingerprint' => ['sometimes', 'nullable', 'string', 'regex:/^[a-f0-9]{64}$/i'],
             'device_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'platform' => ['sometimes', 'nullable', 'in:android,ios,tv'],
             'replace_device_id' => ['sometimes', 'integer', 'min:1'],
@@ -77,19 +78,32 @@ class AuthController extends Controller
 
             $deviceId = $device['device_id'] ?? null;
             if (is_string($deviceId) && $deviceId !== '') {
+                $deviceRow = [
+                    'user_id' => $user->getKey(),
+                    'device_id' => $deviceId,
+                    'device_name' => $device['device_name'] ?? null,
+                    'platform' => $device['platform'] ?? null,
+                    'first_seen_at' => $now,
+                    'last_seen_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+                $deviceUpdateColumns = ['device_name', 'platform', 'last_seen_at', 'updated_at'];
+
+                $fingerprint = $device['device_fingerprint'] ?? null;
+                if (
+                    is_string($fingerprint)
+                    && preg_match('/^[a-f0-9]{64}$/iD', $fingerprint) === 1
+                    && Schema::hasColumn('user_devices', 'device_fingerprint')
+                ) {
+                    $deviceRow['device_fingerprint'] = strtolower($fingerprint);
+                    $deviceUpdateColumns[] = 'device_fingerprint';
+                }
+
                 $connection->table('user_devices')->upsert(
-                    [[
-                        'user_id' => $user->getKey(),
-                        'device_id' => $deviceId,
-                        'device_name' => $device['device_name'] ?? null,
-                        'platform' => $device['platform'] ?? null,
-                        'first_seen_at' => $now,
-                        'last_seen_at' => $now,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ]],
+                    [$deviceRow],
                     ['user_id', 'device_id'],
-                    ['device_name', 'platform', 'last_seen_at', 'updated_at'],
+                    $deviceUpdateColumns,
                 );
             }
         });
@@ -183,7 +197,11 @@ class AuthController extends Controller
         $this->markStage($request, 'session.validate_device_metadata');
         $device = $this->deviceMetadata($request);
         $deviceId = $device['device_id'] ?? null;
-        if ($this->deviceAccess->isBlocked(is_string($deviceId) ? $deviceId : null)) {
+        $deviceFingerprint = $device['device_fingerprint'] ?? null;
+        if ($this->deviceAccess->isBlocked(
+            is_string($deviceId) ? $deviceId : null,
+            is_string($deviceFingerprint) ? strtolower($deviceFingerprint) : null,
+        )) {
             return $this->deviceAccess->blockedResponse();
         }
         $platform = $device['platform'] ?? 'client';
@@ -235,16 +253,34 @@ class AuthController extends Controller
 
         try {
             $this->markStage($request, 'session.persist_device_metadata');
-            $issued->accessToken->forceFill([
+            $tokenMetadata = [
                 'device_id' => $deviceId,
                 'device_name' => $device['device_name'] ?? null,
                 'platform' => $device['platform'] ?? null,
-            ])->save();
+            ];
+            if (
+                is_string($deviceFingerprint)
+                && Schema::hasColumn('personal_access_tokens', 'device_fingerprint')
+            ) {
+                $tokenMetadata['device_fingerprint'] = strtolower($deviceFingerprint);
+            }
+            $issued->accessToken->forceFill($tokenMetadata)->save();
 
             if (is_string($deviceId) && $deviceId !== '') {
                 $this->markStage($request, 'session.revoke_previous_token_for_device');
                 $user->tokens()
                     ->where('device_id', $deviceId)
+                    ->where('id', '<>', $issued->accessToken->getKey())
+                    ->delete();
+            }
+
+            if (
+                is_string($deviceFingerprint)
+                && Schema::hasColumn('personal_access_tokens', 'device_fingerprint')
+            ) {
+                $this->markStage($request, 'session.revoke_previous_token_for_stable_device');
+                $user->tokens()
+                    ->where('device_fingerprint', strtolower($deviceFingerprint))
                     ->where('id', '<>', $issued->accessToken->getKey())
                     ->delete();
             }

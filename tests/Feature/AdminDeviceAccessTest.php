@@ -74,11 +74,15 @@ final class AdminDeviceAccessTest extends TestCase
         return $token;
     }
 
-    private function registerDevice(User $user, string $deviceId): void
-    {
+    private function registerDevice(
+        User $user,
+        string $deviceId,
+        ?string $fingerprint = null,
+    ): void {
         DB::table('user_devices')->insert([
             'user_id' => $user->id,
             'device_id' => $deviceId,
+            'device_fingerprint' => $fingerprint,
             'device_name' => 'Honor Android',
             'platform' => 'android',
             'first_seen_at' => now(),
@@ -151,6 +155,83 @@ final class AdminDeviceAccessTest extends TestCase
             'device_id' => $deviceId,
             'status' => 'active',
             'restored_by_membership_id' => DB::table('admin_memberships')->where('role', 'owner')->value('id'),
+        ]);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.blocked']);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.restored']);
+    }
+
+    public function test_stable_android_fingerprint_blocks_reinstalled_alias_and_restores_existing_sessions(): void
+    {
+        $ownerToken = $this->adminToken();
+        $firstUser = $this->user('stable-device-first@example.test');
+        $secondUser = $this->user('stable-device-second@example.test');
+        $originalInstallId = (string) Str::uuid();
+        $reinstalledInstallId = (string) Str::uuid();
+        $fingerprint = hash('sha256', 'android-id-derived-test-value');
+
+        $this->registerDevice($firstUser, $originalInstallId, $fingerprint);
+        $this->registerDevice($secondUser, $reinstalledInstallId, $fingerprint);
+
+        $existingToken = $firstUser->createToken('before-reinstall')->plainTextToken;
+        DB::table('personal_access_tokens')
+            ->where('tokenable_id', $firstUser->id)
+            ->update([
+                'device_id' => $originalInstallId,
+                'device_fingerprint' => $fingerprint,
+                'device_name' => 'Honor Android',
+                'platform' => 'android',
+            ]);
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$originalInstallId.'/block', [
+                'reason' => 'Repeated abuse reports',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.stable_identity_available', true);
+
+        // The reinstalled copy has a different transient UUID and a different
+        // account, but the stable app-scoped fingerprint remains the same.
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $secondUser->email,
+            'password' => 'Strong-test-password-123!',
+            'device_id' => $reinstalledInstallId,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+            'platform' => 'android',
+        ])->assertForbidden()
+            ->assertJsonPath('code', 'device_blocked');
+
+        // A pre-existing token is also denied using its persisted fingerprint.
+        $this->withToken($existingToken)
+            ->getJson('/api/v1/user/profile')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'device_blocked');
+
+        $this->withToken($ownerToken)
+            ->getJson('/api/v1/admin/devices')
+            ->assertOk()
+            ->assertJsonFragment([
+                'device_id' => $originalInstallId,
+                'access_status' => 'blocked',
+                'stable_identity_available' => true,
+            ]);
+
+        // The same global control record is restorable through a different
+        // installation UUID that represents the same stable Android identity.
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$reinstalledInstallId.'/restore')
+            ->assertOk()
+            ->assertJsonPath('data.access_status', 'active')
+            ->assertJsonPath('data.stable_identity_available', true);
+
+        $this->withToken($existingToken)
+            ->getJson('/api/v1/user/profile')
+            ->assertOk();
+
+        $this->assertDatabaseHas('device_access_controls', [
+            'device_id' => $originalInstallId,
+            'device_fingerprint' => $fingerprint,
+            'status' => 'active',
         ]);
         $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.blocked']);
         $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.restored']);

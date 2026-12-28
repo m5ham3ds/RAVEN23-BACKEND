@@ -16,15 +16,20 @@ final class RequireAvailableDevice
 
     public function handle(Request $request, Closure $next): Response
     {
-        $deviceId = $request->input('device_id');
+        $rawDeviceId = $request->input('device_id');
+        $rawFingerprint = $request->input('device_fingerprint');
 
         // Let the endpoint validator report malformed identifiers. This layer
-        // only rejects a known, valid installation identifier.
-        if (
-            is_string($deviceId)
-            && Str::isUuid($deviceId)
-            && $this->deviceAccess->isBlocked($deviceId)
-        ) {
+        // only rejects recognized UUIDs and well-formed SHA-256 fingerprints.
+        $deviceId = is_string($rawDeviceId) && Str::isUuid($rawDeviceId)
+            ? $rawDeviceId
+            : null;
+        $fingerprint = is_string($rawFingerprint)
+            && preg_match('/^[a-f0-9]{64}$/iD', $rawFingerprint) === 1
+                ? strtolower($rawFingerprint)
+                : null;
+
+        if ($this->deviceAccess->isBlocked($deviceId, $fingerprint)) {
             return $this->deviceAccess->blockedResponse();
         }
 
