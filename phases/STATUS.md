@@ -1448,3 +1448,6 @@ The existing installation UUID remains unchanged; optional `device_fingerprint` 
 
 
 Phase22 CI repair: device admin query now selects its grouped `device_fingerprint`; block action resolves the current admin membership before starting its transaction. Docker feature test re-run pending.
+
+
+Phase22 Neon CI assertion repair: the old rehearsal expected exactly one UNIQUE constraint on `device_access_controls`; it now checks specifically the original `device_id` uniqueness, while separately asserting `device_fingerprint` uniqueness. The new migration completed on PostgreSQL 18; the prior failure was only the stale aggregate constraint count.

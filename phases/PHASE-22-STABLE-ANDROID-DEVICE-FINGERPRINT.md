@@ -31,3 +31,8 @@ Feature tests cover a different account and new installation UUID failing to byp
 ## CI failure repair — 28 December 2026
 
 The first Docker feature run exposed two controller omissions in the stable-identity path: the aggregated device query mapped `device_fingerprint` without selecting it, and the block transaction used the admin membership after its earlier assignment had been removed during the refactor. The index now explicitly selects the fingerprint and the block endpoint explicitly requires/captures the authenticated admin membership before entering the transaction. The original failing feature cases and new reinstall-alias test remain enabled.
+
+
+## CI failure repair — Neon uniqueness assertion
+
+The migration itself completed successfully on PostgreSQL 18, and the schema had both required unique constraints: one for the original `device_id` and a second for the new `device_fingerprint`. The pre-existing Neon rehearsal assertion counted all UNIQUE constraints on the table and still expected exactly one. It now verifies the unique constraint on the `device_id` column specifically, while the new fingerprint constraint remains independently asserted by column. This preserves both security uniqueness guarantees without weakening the rehearsal.
