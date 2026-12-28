@@ -27,3 +27,7 @@ The application stores/sends only a namespaced SHA-256 result, not the raw Andro
 ## CI / acceptance
 
 Feature tests cover a different account and new installation UUID failing to bypass a block when the fingerprint matches, an existing token remaining blocked, restoration through an alias, and the same token resuming without account mutation. The Neon-shaped rehearsal advances to 39 migrations / 40 ledger entries and asserts all fingerprint columns and the unique control constraint.
+
+## CI failure repair — 28 December 2026
+
+The first Docker feature run exposed two controller omissions in the stable-identity path: the aggregated device query mapped `device_fingerprint` without selecting it, and the block transaction used the admin membership after its earlier assignment had been removed during the refactor. The index now explicitly selects the fingerprint and the block endpoint explicitly requires/captures the authenticated admin membership before entering the transaction. The original failing feature cases and new reinstall-alias test remain enabled.

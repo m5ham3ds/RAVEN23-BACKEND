@@ -1445,3 +1445,6 @@ The Docker workflow applied all 38 repository migrations and passed the PostgreS
 ## Phase 22 — Reinstall-resistant Android stable device identity
 
 The existing installation UUID remains unchanged; optional `device_fingerprint` support adds a namespaced SHA-256 Android ANDROID_ID derivative to device registrations and Sanctum tokens. Device blocking checks either identity, and admin restoration works through any known installation alias. Raw Android ID is never sent or persisted. Source committed; CI and physical-device acceptance pending. See `phases/PHASE-22-STABLE-ANDROID-DEVICE-FINGERPRINT.md`.
+
+
+Phase22 CI repair: device admin query now selects its grouped `device_fingerprint`; block action resolves the current admin membership before starting its transaction. Docker feature test re-run pending.

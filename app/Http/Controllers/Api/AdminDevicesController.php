@@ -34,6 +34,7 @@ final class AdminDevicesController extends Controller
             })
             ->select([
                 'devices.device_id',
+                'devices.device_fingerprint',
                 'devices.device_name',
                 'devices.platform',
                 'devices.first_seen_at',
@@ -113,6 +114,14 @@ final class AdminDevicesController extends Controller
                 'success' => false,
                 'message' => 'This device is already blocked.',
             ], 409);
+        }
+
+        $membership = $request->attributes->get('raven23_admin_membership');
+        if ($membership === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Administrator membership is required.',
+            ], 403);
         }
 
         try {
