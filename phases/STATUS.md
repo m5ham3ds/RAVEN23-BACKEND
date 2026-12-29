@@ -1483,3 +1483,13 @@ Backend Phase20 now provides a public release/maintenance bootstrap with ETag/30
 - Strict allowlist rejects `tmdb_api_key`, `laravel_api_url`, unknown keys and non-HTTPS URLs. TMDB credential classification/proxy is still a separate decision.
 - New SQLite feature tests and Docker PostgreSQL integration/Neon migration rehearsal are pending current-main CI. ADMIN client publisher surface is in progress.
 - No Render deployment, production migration, active release/config publish or production setting mutation was performed.
+
+## Phase14B/14D backend + ADMIN CI acceptance — 30 December 2026
+
+- **Backend accepted:** commit `895e1f593bcc6b1230eb9edbb1a1bcbe2e302991`; Pint, Auth, Security, Docker validation and trusted SLSA provenance all green.
+- Docker acceptance: 304 SQLite tests / 3,175 assertions; 2 S3Mock tests / 13 assertions; 45 PostgreSQL integration tests / 773 assertions (2 optional skipped); Neon PostgreSQL 18 legacy ledger successfully migrated with 40 current migrations and one historical ledger entry preserved; encrypted/full-schema restore and rollback traffic rehearsal passed.
+- The new versioned app-config revision/state tables were verified in PostgreSQL and Neon rehearsal. The initial active pointer is null, and the second migration pass is idempotent.
+- ADMIN publisher client independently accepted by Android CI run `52619835823`.
+- Public allowlist and permission separation remain in force: `config.publish` is distinct from maintenance-only `config.write`; TMDB private credential and internal Laravel URL stay excluded.
+- App-side Laravel contract/HTTP E2E has passed, but Android APK + focused Android ABI/offline suite is still pending. Keep `MigrationFlags.config` disabled and do not call end-to-end migration accepted yet.
+- No Render deploy, production DB migration, config publication or production setting mutation.

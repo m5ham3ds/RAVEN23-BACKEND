@@ -119,3 +119,21 @@ The implementation now adds the provider-neutral revision store, schema validato
 Public sections are limited to features, branding, public scraper/network URLs, constrained ad display settings, banner display metadata and validated seasonal themes. `tmdb_api_key`, `laravel_api_url`, provider credentials and unknown keys remain rejected. In particular, the existing app uses its TMDB key for direct client requests; no private TMDB server credential is published by this phase.
 
 The Flutter migration flag remains disabled until the mobile/TV consumer has passed fresh-install, cache/offline, 200/304 and schema-parity tests. No production database migration, Render deploy, active config publication or production setting change is part of this source/CI phase.
+
+## CI acceptance — 30 December 2026
+
+**Backend phase accepted on source and disposable-CI evidence.** Final validated main commit: `895e1f593bcc6b1230eb9edbb1a1bcbe2e302991`.
+
+- Pint: success, run [52622719891](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719891).
+- Authentication regression: success, run [52622719892](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719892).
+- Security scans: success, run [52622719876](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719876).
+- Docker validation and trusted evidence signing: success, run [52622719819](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719819).
+- Production image SQLite suite: 304 passed, 3,175 assertions. S3Mock integration: 2 passed, 13 assertions. Restricted-role PostgreSQL suite: 45 passed, 773 assertions; two optional integration cases were skipped.
+- PostgreSQL 18 Neon-shaped synthetic legacy rehearsal: 40 current migrations applied (32 pending against the synthetic historical ledger), one historical orphan ledger row preserved; app-config revision/state tables verified and the second migrate pass remained idempotent.
+- Encrypted backup/restore and full disposable-schema/data restore both passed. The full restore matched migration ledger, table inventory, definitions, sequence state, row counts and table content fingerprints.
+- Runtime smoke test passed as non-root; liveness remained independent of database availability; restricted app-role privileges were confirmed.
+- Isolated rollback rehearsal passed: candidate and rollback liveness passed and traffic switched to the prior known-good image. Trusted SLSA provenance and CycloneDX SBOM signing completed successfully.
+
+CI artifacts for this commit: release bundle `18186859410` (569,585,841 bytes), release inputs `18186604019` (566,069,507 bytes), synthetic restore evidence `18188915895` (1,915 bytes).
+
+**Acceptance boundary:** this accepts the Backend source, schema migration rehearsal, API contract tests and release evidence only. ADMIN publisher source is separately green in ADMIN run [52619835823](https://github.com/m5ham3ds/RAVEN23-ADMIN/actions/runs/52619835823). The RAVEN23 Android APK and focused ABI/offline suite are still running; do not accept the end-to-end mobile rollout or enable the app's Laravel-config migration flag until those pass. No Render deployment, production database migration, active config publication or production setting change was performed.

@@ -45,3 +45,18 @@ Rejected fields include `tmdb_api_key`, `laravel_api_url`, provider tokens and u
 Tests cover permission separation, schema rejection, publish, immutable published rows, rollback-as-new-revision, bootstrap ETag changes and absence of secret fields. CI acceptance is required. The Flutter feature flag remains disabled until the client-side cold-start/offline/200/304/Android-TV contract is verified.
 
 No production DB migration, Render deployment, live config publication or active setting change was performed by authoring this phase.
+
+## 10. CI acceptance — 30 December 2026
+
+Backend source and database publication workflow are now accepted against current-main CI at `895e1f593bcc6b1230eb9edbb1a1bcbe2e302991`. The Docker workflow passed the 304-test SQLite suite (3,175 assertions), S3Mock suite (2 tests / 13 assertions), PostgreSQL restricted-role suite (45 tests / 773 assertions, 2 optional tests skipped), Neon PostgreSQL 18 legacy-ledger rehearsal, encrypted/full-schema backup and restore, non-root runtime smoke tests, and isolated rollback rehearsal. Pint, auth regression and security workflows passed. Trusted main release evidence signing (SLSA provenance and CycloneDX SBOM) also passed.
+
+The Neon rehearsal now explicitly expects 40 repository migrations and preserves one synthetic historical orphan ledger entry (41 final ledger rows). It verifies both new app-config tables and an empty active pointer on a fresh database, then proves the second migration pass is idempotent.
+
+ADMIN publisher implementation is independently green on run `52619835823`. The mobile client contract test has been added and the Laravel HTTP E2E passed; however, the app Android/ABI/offline build is not yet green at the time of this report. Keep the config migration feature flag disabled pending that final client CI and subsequent device acceptance.
+
+Evidence runs:
+- Docker + trusted provenance: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719819
+- Pint: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719891
+- Auth: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719892
+- Security: https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/52622719876
+- ADMIN Android CI: https://github.com/m5ham3ds/RAVEN23-ADMIN/actions/runs/52619835823
