@@ -1473,3 +1473,13 @@ This addendum supersedes earlier CI-pending statements for Backend Phases 20–2
 ## PHASE14 / PHASE65A — runtime configuration contract reconciliation — 29 December 2026
 
 Backend Phase20 now provides a public release/maintenance bootstrap with ETag/304; it does not implement the full Flutter `BootstrapConfig` document or a general app-config publication surface. Features, branding, network, ads, banners and occasional themes remain missing. Full config cutover remains disabled for fresh-install safety. Contract matrix and recommended DB + ADMIN publication model: `phases/reports/PHASE14A-CONFIGURATION-CONTRACT-RECONCILIATION-2026-12-29.md`. Implementation is awaiting owner approval of the publication mechanism and public/private classification. No production settings or resources were changed.
+
+
+## Phase14B/14D — versioned public app configuration — 29 December 2026
+
+- Owner-approved design implemented in source: revision/draft tables and one active pointer; published snapshots are immutable; restore creates a new revision.
+- ADMIN routes use separate `config.publish` for draft/edit/publish/restore. Existing `config.write` remains maintenance-only.
+- Public bootstrap composes validated feature, branding, network, ads, banner and seasonal-theme sections with existing release/maintenance state; ETag covers the resulting payload.
+- Strict allowlist rejects `tmdb_api_key`, `laravel_api_url`, unknown keys and non-HTTPS URLs. TMDB credential classification/proxy is still a separate decision.
+- New SQLite feature tests and Docker PostgreSQL integration/Neon migration rehearsal are pending current-main CI. ADMIN client publisher surface is in progress.
+- No Render deployment, production migration, active release/config publish or production setting mutation was performed.

@@ -96,3 +96,24 @@ Before creating a migration or configuration write surface, the owner must appro
 - Backend: `phases/PHASE-14-RAVEN23-RUNTIME-CONFIGURATION-BOOTSTRAP-API.md`, `app/Http/Controllers/Api/ConfigBootstrapController.php`, `AdminRuntimeSettingsController.php`, `AdminReleasesController.php`, `ReleasePolicy.php`.
 - Flutter: `lib/data/models/bootstrap_config.dart`, `lib/data/repositories/config_repository.dart`, `lib/presentation/config/config_source_controller.dart`, `bootstrap_view_model.dart`, `lib/services/app_remote_config.dart`, `test/support/fixtures/bootstrap_config.json`, `docs/firebase_remote_config.md`.
 - ADMIN: existing release draft/publish screens and maintenance settings surface; no full app configuration editor was found in the reviewed main tree.
+
+
+## 9. Owner approval and delivery boundary — 29 December 2026
+
+The owner approved the database-backed revision store and ADMIN publishing/rollback workflow with a separate `config.publish` permission. The implementation is submitted in the Phase14B/14D source change; acceptance remains conditional on current-main CI.
+
+The revision store keeps editable drafts separate from published immutable snapshots. Publication updates a singleton active-revision pointer in one database transaction. Restore copies a historical published payload into a new published revision and records the source revision; previous published rows are not modified. Every create/update/publish/restore operation is recorded in the existing ADMIN audit log.
+
+The public bootstrap validator accepts only:
+- `features`: stream/download/live TV/OTT booleans.
+- `branding`: public HTTPS logo URL and a bounded logo identifier.
+- `network`: public HTTPS scraper/API instance URLs and optional HTTPS TMDB proxy URL only.
+- `ads`: bounded supported ad-network/mode and public Unity placement identifiers.
+- `banners`: a bounded list of display metadata, placements and dimensions.
+- `occasional_theme`: schema-v2 catalog with bounded themes/effects/colors/dates.
+
+It rejects unknown fields, `tmdb_api_key`, `laravel_api_url`, secret/provider credentials, non-HTTPS URLs, malformed themes and unbounded dimensions. The bootstrap recomputes the ETag over the complete effective payload and keeps the existing maintenance/release sections.
+
+The existing app reads `TMDB_API_KEY` in direct client-side TMDB requests. This is still unclassified as a public client key versus private provider secret. The new schema deliberately rejects the field; do not add a private key to the public snapshot. A separate proxy-only migration or an explicit owner-approved public-key decision is required before that field can be considered.
+
+The main RAVEN23 Flutter consumer has not been switched to the full Laravel snapshot. Keep its migration flag disabled until cold/offline boot, cache retention, 200/304 validation and Android/Android TV contract parity are tested. No production database or live deployment has been changed.

@@ -301,6 +301,42 @@
       "path": "api/v1/public/subtitles/{provider}/{fileId}/download",
       "auth": false,
       "purpose": "Rate-limited binary subtitle download proxy; provider credentials and temporary upstream download URLs remain server-side"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/config/bootstrap",
+      "auth": false,
+      "purpose": "Public app runtime bootstrap with release policy, allowlisted maintenance state and the active validated public app-config snapshot; ETag/304"
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/admin/app-config",
+      "auth": false,
+      "purpose": "Separate ADMIN-session endpoint; requires config.read and returns active revision, drafts and published history"
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/admin/app-config/drafts",
+      "auth": false,
+      "purpose": "Separate ADMIN-session endpoint; requires config.publish and creates a schema-validated public app-config draft"
+    },
+    {
+      "method": "PUT",
+      "path": "api/v1/admin/app-config/drafts/{revision}",
+      "auth": false,
+      "purpose": "Separate ADMIN-session endpoint; requires config.publish and updates a draft only"
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/admin/app-config/drafts/{revision}/publish",
+      "auth": false,
+      "purpose": "Separate ADMIN-session endpoint; requires config.publish and atomically activates an immutable published revision"
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/admin/app-config/{revision}/restore",
+      "auth": false,
+      "purpose": "Separate ADMIN-session endpoint; requires config.publish and publishes a new immutable revision copied from a prior published snapshot"
     }
   ]
 }

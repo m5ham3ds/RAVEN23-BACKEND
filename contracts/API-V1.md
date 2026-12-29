@@ -241,3 +241,13 @@ The web application exposes public, read-only HTML routes for messaging and soci
 - GET /share/t/{shareId}: series, season or episode title, short overview and poster/still; shareId uses {seriesId}[.{seasonNumber}[.{episodeNumber}]].
 
 These routes reuse the public TMDB metadata projection/cache and return initial HTML containing Open Graph and Twitter Card metadata. The page links to the equivalent canonical https://raven23w.github.io/m/{movieId} or /t/{shareId} route for the full browser page and existing Android App Links. They are ordinary web routes, not additions to the /api/v1 JSON manifest.
+
+
+## Public runtime configuration and ADMIN publication
+
+- `GET /api/v1/config/bootstrap` is unauthenticated and returns the active release policy, allowlisted maintenance settings and the active validated public application configuration. Its ETag covers the effective response and supports conditional `304`.
+- `GET /api/v1/admin/app-config` uses the separate ADMIN session and requires `config.read`. It returns the active revision, editable drafts and published history.
+- Draft creation/update, publication and restore use the separate ADMIN session and require `config.publish`. `config.write` remains scoped to existing maintenance controls and does not imply publication rights.
+- Publishing switches the active pointer within one database transaction. Published revision payloads are not edited; a restore creates a new published revision linked to the historical revision it copies.
+- The public schema currently allows features, branding, scraper/network public URLs, selected ad display settings, banner-display metadata and occasional-theme catalog values. Every nested key is allowlisted and values are bounded.
+- `tmdb_api_key`, `laravel_api_url`, provider secrets and unknown keys are excluded and rejected from the public document. TMDB remains a separate direct-client/proxy decision; this API does not expose its server credential.

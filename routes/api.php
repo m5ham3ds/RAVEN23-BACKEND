@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
+use App\Http\Controllers\Api\AdminAppConfigController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminDevicesController;
 use App\Http\Controllers\Api\ConfigBootstrapController;
@@ -84,6 +85,19 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::patch('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->whereUuid('announcement')->middleware('admin.permission:notifications.publish');
             Route::delete('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereUuid('announcement')->middleware('admin.permission:notifications.delete');
             Route::get('/runtime-config', [AdminOperationsController::class, 'runtimeConfig'])->middleware('admin.permission:config.read');
+            Route::get('/app-config', [AdminAppConfigController::class, 'index'])
+                ->middleware('admin.permission:config.read');
+            Route::post('/app-config/drafts', [AdminAppConfigController::class, 'createDraft'])
+                ->middleware('admin.permission:config.publish');
+            Route::put('/app-config/drafts/{revision}', [AdminAppConfigController::class, 'updateDraft'])
+                ->whereNumber('revision')
+                ->middleware('admin.permission:config.publish');
+            Route::post('/app-config/drafts/{revision}/publish', [AdminAppConfigController::class, 'publishDraft'])
+                ->whereNumber('revision')
+                ->middleware('admin.permission:config.publish');
+            Route::post('/app-config/{revision}/restore', [AdminAppConfigController::class, 'restore'])
+                ->whereNumber('revision')
+                ->middleware('admin.permission:config.publish');
             Route::put('/runtime-config', [AdminRuntimeSettingsController::class, 'update'])->middleware('admin.permission:config.write');
             Route::get('/audit-logs', [AdminOperationsController::class, 'auditLogs'])
                 ->middleware('admin.permission:audit.read');

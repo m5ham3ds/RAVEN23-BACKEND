@@ -108,3 +108,14 @@ Do not close Phase14 until the Flutter Android/TV configuration consumer has bee
 The older baseline findings above recorded a missing route at the time of that audit. Backend Phase20 has since implemented public `GET /api/v1/config/bootstrap`, deterministic ETag/304, published Android/Android TV release policy and the maintenance-mode/message allowlist. This is a **partial implementation**, not full Phase14 acceptance: features, branding, scraper/network values, ads, banners, seasonal themes, a versioned complete snapshot and a general operator publication workflow remain absent. See [PHASE14A contract reconciliation](reports/PHASE14A-CONFIGURATION-CONTRACT-RECONCILIATION-2026-12-29.md).
 
 **Current disposition:** 14C is partially implemented for release/maintenance only. Full 14A/14B/14D and Flutter 65A remain open. The proposed low-cost path is a database-backed versioned snapshot managed through existing MFA-protected ADMIN permissions, but this is a proposal pending owner approval. Do not enable full Laravel-only config selection or expose additional network/ad values until the public-field classification and publication model are approved.
+
+
+## Owner approval and implementation update — 29 December 2026
+
+The owner approved the existing-database, versioned-snapshot design, an MFA-protected ADMIN publication workflow, immutable published history, atomic activation/restore and a dedicated `config.publish` permission separate from maintenance `config.write`.
+
+The implementation now adds the provider-neutral revision store, schema validator, ADMIN draft/publish/restore endpoints, a strict public allowlist and bootstrap composition. Published revisions are immutable; restore creates a new revision rather than rewriting history. SQLite and PostgreSQL CI plus ADMIN client CI are required before acceptance.
+
+Public sections are limited to features, branding, public scraper/network URLs, constrained ad display settings, banner display metadata and validated seasonal themes. `tmdb_api_key`, `laravel_api_url`, provider credentials and unknown keys remain rejected. In particular, the existing app uses its TMDB key for direct client requests; no private TMDB server credential is published by this phase.
+
+The Flutter migration flag remains disabled until the mobile/TV consumer has passed fresh-install, cache/offline, 200/304 and schema-parity tests. No production database migration, Render deploy, active config publication or production setting change is part of this source/CI phase.
