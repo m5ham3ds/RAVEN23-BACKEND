@@ -25,8 +25,8 @@ if [ ! -d "$REPOSITORY_ROOT/database/migrations" ]; then
 fi
 
 migration_file_count="$(find "$REPOSITORY_ROOT/database/migrations" -maxdepth 1 -type f -name '*.php' -print | wc -l | tr -d '[:space:]')"
-if [ "$migration_file_count" != "39" ]; then
-  echo "::error::Expected the reviewed baseline of 39 migration files (including release grace-period policy and global device-access controls); found $migration_file_count."
+if [ "$migration_file_count" != "40" ]; then
+  echo "::error::Expected the reviewed baseline of 40 migration files (including release grace-period policy, global device-access controls and versioned public app configuration); found $migration_file_count."
   exit 1
 fi
 
@@ -304,10 +304,10 @@ expect_scalar() {
   fi
 }
 
-# The current repository has 39 migrations; one additional historical
+# The current repository has 40 migrations; one additional historical
 # orphan ledger row is intentionally preserved from the synthetic Neon shape.
-expect_scalar "40" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
-expect_scalar "39" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
+expect_scalar "41" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
+expect_scalar "40" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
 expect_scalar "1" "SELECT COUNT(*) FROM migrations WHERE migration = '2026_11_18_153036_create_personal_access_tokens_table'" "Preserved historical migration ledger row"
 expect_scalar "1" "SELECT COUNT(*) FROM user_profiles WHERE user_id = 42 AND profile_id = 27 AND photo_url = 'https://cdn.example.test/legacy-profile.webp'" "Legacy profile backfill"
 expect_scalar "1" "SELECT COUNT(*) FROM user_preferences WHERE user_id = 42 AND timezone = 'UTC'" "Legacy preferences backfill"
@@ -339,6 +339,10 @@ expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_sc
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'admin_announcements'" "Admin announcements table"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'admin_announcement_reads'" "Announcement read receipts"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'admin_runtime_settings'" "Admin runtime settings table"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'admin_app_config_revisions'" "Versioned app config revision table"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'admin_app_config_state'" "Active app config state table"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'admin_app_config_revisions' AND column_name = 'rollback_of_revision_id'" "App config immutable rollback reference"
+expect_scalar "1" "SELECT COUNT(*) FROM admin_app_config_state WHERE id = 1 AND active_revision_id IS NULL" "Empty app config publication state"
 
 # A second migrate pass must be a no-op and leave the ledger unchanged.
 docker run --rm --network host \
@@ -351,6 +355,6 @@ docker run --rm --network host \
   --entrypoint php "$APP_TEST_IMAGE" \
   artisan migrate --force --no-interaction
 
-expect_scalar "40" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
+expect_scalar "41" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
 
-echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 31 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
+echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 32 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
