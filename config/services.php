@@ -24,9 +24,11 @@ return [
         'action_url' => env('RAVEN23_AUTH_ACTION_URL', ''),
     ],
     'raven23_push' => [
-        // A provider must be selected and its adapter explicitly approved before sending.
+        // Push stays disabled until the owner configures a Firebase service account in the secret environment.
         'enabled' => (bool) env('RAVEN23_PUSH_ENABLED', false),
         'provider' => env('RAVEN23_PUSH_PROVIDER', 'none'),
+        'fcm_project_id' => env('RAVEN23_FCM_PROJECT_ID', ''),
+        'fcm_service_account_json' => env('RAVEN23_FCM_SERVICE_ACCOUNT_JSON', ''),
     ],
     'raven23' => [
         'public_site_url' => env('RAVEN23_PUBLIC_SITE_URL', 'https://raven23w.github.io'),

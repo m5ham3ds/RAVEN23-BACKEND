@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAnnouncementController;
+use App\Http\Controllers\Api\AdminPushNotificationController;
 use App\Http\Controllers\Api\AdminAppConfigController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminDevicesController;
@@ -81,6 +82,7 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::delete('/users/{userId}', [AdminUserLifecycleController::class, 'destroy'])->whereNumber('userId')->middleware('admin.permission:users.delete');
             Route::post('/users/{userId}/warning', [AdminAnnouncementController::class, 'warn'])->whereNumber('userId')->middleware('admin.permission:users.warn');
             Route::get('/notifications', [AdminOperationsController::class, 'notifications'])->middleware('admin.permission:notifications.read');
+            Route::post('/notifications/push', [AdminPushNotificationController::class, 'store'])->middleware(['admin.permission:notifications.push', 'throttle:10,1']);
             Route::post('/notifications/announcements', [AdminAnnouncementController::class, 'store'])->middleware('admin.permission:notifications.publish');
             Route::patch('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->whereUuid('announcement')->middleware('admin.permission:notifications.publish');
             Route::delete('/notifications/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereUuid('announcement')->middleware('admin.permission:notifications.delete');

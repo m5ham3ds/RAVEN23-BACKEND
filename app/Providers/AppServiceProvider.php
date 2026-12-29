@@ -6,6 +6,9 @@ use App\Contracts\Notifications\NotificationOutboxTransport;
 use App\Contracts\Notifications\PushNotificationTransport;
 use App\Contracts\Storage\PrivateObjectStorage;
 use App\Services\Notifications\DisabledPushNotificationTransport;
+use App\Services\Notifications\FcmPushNotificationTransport;
+use App\Contracts\Notifications\FcmAccessTokenProvider;
+use App\Services\Notifications\GoogleFcmAccessTokenProvider;
 use App\Services\Notifications\LaravelNotificationOutboxTransport;
 use App\Services\QueueWorkerTelemetry;
 use App\Services\Storage\FilesystemPrivateObjectStorage;
@@ -30,7 +33,15 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(NotificationOutboxTransport::class, LaravelNotificationOutboxTransport::class);
-        $this->app->singleton(PushNotificationTransport::class, DisabledPushNotificationTransport::class);
+        $this->app->singleton(FcmAccessTokenProvider::class, GoogleFcmAccessTokenProvider::class);
+        $this->app->singleton(PushNotificationTransport::class, static function ($app): PushNotificationTransport {
+            if ((bool) config('services.raven23_push.enabled', false)
+                && (string) config('services.raven23_push.provider', 'none') === 'fcm') {
+                return $app->make(FcmPushNotificationTransport::class);
+            }
+
+            return $app->make(DisabledPushNotificationTransport::class);
+        });
         $this->app->singleton(QueueWorkerTelemetry::class);
 
         $this->app->singleton(PrivateObjectStorage::class, static function (): PrivateObjectStorage {

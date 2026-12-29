@@ -96,7 +96,7 @@ final class AdminAppConfigController extends Controller
         return response()->json(['success' => true, 'data' => ['revision' => $this->resource($updated)]]);
     }
 
-    public function publishDraft(Request $request, int $revision): JsonResponse
+    public function publishDraft(Request $request, int $revision, \App\Services\Admin\AdminPushCampaignService $pushCampaigns): JsonResponse
     {
         $actor = $request->attributes->get('raven23_admin_membership');
 
@@ -129,10 +129,15 @@ final class AdminAppConfigController extends Controller
             return response()->json(['success' => false, 'message' => 'Only an existing draft can be published.'], 409);
         }
 
-        return response()->json(['success' => true, 'data' => ['revision' => $this->resource($published)]]);
+        $refresh = $pushCampaigns->queueAppConfigRefresh((int) $published->id);
+
+        return response()->json(['success' => true, 'data' => [
+            'revision' => $this->resource($published),
+            'push_refresh' => $refresh,
+        ]]);
     }
 
-    public function restore(Request $request, int $revision): JsonResponse
+    public function restore(Request $request, int $revision, \App\Services\Admin\AdminPushCampaignService $pushCampaigns): JsonResponse
     {
         $actor = $request->attributes->get('raven23_admin_membership');
 
@@ -170,7 +175,12 @@ final class AdminAppConfigController extends Controller
             return response()->json(['success' => false, 'message' => 'Only a previously published revision can be restored.'], 409);
         }
 
-        return response()->json(['success' => true, 'data' => ['revision' => $this->resource($restored)]]);
+        $refresh = $pushCampaigns->queueAppConfigRefresh((int) $restored->id);
+
+        return response()->json(['success' => true, 'data' => [
+            'revision' => $this->resource($restored),
+            'push_refresh' => $refresh,
+        ]]);
     }
 
     private function resource(object $row): array
