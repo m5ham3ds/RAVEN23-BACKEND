@@ -237,5 +237,4 @@ final class RuntimeReleasePolicyTest extends TestCase
             ->get('/api/v1/config/bootstrap')
             ->assertStatus(304);
     }
-
 }
