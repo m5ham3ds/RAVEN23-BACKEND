@@ -185,6 +185,7 @@ class AdminAdministratorsController extends Controller
         if (! $target || $target->status !== 'active') {
             return response()->json(['success' => false, 'message' => 'Administrator not found.'], 404);
         }
+
         if ($target->role === 'owner' || (int) $target->id === (int) $actor->id) {
             return $this->forbidden();
         }
@@ -206,6 +207,7 @@ class AdminAdministratorsController extends Controller
         if (! $target || $target->status !== 'active') {
             return response()->json(['success' => false, 'message' => 'Administrator not found.'], 404);
         }
+
         if ($target->role === 'owner' || (int) $target->id === (int) $actor->id) {
             return $this->forbidden();
         }
