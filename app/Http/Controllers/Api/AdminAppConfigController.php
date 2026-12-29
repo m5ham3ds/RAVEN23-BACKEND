@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminPushCampaignService;
 use App\Services\Admin\PublicAppConfigSchema;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,7 +97,7 @@ final class AdminAppConfigController extends Controller
         return response()->json(['success' => true, 'data' => ['revision' => $this->resource($updated)]]);
     }
 
-    public function publishDraft(Request $request, int $revision, \App\Services\Admin\AdminPushCampaignService $pushCampaigns): JsonResponse
+    public function publishDraft(Request $request, int $revision, AdminPushCampaignService $pushCampaigns): JsonResponse
     {
         $actor = $request->attributes->get('raven23_admin_membership');
 
@@ -137,7 +138,7 @@ final class AdminAppConfigController extends Controller
         ]]);
     }
 
-    public function restore(Request $request, int $revision, \App\Services\Admin\AdminPushCampaignService $pushCampaigns): JsonResponse
+    public function restore(Request $request, int $revision, AdminPushCampaignService $pushCampaigns): JsonResponse
     {
         $actor = $request->attributes->get('raven23_admin_membership');
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminPushCampaignService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,9 +103,9 @@ class AdminOperationsController extends Controller
         } elseif ($status === 'unverified') {
             $query->where('users.is_guest', false)->whereNull('users.email_verified_at')->where('users.is_verified', false);
         } elseif ($status === 'suspended') {
-            $query->whereExists(fn($q)=>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id','users.id')->where('status','suspended'));
+            $query->whereExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id','users.id')->where('status','suspended'));
         } elseif ($status === 'active') {
-            $query->whereNotExists(fn($q)=>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id','users.id')->where('status','suspended'));
+            $query->whereNotExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id','users.id')->where('status','suspended'));
         }
 
         $total = (clone $query)->count('users.id');
@@ -197,7 +198,7 @@ class AdminOperationsController extends Controller
                     'onesignal_subscriptions' => (int) ($subscriptions['onesignal'] ?? 0),
                 ],
                 'push_delivery_enabled' => (bool) config('services.raven23_push.enabled', false),
-                'push_delivery_ready' => app(\App\Services\Admin\AdminPushCampaignService::class)->isReady(),
+                'push_delivery_ready' => app(AdminPushCampaignService::class)->isReady(),
                 'push_provider' => (string) config('services.raven23_push.provider', 'none'),
                 'items' => $items,
                 'announcements' => $announcements,
@@ -230,7 +231,7 @@ class AdminOperationsController extends Controller
                     ['name' => 'Cache store', 'value' => (string) config('cache.default')],
                     ['name' => 'Application timezone', 'value' => (string) config('app.timezone')],
                     ['name' => 'Debug mode', 'value' => config('app.debug') ? 'enabled' : 'disabled'],
-                    ['name' => 'Push delivery', 'value' => app(\App\Services\Admin\AdminPushCampaignService::class)->isReady() ? 'ready' : 'disabled or not configured'],
+                    ['name' => 'Push delivery', 'value' => app(AdminPushCampaignService::class)->isReady() ? 'ready' : 'disabled or not configured'],
                     ['name' => 'Push provider', 'value' => (string) config('services.raven23_push.provider', 'none')],
                     ['name' => 'Server time', 'value' => now()->toIso8601String()],
                 ],

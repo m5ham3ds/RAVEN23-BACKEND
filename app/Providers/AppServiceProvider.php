@@ -2,12 +2,12 @@
 
 namespace App\Providers;
 
+use App\Contracts\Notifications\FcmAccessTokenProvider;
 use App\Contracts\Notifications\NotificationOutboxTransport;
 use App\Contracts\Notifications\PushNotificationTransport;
 use App\Contracts\Storage\PrivateObjectStorage;
 use App\Services\Notifications\DisabledPushNotificationTransport;
 use App\Services\Notifications\FcmPushNotificationTransport;
-use App\Contracts\Notifications\FcmAccessTokenProvider;
 use App\Services\Notifications\GoogleFcmAccessTokenProvider;
 use App\Services\Notifications\LaravelNotificationOutboxTransport;
 use App\Services\QueueWorkerTelemetry;

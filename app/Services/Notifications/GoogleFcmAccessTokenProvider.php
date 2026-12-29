@@ -11,7 +11,7 @@ final class GoogleFcmAccessTokenProvider implements FcmAccessTokenProvider
     public function accessToken(array $credentials): string
     {
         try {
-            $client = new Client();
+            $client = new Client;
             $client->setAuthConfig($credentials);
             $client->setScopes(['https://www.googleapis.com/auth/firebase.messaging']);
             $token = $client->fetchAccessTokenWithAssertion();
