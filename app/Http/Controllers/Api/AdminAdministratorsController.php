@@ -239,6 +239,7 @@ class AdminAdministratorsController extends Controller
         }
 
         $own = json_decode((string) ($actor->permissions ?? '[]'), true);
+
         return is_array($own)
             && in_array($permission, $own, true)
             && array_diff($requested, $own) === [];
