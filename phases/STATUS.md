@@ -1454,3 +1454,17 @@ Phase22 Neon CI assertion repair: the old rehearsal expected exactly one UNIQUE 
 
 
 Phase22 follow-up test: successful Android sign-in now verifies the optional stable fingerprint is stored in both `user_devices` and the new Sanctum token, and is surfaced by the admin list. CI pending.
+
+
+## Current-main verification addendum — 29 December 2026
+
+This addendum supersedes earlier CI-pending statements for Backend Phases 20–22. The verified `main` head is `f139d4cb174c3879d5adb6acb2661a4b40dc4cd0`.
+
+- Authentication Regression #52414497028: SUCCESS.
+- Laravel Pint #52414497061: SUCCESS.
+- Security Scans #52414497130: SUCCESS.
+- Docker Validation #52414497087: SUCCESS, including SQLite/PostgreSQL validation, Neon-shaped PostgreSQL 18 migration rehearsal, backup/restore, isolated rollback, and trusted-main signing.
+- Docker release bundle artifact: `18100162731`; the signing job generated SLSA provenance, SBOM attestations and a signed immutable manifest for current and rollback images.
+- Phase20 release bootstrap/update enforcement, Phase21 global device block/restore, and Phase22 stable fingerprint are source- and CI-accepted on this main lineage.
+
+**Still not accepted:** Render deployment/live bootstrap behavior and physical-device uninstall/reinstall block/restore. No production deployment, release publication, real account/device block, or production database mutation was performed by this verification.

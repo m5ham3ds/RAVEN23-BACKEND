@@ -3,7 +3,7 @@
 **Date:** 28 December 2026  
 **Repository:** `m5ham3ds/RAVEN23-BACKEND` — `main`  
 **Companion app work:** RAVEN23 device-identity MethodChannel update.  
-**Status:** Source committed; CI and physical-device acceptance pending.
+**Status:** Source + automated CI accepted on Backend main `f139d4c`; physical-device reinstall acceptance pending.
 
 ## Contract
 

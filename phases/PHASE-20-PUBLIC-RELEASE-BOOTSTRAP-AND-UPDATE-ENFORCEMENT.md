@@ -2,7 +2,7 @@
 
 **Date:** 28 December 2026  
 **Repository:** `m5ham3ds/RAVEN23-BACKEND` — `main`  
-**Status:** Source committed; automated CI and deployed-backend acceptance pending.
+**Status:** Source + automated CI accepted on Backend main `f139d4c`; deployed-backend/physical-device acceptance pending.
 
 ## Scope
 
