@@ -36,3 +36,8 @@ The first Docker feature run exposed two controller omissions in the stable-iden
 ## CI failure repair — Neon uniqueness assertion
 
 The migration itself completed successfully on PostgreSQL 18, and the schema had both required unique constraints: one for the original `device_id` and a second for the new `device_fingerprint`. The pre-existing Neon rehearsal assertion counted all UNIQUE constraints on the table and still expected exactly one. It now verifies the unique constraint on the `device_id` column specifically, while the new fingerprint constraint remains independently asserted by column. This preserves both security uniqueness guarantees without weakening the rehearsal.
+
+
+## Additional CI coverage — successful sign-in persistence
+
+A successful Android email/password sign-in now has a dedicated feature test that submits an installation UUID plus stable fingerprint and asserts that the fingerprint is persisted automatically to both `user_devices` and the issued Sanctum personal access token. It also checks that the ADMIN devices endpoint reports `stable_identity_available=true` from the persisted record. This complements the reinstall-alias block/restore test, which intentionally simulates an existing fingerprinted record.

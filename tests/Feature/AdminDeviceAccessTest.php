@@ -160,6 +160,52 @@ final class AdminDeviceAccessTest extends TestCase
         $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.restored']);
     }
 
+    public function test_successful_android_login_persists_stable_fingerprint_to_device_and_session(): void
+    {
+        $user = $this->user('stable-device-login@example.test');
+        $deviceId = (string) Str::uuid();
+        $fingerprint = hash('sha256', 'android-id-derived-login-test');
+
+        $response = $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'Strong-test-password-123!',
+            'device_id' => $deviceId,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+            'platform' => 'android',
+        ])->assertOk()
+            ->assertJsonPath('success', true);
+
+        $plainToken = (string) $response->json('token');
+        $tokenParts = explode('|', $plainToken, 2);
+        $this->assertCount(2, $tokenParts);
+
+        $storedToken = DB::table('personal_access_tokens')
+            ->where('id', (int) $tokenParts[0])
+            ->first();
+
+        $this->assertNotNull($storedToken);
+        $this->assertSame(hash('sha256', $tokenParts[1]), $storedToken->token);
+        $this->assertSame($fingerprint, $storedToken->device_fingerprint);
+
+        $this->assertDatabaseHas('user_devices', [
+            'user_id' => $user->id,
+            'device_id' => $deviceId,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+            'platform' => 'android',
+        ]);
+
+        $ownerToken = $this->adminToken();
+        $this->withToken($ownerToken)
+            ->getJson('/api/v1/admin/devices')
+            ->assertOk()
+            ->assertJsonFragment([
+                'device_id' => $deviceId,
+                'stable_identity_available' => true,
+            ]);
+    }
+
     public function test_stable_android_fingerprint_blocks_reinstalled_alias_and_restores_existing_sessions(): void
     {
         $ownerToken = $this->adminToken();

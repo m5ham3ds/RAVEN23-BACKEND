@@ -1451,3 +1451,6 @@ Phase22 CI repair: device admin query now selects its grouped `device_fingerprin
 
 
 Phase22 Neon CI assertion repair: the old rehearsal expected exactly one UNIQUE constraint on `device_access_controls`; it now checks specifically the original `device_id` uniqueness, while separately asserting `device_fingerprint` uniqueness. The new migration completed on PostgreSQL 18; the prior failure was only the stale aggregate constraint count.
+
+
+Phase22 follow-up test: successful Android sign-in now verifies the optional stable fingerprint is stored in both `user_devices` and the new Sanctum token, and is surfaced by the admin list. CI pending.
