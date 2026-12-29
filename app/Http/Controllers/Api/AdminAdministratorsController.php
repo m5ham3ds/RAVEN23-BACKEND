@@ -94,13 +94,13 @@ class AdminAdministratorsController extends Controller
         }
 
         $actor = $request->attributes->get('raven23_admin_membership');
-        if (!$this->mayDelegate($actor, $permissions, 'admins.invite')) {
+        if (! $this->mayDelegate($actor, $permissions, 'admins.invite')) {
             return $this->forbidden();
         }
 
         $email = Str::lower(trim($data['email']));
         $user = User::query()->where('email', $email)->first();
-        if (!$user || $user->is_guest || ($user->email_verified_at === null && !$user->is_verified)) {
+        if (! $user || $user->is_guest || ($user->email_verified_at === null && ! $user->is_verified)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Only an existing, verified RAVEN23 account can be granted administrator access.',
@@ -177,12 +177,12 @@ class AdminAdministratorsController extends Controller
         }
 
         $actor = $request->attributes->get('raven23_admin_membership');
-        if (!$this->mayDelegate($actor, $permissions, 'admins.update_permissions')) {
+        if (! $this->mayDelegate($actor, $permissions, 'admins.update_permissions')) {
             return $this->forbidden();
         }
 
         $target = DB::table('admin_memberships')->where('id', $administrator)->first();
-        if (!$target || $target->status !== 'active') {
+        if (! $target || $target->status !== 'active') {
             return response()->json(['success' => false, 'message' => 'Administrator not found.'], 404);
         }
         if ($target->role === 'owner' || (int) $target->id === (int) $actor->id) {
@@ -203,7 +203,7 @@ class AdminAdministratorsController extends Controller
         $actor = $request->attributes->get('raven23_admin_membership');
         $target = DB::table('admin_memberships')->where('id', $administrator)->first();
 
-        if (!$target || $target->status !== 'active') {
+        if (! $target || $target->status !== 'active') {
             return response()->json(['success' => false, 'message' => 'Administrator not found.'], 404);
         }
         if ($target->role === 'owner' || (int) $target->id === (int) $actor->id) {

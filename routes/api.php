@@ -2,19 +2,18 @@
 
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
+use App\Http\Controllers\Api\AdminAnnouncementController;
 use App\Http\Controllers\Api\AdminAppConfigController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminDevicesController;
-use App\Http\Controllers\Api\ConfigBootstrapController;
 use App\Http\Controllers\Api\AdminOperationsController;
 use App\Http\Controllers\Api\AdminReleasesController;
-use App\Http\Controllers\Api\AdminUserLifecycleController;
-use App\Http\Controllers\Api\AdminAnnouncementController;
 use App\Http\Controllers\Api\AdminRuntimeSettingsController;
-use App\Http\Controllers\Api\UserAnnouncementController;
+use App\Http\Controllers\Api\AdminUserLifecycleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
+use App\Http\Controllers\Api\ConfigBootstrapController;
 use App\Http\Controllers\Api\EntitlementController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\PlaylistSharingController;
@@ -24,6 +23,7 @@ use App\Http\Controllers\Api\PublicMediaController;
 use App\Http\Controllers\Api\PublicSubtitleController;
 use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\RecentlyWatchedSyncController;
+use App\Http\Controllers\Api\UserAnnouncementController;
 use App\Http\Controllers\Api\UserMediaController;
 use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WellnessSyncController;
@@ -155,7 +155,7 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
         ->middleware('throttle:30,1');
     Route::get('/users/check-username', [AuthController::class, 'usernameAvailable'])->middleware('throttle:auth-username-check');
 
-    Route::middleware(['auth:sanctum','user.active'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/devices/register', [PushSubscriptionController::class, 'registerFcm'])->middleware('throttle:auth-device-management');
         Route::post('/push/subscriptions', [PushSubscriptionController::class, 'registerOneSignal'])->middleware('throttle:auth-device-management');
