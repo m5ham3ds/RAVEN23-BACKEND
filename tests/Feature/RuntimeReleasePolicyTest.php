@@ -161,4 +161,81 @@ final class RuntimeReleasePolicyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.updates.latest_build_number', 500);
     }
+
+    public function test_public_bootstrap_exposes_only_allowlisted_runtime_settings_and_etag_tracks_changes(): void
+    {
+        $timestamp = now();
+        DB::table('admin_runtime_settings')->insert([
+            [
+                'setting_key' => 'maintenance_mode',
+                'setting_value' => json_encode(true, JSON_THROW_ON_ERROR),
+                'updated_by_membership_id' => null,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'setting_key' => 'maintenance_message',
+                'setting_value' => json_encode('Scheduled maintenance', JSON_THROW_ON_ERROR),
+                'updated_by_membership_id' => null,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'setting_key' => 'tmdb_api_key',
+                'setting_value' => json_encode('private-provider-secret', JSON_THROW_ON_ERROR),
+                'updated_by_membership_id' => null,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'setting_key' => 'laravel_api_url',
+                'setting_value' => json_encode('https://internal.example.test/api/v1', JSON_THROW_ON_ERROR),
+                'updated_by_membership_id' => null,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'setting_key' => 'unknown_private_setting',
+                'setting_value' => json_encode('must-not-be-public', JSON_THROW_ON_ERROR),
+                'updated_by_membership_id' => null,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+        ]);
+
+        $first = $this->getJson('/api/v1/config/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('data.runtime_settings.maintenance_mode', true)
+            ->assertJsonPath('data.runtime_settings.maintenance_message', 'Scheduled maintenance');
+
+        $publicSettings = $first->json('data.runtime_settings');
+        $this->assertSame(['maintenance_mode', 'maintenance_message'], array_keys($publicSettings));
+        $this->assertArrayNotHasKey('tmdb_api_key', $first->json('data'));
+        $this->assertArrayNotHasKey('laravel_api_url', $first->json('data'));
+        $this->assertStringNotContainsString('private-provider-secret', $first->getContent());
+        $this->assertStringNotContainsString('must-not-be-public', $first->getContent());
+
+        $firstEtag = $first->headers->get('ETag');
+        $this->assertNotEmpty($firstEtag);
+
+        DB::table('admin_runtime_settings')
+            ->where('setting_key', 'maintenance_message')
+            ->update([
+                'setting_value' => json_encode('Maintenance complete', JSON_THROW_ON_ERROR),
+                'updated_at' => now(),
+            ]);
+
+        $second = $this->getJson('/api/v1/config/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('data.runtime_settings.maintenance_message', 'Maintenance complete');
+
+        $secondEtag = $second->headers->get('ETag');
+        $this->assertNotEmpty($secondEtag);
+        $this->assertNotSame($firstEtag, $secondEtag);
+
+        $this->withHeaders(['If-None-Match' => $secondEtag])
+            ->get('/api/v1/config/bootstrap')
+            ->assertStatus(304);
+    }
+
 }
