@@ -1468,3 +1468,8 @@ This addendum supersedes earlier CI-pending statements for Backend Phases 20–2
 - Phase20 release bootstrap/update enforcement, Phase21 global device block/restore, and Phase22 stable fingerprint are source- and CI-accepted on this main lineage.
 
 **Still not accepted:** Render deployment/live bootstrap behavior and physical-device uninstall/reinstall block/restore. No production deployment, release publication, real account/device block, or production database mutation was performed by this verification.
+
+
+## PHASE14 / PHASE65A — runtime configuration contract reconciliation — 29 December 2026
+
+Backend Phase20 now provides a public release/maintenance bootstrap with ETag/304; it does not implement the full Flutter `BootstrapConfig` document or a general app-config publication surface. Features, branding, network, ads, banners and occasional themes remain missing. Full config cutover remains disabled for fresh-install safety. Contract matrix and recommended DB + ADMIN publication model: `phases/reports/PHASE14A-CONFIGURATION-CONTRACT-RECONCILIATION-2026-12-29.md`. Implementation is awaiting owner approval of the publication mechanism and public/private classification. No production settings or resources were changed.

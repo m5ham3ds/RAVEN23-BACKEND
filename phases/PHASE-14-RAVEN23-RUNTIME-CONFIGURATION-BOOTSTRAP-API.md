@@ -101,3 +101,10 @@ Do not close Phase14 until the Flutter Android/TV configuration consumer has bee
 ## 8. Current disposition
 
 **Phase14 is proposed and entry-blocked at 14A.** The route absence is a verified repository finding, not a CI failure. Do not implement a guessed settings schema, add Filament, or publish a static placeholder merely to satisfy the Flutter client's URL. First settle the operator publication mechanism and the exact public key inventory; then implement the contract and its tests.
+
+
+## Reconciliation after Backend Phase20 — 29 December 2026
+
+The older baseline findings above recorded a missing route at the time of that audit. Backend Phase20 has since implemented public `GET /api/v1/config/bootstrap`, deterministic ETag/304, published Android/Android TV release policy and the maintenance-mode/message allowlist. This is a **partial implementation**, not full Phase14 acceptance: features, branding, scraper/network values, ads, banners, seasonal themes, a versioned complete snapshot and a general operator publication workflow remain absent. See [PHASE14A contract reconciliation](reports/PHASE14A-CONFIGURATION-CONTRACT-RECONCILIATION-2026-12-29.md).
+
+**Current disposition:** 14C is partially implemented for release/maintenance only. Full 14A/14B/14D and Flutter 65A remain open. The proposed low-cost path is a database-backed versioned snapshot managed through existing MFA-protected ADMIN permissions, but this is a proposal pending owner approval. Do not enable full Laravel-only config selection or expose additional network/ad values until the public-field classification and publication model are approved.
