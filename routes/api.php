@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\AdminUserLifecycleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingCatalogController;
 use App\Http\Controllers\Api\BookmarkSyncController;
+use App\Http\Controllers\Api\CloudflareNotificationOutboxController;
 use App\Http\Controllers\Api\ConfigBootstrapController;
 use App\Http\Controllers\Api\EntitlementController;
 use App\Http\Controllers\Api\HealthController;
@@ -29,6 +30,9 @@ use App\Http\Controllers\Api\UserMediaController;
 use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WellnessSyncController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/v1/internal/notifications/outbox/deliver', [CloudflareNotificationOutboxController::class, 'deliver'])
+    ->middleware(['cloudflare.queue.signature', 'throttle:600,1']);
 
 Route::prefix('v1')->middleware('platform.available')->group(function (): void {
     // Readiness includes PostgreSQL and required auth-schema checks.

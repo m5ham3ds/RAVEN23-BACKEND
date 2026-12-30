@@ -150,3 +150,21 @@ The OpenSubtitles integration keeps all credentials on the Laravel server. Confi
 Subtitle search uses the application API key. When account login returns the VIP API hostname, searches are routed to that hostname with the returned bearer token as required by OpenSubtitles. Downloads call `POST /login`, cache the returned JWT encrypted with the Laravel application key, and call `POST /download` using both `Api-Key` and `Authorization: Bearer` headers. The JWT cache lifetime follows its `exp` claim with a safety margin; an HTTP 401 triggers one controlled re-login and one download retry.
 
 Invalid login credentials are not repeatedly submitted: a rejected credential fingerprint is held for 24 hours. Changing the API key, username or password changes the fingerprint and permits a new login attempt. Search can still work with only the API key, but OpenSubtitles downloads are deliberately unavailable until all three environment variables are configured. Never add these values to the Flutter app or to a tracked real `.env` file.
+
+
+## Cloudflare notification delivery (staged, disabled by default)
+
+The optional Cloudflare Queue path keeps the encrypted notification outbox and FCM credentials in Laravel. Laravel publishes only an outbox UUID to the Cloudflare Queue HTTP API. The Queue consumer Worker forwards that UUID to the signed internal Laravel delivery endpoint; device tokens and message payloads remain inside the backend.
+
+Worker source: `cloudflare/notifications-worker`.
+
+Create two Cloudflare Queues before deploying the Worker:
+
+- `raven23-notifications` (primary)
+- `raven23-notifications-dlq` (dead-letter queue)
+
+Connect the Cloudflare Git project with root directory `cloudflare/notifications-worker`. Use build command `npm install --no-audit --no-fund && npm test` and deploy command `npm run deploy`. Add the Worker secret `DELIVERY_SECRET`; it must match the backend `RAVEN23_CLOUDFLARE_DELIVERY_SECRET` and contain at least 32 characters.
+
+For the backend, create a Cloudflare API token scoped to this account with **Queues Edit** permission. Configure these server-side environment variables: `RAVEN23_CLOUDFLARE_ACCOUNT_ID`, `RAVEN23_CLOUDFLARE_QUEUE_ID`, `RAVEN23_CLOUDFLARE_QUEUE_API_TOKEN`, and `RAVEN23_CLOUDFLARE_DELIVERY_SECRET`. Set `RAVEN23_PUSH_DISPATCH_DRIVER=cloudflare` only after the queues and Worker are verified. Keep `RAVEN23_PUSH_ENABLED=false` until FCM registration and receiving are enabled and smoke-tested in the Android app. The default dispatch driver remains `database`, so this commit does not change production delivery.
+
+The Worker never receives FCM registration tokens or notification contents. Its signed backend request contains only `outbox_id`; Laravel verifies the short-lived HMAC signature, claims the outbox record, decrypts the payload and sends through the configured FCM transport. Duplicate delivery is guarded by the database claim and status.

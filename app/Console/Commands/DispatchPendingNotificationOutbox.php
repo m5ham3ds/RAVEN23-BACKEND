@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Jobs\DeliverNotificationOutboxJob;
+use App\Services\Notifications\CloudflareQueuePublisher;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -100,7 +101,14 @@ class DispatchPendingNotificationOutbox extends Command
             }
 
             try {
-                Queue::pushOn($queue, new DeliverNotificationOutboxJob((string) $id, $queue));
+                if (
+                    $queue === 'push'
+                    && (string) config('services.raven23_push.dispatch_driver', 'database') === 'cloudflare'
+                ) {
+                    app(CloudflareQueuePublisher::class)->publish((string) $id);
+                } else {
+                    Queue::pushOn($queue, new DeliverNotificationOutboxJob((string) $id, $queue));
+                }
                 $dispatched++;
             } catch (Throwable $exception) {
                 DB::table('notification_outbox')

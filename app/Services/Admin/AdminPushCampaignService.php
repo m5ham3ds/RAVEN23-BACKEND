@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\User;
+use App\Services\Notifications\CloudflareQueuePublisher;
 use App\Services\Notifications\NotificationOutboxService;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -17,6 +18,15 @@ final class AdminPushCampaignService
     {
         if (! (bool) config('services.raven23_push.enabled', false)
             || (string) config('services.raven23_push.provider', 'none') !== 'fcm') {
+            return false;
+        }
+
+        $dispatchDriver = (string) config('services.raven23_push.dispatch_driver', 'database');
+        if (! in_array($dispatchDriver, ['database', 'cloudflare'], true)) {
+            return false;
+        }
+
+        if ($dispatchDriver === 'cloudflare' && ! app(CloudflareQueuePublisher::class)->isConfigured()) {
             return false;
         }
 

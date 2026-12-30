@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "raven23-notifications-worker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "BACKEND_DELIVERY_URL": "https://raven23-backend.onrender.com/api/v1/internal/notifications/outbox/deliver"
+  },
+  "queues": {
+    "consumers": [
+      {
+        "queue": "raven23-notifications",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "retry_delay": 30,
+        "dead_letter_queue": "raven23-notifications-dlq"
+      }
+    ]
+  }
+}

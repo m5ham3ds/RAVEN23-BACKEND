@@ -6,6 +6,7 @@ use App\Http\Middleware\RequireAdminPermission;
 use App\Http\Middleware\RequireActiveUserAccount;
 use App\Http\Middleware\RequireAvailableDevice;
 use App\Http\Middleware\PlatformAvailability;
+use App\Http\Middleware\VerifyCloudflareQueueDeliverySignature;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user.active' => RequireActiveUserAccount::class,
             'device.available' => RequireAvailableDevice::class,
             'platform.available' => PlatformAvailability::class,
+            'cloudflare.queue.signature' => VerifyCloudflareQueueDeliverySignature::class,
         ]);
 
         // Trust only explicitly listed proxy IPs/CIDRs. A wildcard would let

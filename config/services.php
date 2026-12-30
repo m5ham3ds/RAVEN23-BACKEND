@@ -29,6 +29,13 @@ return [
         'provider' => env('RAVEN23_PUSH_PROVIDER', 'none'),
         'fcm_project_id' => env('RAVEN23_FCM_PROJECT_ID', ''),
         'fcm_service_account_json' => env('RAVEN23_FCM_SERVICE_ACCOUNT_JSON', ''),
+        'dispatch_driver' => env('RAVEN23_PUSH_DISPATCH_DRIVER', 'database'),
+        'cloudflare_queue' => [
+            'account_id' => env('RAVEN23_CLOUDFLARE_ACCOUNT_ID', ''),
+            'queue_id' => env('RAVEN23_CLOUDFLARE_QUEUE_ID', ''),
+            'api_token' => env('RAVEN23_CLOUDFLARE_QUEUE_API_TOKEN', ''),
+            'delivery_secret' => env('RAVEN23_CLOUDFLARE_DELIVERY_SECRET', ''),
+        ],
     ],
     'raven23' => [
         'public_site_url' => env('RAVEN23_PUBLIC_SITE_URL', 'https://raven23w.github.io'),

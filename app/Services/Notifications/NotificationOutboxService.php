@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Jobs\DeliverNotificationOutboxJob;
+use App\Services\Notifications\CloudflareQueuePublisher;
 use App\Models\User;
 use App\Models\UserPushSubscription;
 use Illuminate\Support\Facades\Crypt;
@@ -176,7 +177,14 @@ final class NotificationOutboxService
                 return;
             }
             $queue = $notificationType === 'push_delivery' ? 'push' : 'mail';
-            Queue::pushOn($queue, new DeliverNotificationOutboxJob($outboxId, $queue));
+            if (
+                $queue === 'push'
+                && (string) config('services.raven23_push.dispatch_driver', 'database') === 'cloudflare'
+            ) {
+                app(CloudflareQueuePublisher::class)->publish($outboxId);
+            } else {
+                Queue::pushOn($queue, new DeliverNotificationOutboxJob($outboxId, $queue));
+            }
         } catch (Throwable $exception) {
             DB::table('notification_outbox')
                 ->where('id', $outboxId)
