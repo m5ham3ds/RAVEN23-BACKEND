@@ -103,9 +103,17 @@ class AdminOperationsController extends Controller
         } elseif ($status === 'unverified') {
             $query->where('users.is_guest', false)->whereNull('users.email_verified_at')->where('users.is_verified', false);
         } elseif ($status === 'suspended') {
-            $query->whereExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id', 'users.id')->where('status', 'suspended'));
+            $query->whereExists(fn ($q) => $q
+                ->selectRaw('1')
+                ->from('user_account_statuses')
+                ->whereColumn('user_account_statuses.user_id', 'users.id')
+                ->where('status', 'suspended'));
         } elseif ($status === 'active') {
-            $query->whereNotExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id', 'users.id')->where('status', 'suspended'));
+            $query->whereNotExists(fn ($q) => $q
+                ->selectRaw('1')
+                ->from('user_account_statuses')
+                ->whereColumn('user_account_statuses.user_id', 'users.id')
+                ->where('status', 'suspended'));
         }
 
         $total = (clone $query)->count('users.id');
@@ -171,7 +179,23 @@ class AdminOperationsController extends Controller
             ->groupBy('provider')
             ->pluck('total', 'provider');
 
-        $announcements=DB::table('admin_announcements as a')->leftJoin('users as target', 'target.id', '=', 'a.user_id')->whereNull('a.deleted_at')->select(['a.id', 'a.title', 'a.body', 'a.category', 'a.status', 'a.published_at', 'a.user_id as target_user_id', 'target.name as target_user_name', 'target.email as target_user_email'])->orderByDesc('a.published_at')->limit(100)->get();
+        $announcements = DB::table('admin_announcements as a')
+            ->leftJoin('users as target', 'target.id', '=', 'a.user_id')
+            ->whereNull('a.deleted_at')
+            ->select([
+                'a.id',
+                'a.title',
+                'a.body',
+                'a.category',
+                'a.status',
+                'a.published_at',
+                'a.user_id as target_user_id',
+                'target.name as target_user_name',
+                'target.email as target_user_email',
+            ])
+            ->orderByDesc('a.published_at')
+            ->limit(100)
+            ->get();
 
         // Encrypted payloads and push tokens are deliberately never selected.
         $items = DB::table('notification_outbox as outbox')
