@@ -217,6 +217,10 @@ final class AdminDeviceAccessTest extends TestCase
 
         $this->registerDevice($firstUser, $originalInstallId, $fingerprint);
         $this->registerDevice($secondUser, $reinstalledInstallId, $fingerprint);
+        DB::table('user_devices')->where('device_id', $originalInstallId)
+            ->update(['first_seen_at' => now()->subMinute()]);
+        DB::table('user_devices')->where('device_id', $reinstalledInstallId)
+            ->update(['first_seen_at' => now()]);
 
         $existingToken = $firstUser->createToken('before-reinstall')->plainTextToken;
         DB::table('personal_access_tokens')
@@ -294,6 +298,10 @@ final class AdminDeviceAccessTest extends TestCase
 
         $this->registerDevice($firstUser, $firstInstall, $fingerprint);
         $this->registerDevice($secondUser, $secondInstall, $fingerprint);
+        DB::table('user_devices')->where('device_id', $firstInstall)
+            ->update(['first_seen_at' => now()->subMinute()]);
+        DB::table('user_devices')->where('device_id', $secondInstall)
+            ->update(['first_seen_at' => now()]);
 
         $this->withToken($ownerToken)
             ->getJson('/api/v1/admin/devices')
