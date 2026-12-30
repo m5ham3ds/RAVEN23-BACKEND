@@ -7,7 +7,10 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 mkdir -p "$TMP/bin"
 cp "$ROOT/docker/entrypoint.sh" "$TMP/entrypoint.sh"
-sed "s#/usr/local/bin/raven23-run-release-migrations#$ROOT/docker/run-release-migrations.sh#" \
+cp "$ROOT/docker/run-web-with-scheduler.sh" "$TMP/run-web-with-scheduler.sh"
+sed \
+    -e "s#/usr/local/bin/raven23-run-release-migrations#$ROOT/docker/run-release-migrations.sh#" \
+    -e "s#/usr/local/bin/raven23-run-web-with-scheduler#$TMP/run-web-with-scheduler.sh#" \
     "$TMP/entrypoint.sh" > "$TMP/entrypoint.rewritten.sh"
 mv "$TMP/entrypoint.rewritten.sh" "$TMP/entrypoint.sh"
 
@@ -36,7 +39,7 @@ APP_ENV_VALUES="APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= APP_
 
 # Ordinary starts must not run Artisan and must not pass migration secrets to
 # the long-lived web process, even if an unused migration URL is present.
-env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
+env $BASE_ENV $APP_ENV_VALUES RAVEN23_SCHEDULER_ENABLED=false DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     sh "$TMP/entrypoint.sh"
 test ! -s "$TMP/php.trace"
 grep -Fx 'DB_URL=postgresql://app.example/neondb' "$TMP/web.trace" >/dev/null
@@ -46,7 +49,7 @@ grep -Fx 'MIGRATION_FLAG=unset' "$TMP/web.trace" >/dev/null
 # A one-off release start must pass the migration URL only to Artisan, then
 # launch FrankenPHP with the application URL and no migration credential.
 : > "$TMP/web.trace"
-env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
+env $BASE_ENV $APP_ENV_VALUES RAVEN23_SCHEDULER_ENABLED=false DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     RAVEN23_RUN_MIGRATIONS_ON_START=once sh "$TMP/entrypoint.sh"
 grep -Fx 'DB_URL=postgresql://migrator.example/neondb' "$TMP/php.trace" >/dev/null
 grep -Fx 'ARGS=artisan migrate --force --no-interaction' "$TMP/php.trace" >/dev/null
@@ -57,14 +60,14 @@ grep -Fx 'MIGRATION_FLAG=unset' "$TMP/web.trace" >/dev/null
 # Missing credentials, an invalid flag, or a failed migration must fail
 # closed and must never start the public web server.
 rm -f "$TMP/web.trace"
-if env $BASE_ENV $APP_ENV_VALUES RAVEN23_RUN_MIGRATIONS_ON_START=once \
+if env $BASE_ENV $APP_ENV_VALUES RAVEN23_SCHEDULER_ENABLED=false RAVEN23_RUN_MIGRATIONS_ON_START=once \
     sh "$TMP/entrypoint.sh" >/dev/null 2>&1; then
     echo "Missing migration URL was accepted." >&2
     exit 1
 fi
 test ! -s "$TMP/web.trace"
 
-if env $BASE_ENV $APP_ENV_VALUES RAVEN23_RUN_MIGRATIONS_ON_START=true \
+if env $BASE_ENV $APP_ENV_VALUES RAVEN23_SCHEDULER_ENABLED=false RAVEN23_RUN_MIGRATIONS_ON_START=true \
     DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     sh "$TMP/entrypoint.sh" >/dev/null 2>&1; then
     echo "An unsupported migration flag was accepted." >&2
@@ -72,7 +75,7 @@ if env $BASE_ENV $APP_ENV_VALUES RAVEN23_RUN_MIGRATIONS_ON_START=true \
 fi
 test ! -s "$TMP/web.trace"
 
-if env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
+if env $BASE_ENV $APP_ENV_VALUES RAVEN23_SCHEDULER_ENABLED=false DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     RAVEN23_RUN_MIGRATIONS_ON_START=once FAKE_PHP_FAIL=1 \
     sh "$TMP/entrypoint.sh" >/dev/null 2>&1; then
     echo "A failed migration was ignored." >&2

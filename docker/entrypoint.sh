@@ -50,4 +50,4 @@ if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
 
-exec frankenphp run --config /etc/frankenphp/Caddyfile
+exec sh /usr/local/bin/raven23-run-web-with-scheduler
