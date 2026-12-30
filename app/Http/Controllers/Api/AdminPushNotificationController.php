@@ -22,10 +22,26 @@ final class AdminPushNotificationController extends Controller
             'target_email' => ['exclude_unless:audience,user', 'required', 'email:rfc', 'max:230', 'exists:users,email'],
         ]);
 
-        if (! $campaigns->isReady()) {
+        $readiness = $campaigns->readinessStatus();
+        if (! $readiness['ready']) {
+            $membership = $request->attributes->get('raven23_admin_membership');
+            DB::table('admin_audit_logs')->insert([
+                'id' => (string) Str::uuid(),
+                'actor_membership_id' => $membership->id,
+                'event' => 'admin.push_campaign.rejected',
+                'subject_membership_id' => null,
+                'metadata' => json_encode([
+                    'audience' => $data['audience'],
+                    'missing' => $readiness['missing'],
+                ], JSON_THROW_ON_ERROR),
+                'ip_fingerprint' => hash_hmac('sha256', 'ip:'.(string) ($request->ip() ?: 'unknown'), (string) config('app.key')),
+                'created_at' => now(),
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'FCM push is disabled or not configured on the server.',
+                'message' => 'FCM push is not ready. Review the server push readiness details.',
+                'data' => ['push_readiness' => $readiness],
             ], 503)->header('Cache-Control', 'no-store');
         }
 
@@ -46,6 +62,20 @@ final class AdminPushNotificationController extends Controller
         try {
             $result = $campaigns->send(trim($data['title']), trim($data['body']), $targetUserId);
         } catch (RuntimeException $exception) {
+            $membership = $request->attributes->get('raven23_admin_membership');
+            DB::table('admin_audit_logs')->insert([
+                'id' => (string) Str::uuid(),
+                'actor_membership_id' => $membership->id,
+                'event' => 'admin.push_campaign.failed',
+                'subject_membership_id' => null,
+                'metadata' => json_encode([
+                    'audience' => $data['audience'],
+                    'reason_type' => 'runtime_error',
+                ], JSON_THROW_ON_ERROR),
+                'ip_fingerprint' => hash_hmac('sha256', 'ip:'.(string) ($request->ip() ?: 'unknown'), (string) config('app.key')),
+                'created_at' => now(),
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => $exception->getMessage(),

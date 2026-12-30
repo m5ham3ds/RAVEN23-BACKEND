@@ -14,38 +14,72 @@ final class AdminPushCampaignService
         private readonly NotificationOutboxService $outbox,
     ) {}
 
-    public function isReady(): bool
+    public function readinessStatus(): array
     {
-        if (! (bool) config('services.raven23_push.enabled', false)
-            || (string) config('services.raven23_push.provider', 'none') !== 'fcm') {
-            return false;
-        }
-
+        $enabled = (bool) config('services.raven23_push.enabled', false);
+        $provider = (string) config('services.raven23_push.provider', 'none');
         $dispatchDriver = (string) config('services.raven23_push.dispatch_driver', 'database');
-        if (! in_array($dispatchDriver, ['database', 'cloudflare'], true)) {
-            return false;
-        }
-
-        if ($dispatchDriver === 'cloudflare' && ! app(CloudflareQueuePublisher::class)->isConfigured()) {
-            return false;
-        }
-
         $raw = (string) config('services.raven23_push.fcm_service_account_json', '');
-        if ($raw === '') {
-            return false;
+        $credentials = null;
+
+        if ($raw !== '') {
+            try {
+                $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+                $credentials = is_array($decoded) ? $decoded : null;
+            } catch (\JsonException) {
+                $credentials = null;
+            }
         }
 
-        try {
-            $credentials = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            return false;
-        }
-
-        return is_array($credentials)
+        $serviceAccountValid = is_array($credentials)
             && ($credentials['type'] ?? null) === 'service_account'
             && filled($credentials['client_email'] ?? null)
-            && filled($credentials['private_key'] ?? null)
-            && filled(config('services.raven23_push.fcm_project_id') ?: ($credentials['project_id'] ?? null));
+            && filled($credentials['private_key'] ?? null);
+        $projectIdConfigured = filled(
+            config('services.raven23_push.fcm_project_id') ?: ($credentials['project_id'] ?? null)
+        );
+        $driverSupported = in_array($dispatchDriver, ['database', 'cloudflare'], true);
+        $cloudflareQueueConfigured = $dispatchDriver !== 'cloudflare'
+            || app(CloudflareQueuePublisher::class)->isConfigured();
+
+        $missing = [];
+        if (! $enabled) {
+            $missing[] = 'push_enabled';
+        }
+        if ($provider !== 'fcm') {
+            $missing[] = 'provider_fcm';
+        }
+        if (! $driverSupported) {
+            $missing[] = 'dispatch_driver_supported';
+        }
+        if ($raw === '') {
+            $missing[] = 'service_account_json_present';
+        } elseif (! $serviceAccountValid) {
+            $missing[] = 'service_account_json_valid';
+        }
+        if (! $projectIdConfigured) {
+            $missing[] = 'project_id_present';
+        }
+        if (! $cloudflareQueueConfigured) {
+            $missing[] = 'cloudflare_queue_configured';
+        }
+
+        return [
+            'ready' => $missing === [],
+            'enabled' => $enabled,
+            'provider' => $provider,
+            'dispatch_driver' => $dispatchDriver,
+            'service_account_json_present' => $raw !== '',
+            'service_account_json_valid' => $serviceAccountValid,
+            'project_id_configured' => $projectIdConfigured,
+            'cloudflare_queue_configured' => $cloudflareQueueConfigured,
+            'missing' => $missing,
+        ];
+    }
+
+    public function isReady(): bool
+    {
+        return $this->readinessStatus()['ready'];
     }
 
     /** @return array{campaign_id: string, queued_accounts: int, queued_devices: int} */

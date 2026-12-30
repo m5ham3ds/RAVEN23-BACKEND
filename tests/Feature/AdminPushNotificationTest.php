@@ -181,6 +181,28 @@ final class AdminPushNotificationTest extends TestCase
         $this->assertTrue($payload['message']['data']['refresh_config']);
     }
 
+    public function test_push_readiness_report_lists_missing_configuration_without_exposing_secrets(): void
+    {
+        $token = $this->tokenFor(['notifications.read']);
+        config([
+            'services.raven23_push.enabled' => false,
+            'services.raven23_push.provider' => 'none',
+            'services.raven23_push.fcm_service_account_json' => '',
+        ]);
+
+        $response = $this->withToken($token)
+            ->getJson('/api/v1/admin/notifications')
+            ->assertOk();
+
+        $readiness = $response->json('data.push_readiness');
+        $this->assertFalse($readiness['ready']);
+        $this->assertContains('push_enabled', $readiness['missing']);
+        $this->assertContains('provider_fcm', $readiness['missing']);
+        $this->assertContains('service_account_json_present', $readiness['missing']);
+        $this->assertStringNotContainsString('private_key', $response->getContent());
+        $this->assertStringNotContainsString('firebase-admin@example.test', $response->getContent());
+    }
+
     public function test_push_endpoint_rejects_requests_until_fcm_credentials_are_configured(): void
     {
         $token = $this->tokenFor(['notifications.push']);
@@ -195,5 +217,8 @@ final class AdminPushNotificationTest extends TestCase
             ->assertStatus(503);
 
         $this->assertDatabaseCount('notification_outbox', 0);
+        $this->assertDatabaseHas('admin_audit_logs', [
+            'event' => 'admin.push_campaign.rejected',
+        ]);
     }
 }
