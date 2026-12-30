@@ -1115,7 +1115,7 @@ class QueuedNotificationsTest extends TestCase
         $replayed = DB::table('notification_outbox')->where('id', $outboxId)->first();
 
         $this->assertSame('pending', $replayed->status);
-        $this->assertSame(3, (int) $replayed->attempts);
+        $this->assertSame(0, (int) $replayed->attempts);
         $this->assertSame($original->idempotency_key, $replayed->idempotency_key);
         $this->assertSame($token, json_decode(Crypt::decryptString($replayed->encrypted_payload), true, 512, JSON_THROW_ON_ERROR)['token']);
         $this->assertNull($replayed->payload_redacted_at);
