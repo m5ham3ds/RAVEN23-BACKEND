@@ -127,7 +127,14 @@ class AdminOperationsController extends Controller
                     'account_status' => $row->account_status ?? 'active',
                     'suspension_reason' => $row->suspension_reason,
                     'is_admin' => (int)$row->admin_membership_count > 0,
-                    'subscription_status' => $row->ad_free_revoked_at !== null ? 'revoked' : (($row->ad_free_starts_at !== null && strtotime((string)$row->ad_free_starts_at)<=time() && ($row->ad_free_expires_at===null || strtotime((string)$row->ad_free_expires_at)>time()))?'active':'inactive'),
+                    'subscription_status' => $row->ad_free_revoked_at !== null
+                        ? 'revoked'
+                        : (($row->ad_free_starts_at !== null
+                            && strtotime((string) $row->ad_free_starts_at) <= time()
+                            && ($row->ad_free_expires_at === null
+                                || strtotime((string) $row->ad_free_expires_at) > time()))
+                            ? 'active'
+                            : 'inactive'),
                     'ad_free_expires_at' => $row->ad_free_expires_at,
                     'joined_at' => $row->created_at,
                     'last_seen_at' => $row->last_seen_at,
@@ -215,12 +222,18 @@ class AdminOperationsController extends Controller
             $databaseStatus = 'unavailable';
         }
 
-        $stored=DB::table('admin_runtime_settings')->pluck('setting_value', 'setting_key');
-        $message=isset($stored['maintenance_message'])?json_decode((string)$stored['maintenance_message'], true):'';
+        $stored = DB::table('admin_runtime_settings')->pluck('setting_value', 'setting_key');
+        $message = isset($stored['maintenance_message'])
+            ? json_decode((string) $stored['maintenance_message'], true)
+            : '';
         return response()->json([
             'success' => true,
             'data' => [
-                'settings' => ['maintenance_mode'=>isset($stored['maintenance_mode'])&&json_decode((string)$stored['maintenance_mode'], true)===true, 'maintenance_message'=>is_string($message)?$message:''],
+                'settings' => [
+                    'maintenance_mode' => isset($stored['maintenance_mode'])
+                        && json_decode((string) $stored['maintenance_mode'], true) === true,
+                    'maintenance_message' => is_string($message) ? $message : '',
+                ],
                 'items' => [
                     ['name' => 'Application environment', 'value' => app()->environment()],
                     ['name' => 'Laravel version', 'value' => app()->version()],
