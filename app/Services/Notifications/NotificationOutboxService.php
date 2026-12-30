@@ -178,7 +178,7 @@ final class NotificationOutboxService
             $queue = $notificationType === 'push_delivery' ? 'push' : 'mail';
             if (
                 $queue === 'push'
-                && (string) config('services.raven23_push.dispatch_driver', 'cloudflare') === 'cloudflare'
+                && (string) config('services.raven23_push.dispatch_driver', 'database') === 'cloudflare'
             ) {
                 app(CloudflareQueuePublisher::class)->publish($outboxId);
             } else {

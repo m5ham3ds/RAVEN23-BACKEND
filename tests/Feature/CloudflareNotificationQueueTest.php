@@ -112,8 +112,9 @@ class CloudflareNotificationQueueTest extends TestCase
 
     public function test_production_push_requires_cloudflare_queue_dispatch(): void
     {
+        $this->app->detectEnvironment(fn (): string => 'production');
+
         config([
-            'app.env' => 'production',
             'services.raven23_push.dispatch_driver' => 'database',
             'services.raven23_push.fcm_service_account_json' => json_encode([
                 'type' => 'service_account',
