@@ -218,7 +218,7 @@ class CloudflareNotificationQueueTest extends TestCase
 
         Log::shouldReceive('warning')
             ->once()
-            ->with('RAVEN23 Cloudflare notification delivery attempt failed', \\Mockery::on(
+            ->with('RAVEN23 Cloudflare notification delivery attempt failed', \Mockery::on(
                 static fn (array $context): bool => ($context['exception_type'] ?? null) === RuntimeException::class
                     && ($context['exception_message'] ?? null) === 'synthetic notification transport unavailable'
                     && ($context['root_cause_type'] ?? null) === null
