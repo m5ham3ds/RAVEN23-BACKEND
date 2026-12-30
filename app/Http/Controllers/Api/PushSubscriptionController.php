@@ -106,7 +106,12 @@ class PushSubscriptionController
                     $updates,
                 );
 
-                $currentToken = $user->currentAccessToken();
+                // Use the authenticated request user: the freshly queried
+                // row used for locking does not carry Sanctum's current token.
+                $authenticatedUser = $request->user();
+                $currentToken = $authenticatedUser instanceof User
+                    ? $authenticatedUser->currentAccessToken()
+                    : null;
                 if ($currentToken instanceof PersonalAccessToken && Schema::hasColumn('personal_access_tokens', 'device_id')) {
                     $tokenMetadata = [
                         'device_id' => $deviceId,
