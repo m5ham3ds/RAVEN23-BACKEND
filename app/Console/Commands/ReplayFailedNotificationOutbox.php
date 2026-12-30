@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Jobs\DeliverNotificationOutboxJob;
+use App\Services\Notifications\CloudflareQueuePublisher;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -53,6 +54,7 @@ class ReplayFailedNotificationOutbox extends Command
                 ->where('id', $id)
                 ->update([
                     'status' => 'pending',
+                    'attempts' => 0,
                     'available_at' => $now,
                     'last_dispatched_at' => $pushPaused ? null : $now,
                     'claimed_at' => null,
@@ -85,7 +87,14 @@ class ReplayFailedNotificationOutbox extends Command
         }
 
         try {
-            Queue::pushOn($result['queue'], new DeliverNotificationOutboxJob($id, $result['queue']));
+            if (
+                $result['queue'] === 'push'
+                && (string) config('services.raven23_push.dispatch_driver', 'database') === 'cloudflare'
+            ) {
+                app(CloudflareQueuePublisher::class)->publish($id);
+            } else {
+                Queue::pushOn($result['queue'], new DeliverNotificationOutboxJob($id, $result['queue']));
+            }
         } catch (Throwable $exception) {
             DB::table('notification_outbox')
                 ->where('id', $id)

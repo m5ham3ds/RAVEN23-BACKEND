@@ -234,6 +234,32 @@ class CloudflareNotificationQueueTest extends TestCase
         $this->assertSame('retry', $result['status']);
     }
 
+    public function test_failed_push_replay_resets_attempts_and_uses_cloudflare_queue_in_production(): void
+    {
+        Http::fake(['https://api.cloudflare.com/*' => Http::response(['success' => true], 200)]);
+        Queue::fake();
+        config(['services.raven23_push.dispatch_driver' => 'cloudflare']);
+
+        $id = $this->insertPushOutbox($this->createUser());
+        DB::table('notification_outbox')->where('id', $id)->update([
+            'status' => 'failed',
+            'attempts' => 5,
+            'updated_at' => now(),
+        ]);
+
+        $exitCode = Artisan::call('notifications:outbox-replay', ['id' => $id]);
+
+        $this->assertSame(0, $exitCode);
+        $record = DB::table('notification_outbox')->where('id', $id)->first();
+        $this->assertSame('pending', $record->status);
+        $this->assertSame(0, (int) $record->attempts);
+        $this->assertNotNull($record->last_dispatched_at);
+        Queue::assertNothingPushed();
+        Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+            && str_starts_with($request->url(), 'https://api.cloudflare.com/client/v4/accounts/')
+            && $request['body'] === ['outbox_id' => $id]);
+    }
+
     public function test_internal_delivery_endpoint_rejects_invalid_and_stale_signatures(): void
     {
         $body = json_encode(['outbox_id' => (string) Str::uuid()], JSON_THROW_ON_ERROR);
