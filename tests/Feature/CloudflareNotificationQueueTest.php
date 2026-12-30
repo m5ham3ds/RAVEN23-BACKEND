@@ -330,5 +330,4 @@ class CloudflareNotificationQueueTest extends TestCase
             $lock->release();
         }
     }
-
 }
