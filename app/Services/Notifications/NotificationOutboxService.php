@@ -3,7 +3,6 @@
 namespace App\Services\Notifications;
 
 use App\Jobs\DeliverNotificationOutboxJob;
-use App\Services\Notifications\CloudflareQueuePublisher;
 use App\Models\User;
 use App\Models\UserPushSubscription;
 use Illuminate\Support\Facades\Crypt;

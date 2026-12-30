@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Middleware\RequestCorrelationId;
 use App\Http\Middleware\AuthenticateAdminSession;
-use App\Http\Middleware\RequireAdminPermission;
-use App\Http\Middleware\RequireActiveUserAccount;
-use App\Http\Middleware\RequireAvailableDevice;
 use App\Http\Middleware\PlatformAvailability;
+use App\Http\Middleware\RequestCorrelationId;
+use App\Http\Middleware\RequireActiveUserAccount;
+use App\Http\Middleware\RequireAdminPermission;
+use App\Http\Middleware\RequireAvailableDevice;
 use App\Http\Middleware\VerifyCloudflareQueueDeliverySignature;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
