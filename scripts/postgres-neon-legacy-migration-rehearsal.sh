@@ -25,8 +25,8 @@ if [ ! -d "$REPOSITORY_ROOT/database/migrations" ]; then
 fi
 
 migration_file_count="$(find "$REPOSITORY_ROOT/database/migrations" -maxdepth 1 -type f -name '*.php' -print | wc -l | tr -d '[:space:]')"
-if [ "$migration_file_count" != "40" ]; then
-  echo "::error::Expected the reviewed baseline of 40 migration files (including release grace-period policy, global device-access controls and versioned public app configuration); found $migration_file_count."
+if [ "$migration_file_count" != "41" ]; then
+  echo "::error::Expected the reviewed baseline of 41 migration files (including release grace-period policy, global device-access controls, versioned public app configuration and stable device identity metadata for Push subscriptions); found $migration_file_count."
   exit 1
 fi
 
@@ -304,10 +304,10 @@ expect_scalar() {
   fi
 }
 
-# The current repository has 40 migrations; one additional historical
+# The current repository has 41 migrations; one additional historical
 # orphan ledger row is intentionally preserved from the synthetic Neon shape.
-expect_scalar "41" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
-expect_scalar "40" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
+expect_scalar "42" "SELECT COUNT(*) FROM migrations" "Final migration ledger row count"
+expect_scalar "41" "SELECT COUNT(DISTINCT migration) FROM migrations WHERE migration IN ($current_names_sql)" "Current repository migrations applied"
 expect_scalar "1" "SELECT COUNT(*) FROM migrations WHERE migration = '2026_11_18_153036_create_personal_access_tokens_table'" "Preserved historical migration ledger row"
 expect_scalar "1" "SELECT COUNT(*) FROM user_profiles WHERE user_id = 42 AND profile_id = 27 AND photo_url = 'https://cdn.example.test/legacy-profile.webp'" "Legacy profile backfill"
 expect_scalar "1" "SELECT COUNT(*) FROM user_preferences WHERE user_id = 42 AND timezone = 'UTC'" "Legacy preferences backfill"
@@ -318,6 +318,9 @@ expect_scalar "1" "SELECT COUNT(*) FROM cache WHERE key = 'synthetic-legacy-cach
 expect_scalar "1" "SELECT COUNT(*) FROM jobs WHERE id = 19 AND queue = 'default' AND payload = '{\"synthetic_legacy_job\":true}'" "Existing queued job preservation"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'user_playlists' AND column_name = 'is_public'" "Playlist sharing column"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'user_playlists' AND column_name = 'share_code'" "Playlist sharing code column"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'user_push_subscriptions' AND column_name = 'device_id'" "Push subscription installation UUID column"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'user_push_subscriptions' AND column_name = 'device_fingerprint'" "Push subscription stable device fingerprint column"
+expect_scalar "1" "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'user_push_subscriptions' AND column_name = 'device_name'" "Push subscription device name column"
 expect_scalar "1" "SELECT COUNT(*) FROM private_media_migration_state WHERE id = 1 AND revision = 0" "Private media migration checkpoint"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'user_account_state_documents'" "Account-state document table"
 expect_scalar "1" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'user_account_state_operations'" "Account-state idempotency table"
