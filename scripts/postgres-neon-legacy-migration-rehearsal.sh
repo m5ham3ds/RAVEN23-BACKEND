@@ -358,6 +358,6 @@ docker run --rm --network host \
   --entrypoint php "$APP_TEST_IMAGE" \
   artisan migrate --force --no-interaction
 
-expect_scalar "41" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
+expect_scalar "42" "SELECT COUNT(*) FROM migrations" "Idempotent second migration pass"
 
-echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 32 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
+echo "PASS: PostgreSQL 18 Neon-shaped legacy migration rehearsal; 33 pending migrations applied, one historical ledger row preserved, and synthetic account/session/cache/queue data retained."
