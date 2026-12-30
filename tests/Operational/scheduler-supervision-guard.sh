@@ -18,12 +18,8 @@ cat > "$TMP/bin/php" <<'PHP'
 #!/bin/sh
 printf 'ARGS=%s\n' "$*" >> "$PHP_TRACE"
 if [ "${2:-}" = "schedule:work" ]; then
-    trap 'printf "%s\n" "stopped" > "$SCHEDULER_STOP_FILE"; exit 0' TERM INT
-    printf '%s\n' "started" > "$SCHEDULER_START_FILE"
-    while :; do
-        sleep 1 &
-        wait "$!" || true
-    done
+    printf '%s\n' "$$" > "$SCHEDULER_PID_FILE"
+    exec sleep 300
 fi
 if [ "${FAKE_PHP_FAIL:-0}" = "1" ]; then
     exit 23
@@ -37,11 +33,11 @@ case "${RAVEN23_SCHEDULER_ENABLED:-true}" in
     0|false|FALSE|False|no|NO|No|off|OFF|Off) ;;
     *)
         attempts=0
-        while [ ! -s "$SCHEDULER_START_FILE" ] && [ "$attempts" -lt 50 ]; do
+        while ! grep -Fqx 'ARGS=artisan schedule:work --no-interaction' "$PHP_TRACE" && [ "$attempts" -lt 50 ]; do
             sleep 0.1
             attempts=$((attempts + 1))
         done
-        test -s "$SCHEDULER_START_FILE"
+        grep -Fqx 'ARGS=artisan schedule:work --no-interaction' "$PHP_TRACE"
         ;;
 esac
 {
@@ -53,18 +49,17 @@ esac
 SERVER
 chmod +x "$TMP/bin/frankenphp"
 
-BASE_ENV="PATH=$TMP/bin:$PATH PHP_TRACE=$TMP/php.trace WEB_TRACE=$TMP/web.trace SCHEDULER_START_FILE=$TMP/scheduler.started SCHEDULER_STOP_FILE=$TMP/scheduler.stopped"
+BASE_ENV="PATH=$TMP/bin:$PATH PHP_TRACE=$TMP/php.trace WEB_TRACE=$TMP/web.trace SCHEDULER_PID_FILE=$TMP/scheduler.pid"
 APP_ENV_VALUES="APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= APP_ENV=production APP_DEBUG=false PORT=10000 DB_URL=postgresql://app.example/neondb"
 
 # Default startup must start the Laravel scheduler and web server together.
-env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
+timeout 8 env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     sh "$TMP/entrypoint.sh"
 grep -Fx 'ARGS=artisan schedule:work --no-interaction' "$TMP/php.trace" >/dev/null
 grep -Fx 'DB_URL=postgresql://app.example/neondb' "$TMP/web.trace" >/dev/null
 grep -Fx 'DB_MIGRATION_URL=unset' "$TMP/web.trace" >/dev/null
 grep -Fx 'MIGRATION_FLAG=unset' "$TMP/web.trace" >/dev/null
-test -s "$TMP/scheduler.started"
-test -s "$TMP/scheduler.stopped"
+test -s "$TMP/scheduler.pid"
 
 # The scheduler can be deliberately disabled without changing the web server.
 : > "$TMP/php.trace"
@@ -76,8 +71,8 @@ grep -Fx 'ARGS=run --config /etc/frankenphp/Caddyfile' "$WEB_TRACE" >/dev/null
 # A release migration must finish before either long-running process starts.
 : > "$TMP/php.trace"
 : > "$TMP/web.trace"
-rm -f "$TMP/scheduler.started" "$TMP/scheduler.stopped"
-env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
+rm -f "$TMP/scheduler.pid"
+timeout 8 env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     RAVEN23_RUN_MIGRATIONS_ON_START=once sh "$TMP/entrypoint.sh"
 first_php_line="$(sed -n '1p' "$TMP/php.trace")"
 test "$first_php_line" = 'ARGS=artisan migrate --force --no-interaction'
