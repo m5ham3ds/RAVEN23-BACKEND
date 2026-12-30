@@ -141,8 +141,17 @@ final class CloudflareNotificationOutboxDeliveryService
                     'updated_at' => now(),
                 ]);
 
+            $rootCause = $exception;
+            while ($rootCause->getPrevious() !== null) {
+                $rootCause = $rootCause->getPrevious();
+            }
+            $exceptionMessage = preg_replace('/\\s+/', ' ', trim($exception->getMessage())) ?: 'Unspecified delivery failure';
+
             Log::warning('RAVEN23 Cloudflare notification delivery attempt failed', [
                 'exception_type' => get_class($exception),
+                'exception_message' => mb_substr($exceptionMessage, 0, 180),
+                'root_cause_type' => $rootCause === $exception ? null : get_class($rootCause),
+                'root_cause_code' => $rootCause === $exception ? null : (string) $rootCause->getCode(),
                 'attempt' => $attempt,
             ]);
 

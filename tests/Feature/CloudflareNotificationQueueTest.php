@@ -11,6 +11,7 @@ use App\Services\Notifications\NotificationOutboxService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -207,6 +208,25 @@ class CloudflareNotificationQueueTest extends TestCase
 
         $this->assertCount(5, $transport->calls);
         $this->assertDatabaseHas('notification_outbox', ['id' => $id, 'status' => 'failed', 'attempts' => 5]);
+    }
+
+    public function test_delivery_failure_logs_a_bounded_reason_for_diagnostics(): void
+    {
+        $transport = new TransientFailingNotificationOutboxTransportFake;
+        $this->app->instance(NotificationOutboxTransport::class, $transport);
+        $id = $this->insertPushOutbox($this->createUser());
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->with('RAVEN23 Cloudflare notification delivery attempt failed', \\Mockery::on(
+                static fn (array $context): bool => ($context['exception_type'] ?? null) === RuntimeException::class
+                    && ($context['exception_message'] ?? null) === 'synthetic notification transport unavailable'
+                    && ($context['root_cause_type'] ?? null) === null
+            ));
+
+        $result = app(CloudflareNotificationOutboxDeliveryService::class)->deliver($id);
+
+        $this->assertSame('retry', $result['status']);
     }
 
     public function test_internal_delivery_endpoint_rejects_invalid_and_stale_signatures(): void
