@@ -4,8 +4,8 @@ use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 
 Artisan::command('raven23:admin:bootstrap-owner {email}', function (): int {
     $email = Str::lower(trim((string) $this->argument('email')));
