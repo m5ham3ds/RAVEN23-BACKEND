@@ -21,17 +21,18 @@ final class AdminDevicesController extends Controller
         // Android reinstalls can produce a new installation UUID while the
         // app-scoped fingerprint remains stable. Group by that fingerprint
         // when present; legacy UUID-only installations remain separate.
-        $identityExpression = "COALESCE(NULLIF(LOWER(TRIM(device_fingerprint)), ''), device_id)";
-        $registered = DB::table('user_devices')
+        $identityExpression = "COALESCE(NULLIF(LOWER(TRIM(registered_devices.device_fingerprint)), ''), registered_devices.device_id)";
+        $aliasIdentityExpression = "COALESCE(NULLIF(LOWER(TRIM(identity_alias.device_fingerprint)), ''), identity_alias.device_id)";
+        $registered = DB::table('user_devices as registered_devices')
             ->selectRaw("$identityExpression AS identity_key")
-            ->selectRaw("COALESCE(MIN(CASE WHEN device_fingerprint IS NOT NULL AND TRIM(device_fingerprint) <> '' THEN device_id END), MIN(device_id)) AS device_id")
-            ->selectRaw("MAX(NULLIF(LOWER(TRIM(device_fingerprint)), '')) AS device_fingerprint")
-            ->selectRaw('MAX(device_name) AS device_name')
-            ->selectRaw('MAX(platform) AS platform')
-            ->selectRaw('MIN(first_seen_at) AS first_seen_at')
-            ->selectRaw('MAX(last_seen_at) AS last_seen_at')
-            ->selectRaw('COUNT(DISTINCT user_id) AS linked_accounts')
-            ->selectRaw('COUNT(DISTINCT device_id) AS installation_count')
+            ->selectRaw("(SELECT identity_alias.device_id FROM user_devices AS identity_alias WHERE $aliasIdentityExpression = $identityExpression ORDER BY identity_alias.first_seen_at ASC, identity_alias.device_id ASC LIMIT 1) AS device_id")
+            ->selectRaw("MAX(NULLIF(LOWER(TRIM(registered_devices.device_fingerprint)), '')) AS device_fingerprint")
+            ->selectRaw('MAX(registered_devices.device_name) AS device_name')
+            ->selectRaw('MAX(registered_devices.platform) AS platform')
+            ->selectRaw('MIN(registered_devices.first_seen_at) AS first_seen_at')
+            ->selectRaw('MAX(registered_devices.last_seen_at) AS last_seen_at')
+            ->selectRaw('COUNT(DISTINCT registered_devices.user_id) AS linked_accounts')
+            ->selectRaw('COUNT(DISTINCT registered_devices.device_id) AS installation_count')
             ->groupByRaw($identityExpression);
 
         $accessIdentityExpression = "COALESCE(NULLIF(LOWER(TRIM(device_fingerprint)), ''), device_id)";
