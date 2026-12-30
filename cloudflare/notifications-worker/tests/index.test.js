@@ -38,6 +38,32 @@ test("missing secrets retry rather than acknowledging a valid notification", asy
   assert.deepEqual(message.retries, [{ delaySeconds: 300 }]);
 });
 
+test("queue consumer dispatches messages immediately without a scheduled event", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url, options };
+    return Response.json({ success: true, status: "delivered" });
+  };
+
+  try {
+    const message = fakeMessage({ outbox_id: "8f3a6ad1-1f03-4ad1-8d82-0b4b8fdb7a22" });
+    await worker.queue({ messages: [message] }, {
+      BACKEND_DELIVERY_URL: "https://api.example/api/v1/internal/notifications/outbox/deliver",
+      DELIVERY_SECRET: "worker-test-shared-secret-32-characters",
+    });
+
+    assert.equal(message.acknowledged, true);
+    assert.deepEqual(message.retries, []);
+    assert.equal(captured.url, "https://api.example/api/v1/internal/notifications/outbox/deliver");
+    assert.deepEqual(JSON.parse(captured.options.body), {
+      outbox_id: "8f3a6ad1-1f03-4ad1-8d82-0b4b8fdb7a22",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("delivery forwards only the outbox ID and authenticates the exact body", async () => {
   const originalFetch = globalThis.fetch;
   let captured;

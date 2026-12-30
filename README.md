@@ -154,7 +154,11 @@ Invalid login credentials are not repeatedly submitted: a rejected credential fi
 
 ## Cloudflare notification delivery (staged, disabled by default)
 
-The optional Cloudflare Queue path keeps the encrypted notification outbox and FCM credentials in Laravel. Laravel publishes only an outbox UUID to the Cloudflare Queue HTTP API. The Queue consumer Worker forwards that UUID to the signed internal Laravel delivery endpoint; device tokens and message payloads remain inside the backend.
+The Cloudflare Queue path keeps the encrypted notification outbox and FCM credentials in Laravel. Immediately after the outbox transaction commits, Laravel publishes only an outbox UUID to the Cloudflare Queue HTTP API. The Queue consumer Worker is the **primary event-driven delivery path**: each arriving message invokes the Worker's `queue()` handler and forwards that UUID to the signed internal Laravel delivery endpoint. Normal push delivery does not wait for Laravel Cron. Device tokens and message payloads remain inside the backend.
+
+The Worker consumer uses a one-second maximum batch wait for low-volume notifications. Cloudflare Queues invokes a push-based consumer only when messages are available; it does not poll an empty queue. The two-hour Cron Trigger is only a recovery/maintenance path for stale outbox records and scheduled cleanup tasks. It is not the normal push trigger.
+
+Render Free web services can sleep after 15 minutes without inbound traffic. This design does not run a permanent Render queue worker: Render is contacted only by ordinary app/admin requests, a real queued notification, or the infrequent recovery Cron. The two-hour recovery cadence leaves roughly 1 hour 45 minutes for the service to sleep after each Cron wake when there is no other traffic.
 
 Worker source: `cloudflare/notifications-worker`.
 
@@ -163,8 +167,8 @@ Create two Cloudflare Queues before deploying the Worker:
 - `raven23-notifications` (primary)
 - `raven23-notifications-dlq` (dead-letter queue)
 
-Connect the Cloudflare Git project with root directory `cloudflare/notifications-worker`. Use build command `npm install --no-audit --no-fund && npm test` and deploy command `npm run deploy`. Add the Worker secret `DELIVERY_SECRET`; it must match the backend `RAVEN23_CLOUDFLARE_DELIVERY_SECRET` and contain at least 32 characters.
+Connect the Cloudflare Git project with root directory `cloudflare/notifications-worker`. Use build command `npm install --no-audit --no-fund && npm test` and deploy command `npm run deploy`. Wrangler applies both the queue consumer binding and the recovery Cron from `wrangler.jsonc`; after deployment, verify that the `raven23-notifications` queue shows `raven23-notifications-worker` as its active consumer. The dead-letter queue must remain `raven23-notifications-dlq`. Add the Worker secret `DELIVERY_SECRET`; it must match the backend `RAVEN23_CLOUDFLARE_DELIVERY_SECRET` and contain at least 32 characters.
 
-For the backend, create a Cloudflare API token scoped to this account with **Queues Edit** permission. Configure these server-side environment variables: `RAVEN23_CLOUDFLARE_ACCOUNT_ID`, `RAVEN23_CLOUDFLARE_QUEUE_ID`, `RAVEN23_CLOUDFLARE_QUEUE_API_TOKEN`, and `RAVEN23_CLOUDFLARE_DELIVERY_SECRET`. Set `RAVEN23_PUSH_DISPATCH_DRIVER=cloudflare` only after the queues and Worker are verified. Keep `RAVEN23_PUSH_ENABLED=false` until FCM registration and receiving are enabled and smoke-tested in the Android app. The default dispatch driver remains `database`, so this commit does not change production delivery.
+For the backend, create a Cloudflare API token scoped to this account with **Queues Edit** permission. Configure these server-side environment variables: `RAVEN23_CLOUDFLARE_ACCOUNT_ID`, `RAVEN23_CLOUDFLARE_QUEUE_ID`, `RAVEN23_CLOUDFLARE_QUEUE_API_TOKEN`, and `RAVEN23_CLOUDFLARE_DELIVERY_SECRET`. In the Render backend environment, set `RAVEN23_PUSH_DISPATCH_DRIVER=cloudflare` and keep `RAVEN23_PUSH_ENABLED` enabled only after FCM registration and receiving are smoke-tested in the Android app. Production readiness rejects the database dispatch driver; it is limited to local/testing.
 
 The Worker never receives FCM registration tokens or notification contents. Its signed backend request contains only `outbox_id`; Laravel verifies the short-lived HMAC signature, claims the outbox record, decrypts the payload and sends through the configured FCM transport. Duplicate delivery is guarded by the database claim and status.

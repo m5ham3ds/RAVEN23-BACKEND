@@ -12,14 +12,14 @@
     "BACKEND_SCHEDULER_URL": "https://raven23-backend.onrender.com/api/v1/internal/scheduler/run"
   },
   "triggers": {
-    "crons": ["*/20 * * * *"]
+    "crons": ["0 */2 * * *"]
   },
   "queues": {
     "consumers": [
       {
         "queue": "raven23-notifications",
         "max_batch_size": 10,
-        "max_batch_timeout": 5,
+        "max_batch_timeout": 1,
         "max_retries": 5,
         "retry_delay": 30,
         "dead_letter_queue": "raven23-notifications-dlq"

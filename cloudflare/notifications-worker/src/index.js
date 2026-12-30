@@ -153,7 +153,15 @@ export default {
   },
 
   async queue(batch, env) {
-    await Promise.all(batch.messages.map((message) => processMessage(message, env)));
+    const messages = Array.isArray(batch?.messages) ? batch.messages : [];
+    if (messages.length === 0) {
+      return;
+    }
+
+    console.log("RAVEN23 notification queue batch received.", {
+      message_count: messages.length,
+    });
+    await Promise.all(messages.map((message) => processMessage(message, env)));
   },
 
   async scheduled(controller, env) {
