@@ -11,7 +11,7 @@ Artisan::command('raven23:admin:bootstrap-owner {email}', function (): int {
     $email = Str::lower(trim((string) $this->argument('email')));
     $user = User::query()->where('email', $email)->first();
 
-    if (! $user || $user->is_guest || ($user->email_verified_at === null && !$user->is_verified)) {
+    if (! $user || $user->is_guest || ($user->email_verified_at === null && ! $user->is_verified)) {
         $this->error('The specified email must belong to an existing, verified, non-guest RAVEN23 account.');
 
         return self::FAILURE;
