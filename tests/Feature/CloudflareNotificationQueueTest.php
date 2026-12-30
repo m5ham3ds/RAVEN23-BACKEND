@@ -24,8 +24,6 @@ use Tests\TestCase;
 
 class CloudflareNotificationQueueTest extends TestCase
 {
-    private const DELIVERY_SECRET = 'raven23-cloudflare-delivery-secret-at-least-32-chars';
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,13 +45,18 @@ class CloudflareNotificationQueueTest extends TestCase
                 'account_id' => '0123456789abcdef0123456789abcdef',
                 'queue_id' => 'abcdef0123456789abcdef0123456789',
                 'api_token' => 'synthetic-cloudflare-queues-edit-token',
-                'delivery_secret' => self::DELIVERY_SECRET,
+                'delivery_secret' => $this->deliverySecret(),
             ],
         ]);
 
         DB::purge('sqlite');
         DB::setDefaultConnection('sqlite');
         $this->artisan('migrate:fresh', ['--force' => true]);
+    }
+
+    private function deliverySecret(): string
+    {
+        return 'raven23-cloudflare-delivery-secret-at-least-32-chars';
     }
 
     private function createUser(): User
@@ -122,7 +125,7 @@ class CloudflareNotificationQueueTest extends TestCase
                 && $request->url() === 'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/queues/abcdef0123456789abcdef0123456789/messages'
                 && $request->hasHeader('Authorization', 'Bearer synthetic-cloudflare-queues-edit-token')
                 && $request['body'] === ['outbox_id' => $id]
-                && ! str_contains($request->body(), self::DELIVERY_SECRET);
+                && ! str_contains($request->body(), $this->deliverySecret());
         });
     }
 
@@ -236,7 +239,7 @@ class CloudflareNotificationQueueTest extends TestCase
     {
         $body = json_encode(['outbox_id' => (string) Str::uuid()], JSON_THROW_ON_ERROR);
         $timestamp = (string) now()->timestamp;
-        $signature = hash_hmac('sha256', $timestamp.'.'.$body, self::DELIVERY_SECRET);
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, $this->deliverySecret());
 
         $this->call('POST', '/api/v1/internal/notifications/outbox/deliver', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
@@ -258,7 +261,7 @@ class CloudflareNotificationQueueTest extends TestCase
         $id = $this->insertPushOutbox($this->createUser());
         $body = json_encode(['outbox_id' => $id], JSON_THROW_ON_ERROR);
         $timestamp = (string) now()->timestamp;
-        $signature = hash_hmac('sha256', $timestamp.'.'.$body, self::DELIVERY_SECRET);
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, $this->deliverySecret());
 
         $this->call('POST', '/api/v1/internal/notifications/outbox/deliver', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
@@ -282,7 +285,7 @@ class CloudflareNotificationQueueTest extends TestCase
 
         $body = '{}';
         $timestamp = (string) now()->timestamp;
-        $signature = hash_hmac('sha256', $timestamp.'.'.$body, self::DELIVERY_SECRET);
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, $this->deliverySecret());
 
         $this->call('POST', '/api/v1/internal/scheduler/run', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
@@ -316,7 +319,7 @@ class CloudflareNotificationQueueTest extends TestCase
 
             $body = '{}';
             $timestamp = (string) now()->timestamp;
-            $signature = hash_hmac('sha256', $timestamp.'.'.$body, self::DELIVERY_SECRET);
+            $signature = hash_hmac('sha256', $timestamp.'.'.$body, $this->deliverySecret());
 
             $this->call('POST', '/api/v1/internal/scheduler/run', [], [], [], [
                 'CONTENT_TYPE' => 'application/json',
