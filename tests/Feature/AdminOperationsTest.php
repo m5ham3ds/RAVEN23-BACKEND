@@ -286,7 +286,7 @@ final class AdminOperationsTest extends TestCase
             ->assertJsonPath('data.items.0.body', 'Updated message');
     }
 
-    public function test_only_draft_releases_can_be_edited(): void
+    public function test_draft_published_and_blocked_releases_can_be_edited_without_changing_their_status(): void
     {
         $adminToken = $this->adminToken();
 
@@ -324,15 +324,101 @@ final class AdminOperationsTest extends TestCase
             ->postJson('/api/v1/admin/releases/'.$release['id'].'/publish')
             ->assertOk();
 
+        $publishedAt = DB::table('admin_releases')
+            ->where('id', $release['id'])
+            ->value('published_at');
+
         $this->withToken($adminToken)
             ->putJson('/api/v1/admin/releases/'.$release['id'], [
                 'platform' => 'android',
                 'channel' => 'stable',
                 'version' => '1.0.2',
                 'build_number' => 102,
+                'minimum_supported_build' => 100,
+                'grace_period_hours' => 72,
                 'download_url' => 'https://downloads.example.test/raven23-next.apk',
+                'release_notes' => 'Published release corrected',
+                'force_update' => false,
             ])
-            ->assertStatus(409);
+            ->assertOk()
+            ->assertJsonPath('data.version', '1.0.2')
+            ->assertJsonPath('data.status', 'published')
+            ->assertJsonPath('data.force_update', false);
+
+        $this->assertDatabaseHas('admin_releases', [
+            'id' => $release['id'],
+            'status' => 'published',
+            'published_at' => $publishedAt,
+            'build_number' => 102,
+            'grace_period_hours' => 72,
+        ]);
+
+        $this->withToken($adminToken)
+            ->postJson('/api/v1/admin/releases/'.$release['id'].'/block')
+            ->assertOk();
+
+        $this->withToken($adminToken)
+            ->putJson('/api/v1/admin/releases/'.$release['id'], [
+                'platform' => 'android',
+                'channel' => 'stable',
+                'version' => '1.0.3',
+                'build_number' => 103,
+                'minimum_supported_build' => 100,
+                'grace_period_hours' => 168,
+                'download_url' => 'https://downloads.example.test/raven23-fixed.apk',
+                'release_notes' => 'Corrected while blocked',
+                'force_update' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.version', '1.0.3')
+            ->assertJsonPath('data.status', 'blocked');
+
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.release.updated']);
+    }
+
+    public function test_release_delete_requires_dedicated_permission_and_keeps_an_audit_snapshot(): void
+    {
+        $ownerToken = $this->adminToken();
+        $release = $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/releases', [
+                'platform' => 'android',
+                'channel' => 'stable',
+                'version' => '2.0.0',
+                'build_number' => 200,
+                'minimum_supported_build' => 100,
+                'download_url' => 'https://downloads.example.test/raven23-2.apk',
+                'release_notes' => 'Delete permission fixture',
+                'force_update' => false,
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $readOnlyToken = $this->limitedAdminToken(['releases.read']);
+        $this->withToken($readOnlyToken)
+            ->deleteJson('/api/v1/admin/releases/'.$release['id'])
+            ->assertForbidden();
+
+        $publishOnlyToken = $this->limitedAdminToken(['releases.publish']);
+        $this->withToken($publishOnlyToken)
+            ->deleteJson('/api/v1/admin/releases/'.$release['id'])
+            ->assertForbidden();
+
+        $deleteToken = $this->limitedAdminToken(['releases.delete']);
+        $this->withToken($deleteToken)
+            ->deleteJson('/api/v1/admin/releases/'.$release['id'])
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true)
+            ->assertJsonPath('data.id', (string) $release['id']);
+
+        $this->assertDatabaseMissing('admin_releases', ['id' => $release['id']]);
+        $audit = DB::table('admin_audit_logs')
+            ->where('event', 'admin.release.deleted')
+            ->orderByDesc('created_at')
+            ->first();
+        $this->assertNotNull($audit);
+        $metadata = json_decode((string) $audit->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame((string) $release['id'], (string) $metadata['release_id']);
+        $this->assertSame('2.0.0', $metadata['version']);
     }
 
     private function limitedAdminToken(array $permissions): string

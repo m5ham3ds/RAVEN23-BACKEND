@@ -95,13 +95,6 @@ class AdminReleasesController extends Controller
         if ($row === null) {
             return $this->notFound();
         }
-        if ($row->status !== 'draft') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Only draft releases can be edited. Published releases are immutable; create a new release instead.',
-            ], 409);
-        }
-
         $data = $request->validate([
             'platform' => ['required', 'string', 'in:android,android_tv'],
             'channel' => ['required', 'string', 'in:stable,beta'],
@@ -145,11 +138,50 @@ class AdminReleasesController extends Controller
             ], 409);
         }
 
-        $this->audit($request, 'admin.release.updated', $release);
+        $this->audit($request, 'admin.release.updated', $release, [
+            'status' => (string) $row->status,
+            'version' => (string) $data['version'],
+            'build_number' => (int) $data['build_number'],
+        ]);
 
         return response()->json([
             'success' => true,
             'data' => $this->releaseDto(DB::table('admin_releases')->where('id', $release)->first()),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function destroy(Request $request, int $release): JsonResponse
+    {
+        $deleted = DB::transaction(function () use ($request, $release): bool {
+            $row = DB::table('admin_releases')
+                ->where('id', $release)
+                ->lockForUpdate()
+                ->first();
+
+            if ($row === null) {
+                return false;
+            }
+
+            DB::table('admin_releases')->where('id', $release)->delete();
+            $this->audit($request, 'admin.release.deleted', $release, [
+                'platform' => (string) $row->platform,
+                'channel' => (string) $row->channel,
+                'version' => (string) $row->version,
+                'build_number' => (int) $row->build_number,
+                'status' => (string) $row->status,
+                'published_at' => $row->published_at,
+            ]);
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return $this->notFound();
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => ['id' => (string) $release, 'deleted' => true],
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -242,7 +274,7 @@ class AdminReleasesController extends Controller
         ];
     }
 
-    private function audit(Request $request, string $event, int $releaseId): void
+    private function audit(Request $request, string $event, int $releaseId, array $metadata = []): void
     {
         $membership = $request->attributes->get('raven23_admin_membership');
         DB::table('admin_audit_logs')->insert([
@@ -250,7 +282,7 @@ class AdminReleasesController extends Controller
             'actor_membership_id' => (int) $membership->id,
             'event' => $event,
             'subject_membership_id' => null,
-            'metadata' => json_encode(['release_id' => $releaseId], JSON_THROW_ON_ERROR),
+            'metadata' => json_encode(['release_id' => $releaseId, ...$metadata], JSON_THROW_ON_ERROR),
             'ip_fingerprint' => hash_hmac(
                 'sha256',
                 'ip:'.(string) ($request->ip() ?: 'unknown'),

@@ -114,6 +114,9 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::put('/releases/{release}', [AdminReleasesController::class, 'update'])
                 ->whereNumber('release')
                 ->middleware('admin.permission:releases.publish');
+            Route::delete('/releases/{release}', [AdminReleasesController::class, 'destroy'])
+                ->whereNumber('release')
+                ->middleware('admin.permission:releases.delete');
             Route::post('/releases/{release}/publish', [AdminReleasesController::class, 'publish'])
                 ->whereNumber('release')
                 ->middleware('admin.permission:releases.publish');
