@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Contracts\Notifications\NotificationOutboxTransport;
 use App\Models\User;
 use App\Models\UserPushSubscription;
-use App\Services\Admin\AdminPushCampaignService;
 use App\Services\Notifications\CloudflareNotificationOutboxDeliveryService;
 use App\Services\Notifications\CloudflareQueuePublisher;
 use App\Services\Notifications\NotificationOutboxService;
