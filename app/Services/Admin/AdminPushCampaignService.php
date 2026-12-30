@@ -81,6 +81,7 @@ final class AdminPushCampaignService
             $campaignId,
             $title,
             $body,
+            $additionalData,
             &$queuedDevices,
         ): void {
             foreach ($users as $user) {
