@@ -103,7 +103,7 @@ class DispatchPendingNotificationOutbox extends Command
             try {
                 if (
                     $queue === 'push'
-                    && (string) config('services.raven23_push.dispatch_driver', 'database') === 'cloudflare'
+                    && (string) config('services.raven23_push.dispatch_driver', 'cloudflare') === 'cloudflare'
                 ) {
                     app(CloudflareQueuePublisher::class)->publish((string) $id);
                 } else {

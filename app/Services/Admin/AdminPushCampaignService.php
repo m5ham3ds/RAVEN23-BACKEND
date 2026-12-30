@@ -38,7 +38,8 @@ final class AdminPushCampaignService
         $projectIdConfigured = filled(
             config('services.raven23_push.fcm_project_id') ?: ($credentials['project_id'] ?? null)
         );
-        $driverSupported = in_array($dispatchDriver, ['database', 'cloudflare'], true);
+        $driverSupported = $dispatchDriver === 'cloudflare'
+            || (app()->environment(['local', 'testing']) && $dispatchDriver === 'database');
         $cloudflareQueueConfigured = $dispatchDriver !== 'cloudflare'
             || app(CloudflareQueuePublisher::class)->isConfigured();
 

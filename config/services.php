@@ -29,7 +29,7 @@ return [
         'provider' => env('RAVEN23_PUSH_PROVIDER', 'none'),
         'fcm_project_id' => env('RAVEN23_FCM_PROJECT_ID', ''),
         'fcm_service_account_json' => env('RAVEN23_FCM_SERVICE_ACCOUNT_JSON', ''),
-        'dispatch_driver' => env('RAVEN23_PUSH_DISPATCH_DRIVER', 'database'),
+        'dispatch_driver' => env('RAVEN23_PUSH_DISPATCH_DRIVER', 'cloudflare'),
         'cloudflare_queue' => [
             'account_id' => env('RAVEN23_CLOUDFLARE_ACCOUNT_ID', ''),
             'queue_id' => env('RAVEN23_CLOUDFLARE_QUEUE_ID', ''),
