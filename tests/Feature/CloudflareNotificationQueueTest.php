@@ -24,7 +24,6 @@ use Tests\TestCase;
 
 class CloudflareNotificationQueueTest extends TestCase
 {
-
     private const DELIVERY_SECRET = 'raven23-cloudflare-delivery-secret-at-least-32-chars';
 
     protected function setUp(): void
@@ -109,27 +108,6 @@ class CloudflareNotificationQueueTest extends TestCase
         ]);
 
         return $id;
-    }
-
-    public function test_production_push_requires_cloudflare_queue_dispatch(): void
-    {
-        $this->app->detectEnvironment(fn (): string => 'production');
-
-        config([
-            'services.raven23_push.dispatch_driver' => 'database',
-            'services.raven23_push.fcm_service_account_json' => json_encode([
-                'type' => 'service_account',
-                'client_email' => 'synthetic@example.test',
-                'private_key' => 'synthetic-private-key',
-                'project_id' => 'raven23-test',
-            ], JSON_THROW_ON_ERROR),
-            'services.raven23_push.fcm_project_id' => 'raven23-test',
-        ]);
-
-        $readiness = app(AdminPushCampaignService::class)->readinessStatus();
-
-        $this->assertFalse($readiness['ready']);
-        $this->assertContains('dispatch_driver_supported', $readiness['missing']);
     }
 
     public function test_cloudflare_publisher_sends_only_the_outbox_id_to_the_queue_http_api(): void

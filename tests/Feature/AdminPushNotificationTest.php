@@ -203,6 +203,18 @@ final class AdminPushNotificationTest extends TestCase
         $this->assertStringNotContainsString('firebase-admin@example.test', $response->getContent());
     }
 
+    public function test_production_push_requires_cloudflare_queue_dispatch(): void
+    {
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        config(['services.raven23_push.dispatch_driver' => 'database']);
+
+        $readiness = app(AdminPushCampaignService::class)->readinessStatus();
+
+        $this->assertFalse($readiness['ready']);
+        $this->assertContains('dispatch_driver_supported', $readiness['missing']);
+    }
+
     public function test_push_endpoint_rejects_requests_until_fcm_credentials_are_configured(): void
     {
         $token = $this->tokenFor(['notifications.push']);
