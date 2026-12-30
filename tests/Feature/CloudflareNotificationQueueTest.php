@@ -24,6 +24,7 @@ use Tests\TestCase;
 
 class CloudflareNotificationQueueTest extends TestCase
 {
+
     private const DELIVERY_SECRET = 'raven23-cloudflare-delivery-secret-at-least-32-chars';
 
     protected function setUp(): void
