@@ -99,7 +99,7 @@ Artisan::command('inspire', function (): void {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('notifications:outbox-dispatch')
-    ->everyMinute()
+    ->everyFifteenMinutes()
     ->withoutOverlapping(5);
 
 if ((bool) config('filesystems.private_media_orphan_cleanup_enabled', false)) {
@@ -109,7 +109,7 @@ if ((bool) config('filesystems.private_media_orphan_cleanup_enabled', false)) {
 }
 
 Schedule::command('sync:prune-recent-snapshots')
-    ->everyFiveMinutes()
+    ->everyFifteenMinutes()
     ->withoutOverlapping(5);
 
 Schedule::command('notifications:outbox-prune')

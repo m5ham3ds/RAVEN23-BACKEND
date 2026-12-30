@@ -17,6 +17,71 @@ async function signDelivery(secret, timestamp, body) {
   return hex(signature);
 }
 
+
+async function runScheduledTasks(env) {
+  if (!env.BACKEND_SCHEDULER_URL || !env.DELIVERY_SECRET || env.DELIVERY_SECRET.length < 32) {
+    console.error("RAVEN23 scheduled backend callback is not configured.");
+    return false;
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const body = "{}";
+  const signature = await signDelivery(env.DELIVERY_SECRET, timestamp, body);
+  const requestOptions = {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "accept": "application/json",
+      "x-raven23-timestamp": timestamp,
+      "x-raven23-signature": signature,
+    },
+    body,
+  };
+  const retryDelays = [20000, 30000, 45000];
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+    try {
+      const response = await fetch(env.BACKEND_SCHEDULER_URL, {
+        ...requestOptions,
+        signal: AbortSignal.timeout(60000),
+      });
+
+      const contentType = (response.headers.get("content-type") || "").toLowerCase();
+      if (!response.ok || !contentType.includes("application/json")) {
+        const mayBeColdStart = !contentType.includes("application/json")
+          || [502, 503, 504].includes(response.status);
+
+        if (mayBeColdStart && attempt < retryDelays.length) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+          continue;
+        }
+
+        console.error("RAVEN23 scheduled backend callback was rejected.", { status: response.status });
+        return false;
+      }
+
+      const result = await response.json().catch(() => null);
+      if (result?.success === true && ["completed", "already_running"].includes(result.status)) {
+        console.log("RAVEN23 scheduled backend run acknowledged.", { status: result.status });
+        return true;
+      }
+
+      console.error("RAVEN23 scheduled backend returned an unexpected result.");
+      return false;
+    } catch {
+      if (attempt < retryDelays.length) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+        continue;
+      }
+
+      console.error("RAVEN23 scheduled backend callback failed after wake retries.");
+      return false;
+    }
+  }
+
+  return false;
+}
+
 function retryDelay(attempts) {
   const attempt = Math.max(1, Number.isInteger(attempts) ? attempts : 1);
   return Math.min(300, 10 * (2 ** Math.min(attempt - 1, 4)));
@@ -90,6 +155,10 @@ export default {
   async queue(batch, env) {
     await Promise.all(batch.messages.map((message) => processMessage(message, env)));
   },
+
+  async scheduled(controller, env) {
+    await runScheduledTasks(env);
+  },
 };
 
-export { processMessage, retryDelay, signDelivery };
+export { processMessage, retryDelay, signDelivery, runScheduledTasks };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { processMessage, retryDelay, signDelivery } from "../src/index.js";
+import worker, { processMessage, retryDelay, signDelivery, runScheduledTasks } from "../src/index.js";
 
 function fakeMessage(body, attempts = 1) {
   return {
@@ -89,6 +89,74 @@ test("backend and network failures retry with bounded exponential backoff", asyn
     assert.deepEqual(networkFailure.retries, [{ delaySeconds: 160 }]);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("scheduled event calls the signed Laravel scheduler endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url, options };
+    return Response.json({ success: true, status: "completed" });
+  };
+
+  try {
+    const secret = "worker-test-shared-secret-32-characters";
+    const result = await runScheduledTasks({
+      BACKEND_SCHEDULER_URL: "https://api.example/api/v1/internal/scheduler/run",
+      DELIVERY_SECRET: secret,
+    });
+
+    assert.equal(result, true);
+    assert.equal(captured.url, "https://api.example/api/v1/internal/scheduler/run");
+    assert.equal(captured.options.method, "POST");
+    assert.equal(captured.options.body, "{}");
+    assert.equal(captured.options.headers["x-raven23-signature"].length, 64);
+    assert.equal(captured.options.headers["x-raven23-timestamp"].length, 10);
+    const expected = await signDelivery(
+      secret,
+      captured.options.headers["x-raven23-timestamp"],
+      captured.options.body,
+    );
+    assert.equal(captured.options.headers["x-raven23-signature"], expected);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("scheduled event accepts an already-running scheduler without overlap", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ success: true, status: "already_running" });
+
+  try {
+    const result = await runScheduledTasks({
+      BACKEND_SCHEDULER_URL: "https://api.example/api/v1/internal/scheduler/run",
+      DELIVERY_SECRET: "worker-test-shared-secret-32-characters",
+    });
+    assert.equal(result, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("scheduled event fails closed when scheduler configuration is missing", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return Response.json({ success: true, status: "completed" });
+  };
+  console.error = () => {};
+
+  try {
+    const result = await runScheduledTasks({});
+    assert.equal(result, false);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalError;
   }
 });
 

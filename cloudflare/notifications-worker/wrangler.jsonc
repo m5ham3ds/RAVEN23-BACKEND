@@ -8,7 +8,11 @@
     "enabled": true
   },
   "vars": {
-    "BACKEND_DELIVERY_URL": "https://raven23-backend.onrender.com/api/v1/internal/notifications/outbox/deliver"
+    "BACKEND_DELIVERY_URL": "https://raven23-backend.onrender.com/api/v1/internal/notifications/outbox/deliver",
+    "BACKEND_SCHEDULER_URL": "https://raven23-backend.onrender.com/api/v1/internal/scheduler/run"
+  },
+  "triggers": {
+    "crons": ["*/15 * * * *"]
   },
   "queues": {
     "consumers": [

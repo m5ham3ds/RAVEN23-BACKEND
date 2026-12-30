@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\CloudflareNotificationOutboxController;
 use App\Http\Controllers\Api\ConfigBootstrapController;
 use App\Http\Controllers\Api\EntitlementController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\InternalSchedulerController;
 use App\Http\Controllers\Api\PlaylistSharingController;
 use App\Http\Controllers\Api\PlaylistSyncController;
 use App\Http\Controllers\Api\PreferenceSyncController;
@@ -33,6 +34,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/v1/internal/notifications/outbox/deliver', [CloudflareNotificationOutboxController::class, 'deliver'])
     ->middleware(['cloudflare.queue.signature', 'throttle:600,1']);
+
+Route::post('/v1/internal/scheduler/run', [InternalSchedulerController::class, 'run'])
+    ->middleware(['cloudflare.queue.signature', 'throttle:10,1']);
 
 Route::prefix('v1')->middleware('platform.available')->group(function (): void {
     // Readiness includes PostgreSQL and required auth-schema checks.

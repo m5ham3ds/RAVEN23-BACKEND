@@ -8,6 +8,8 @@ use App\Models\UserPushSubscription;
 use App\Services\Notifications\CloudflareNotificationOutboxDeliveryService;
 use App\Services\Notifications\CloudflareQueuePublisher;
 use App\Services\Notifications\NotificationOutboxService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -269,4 +271,63 @@ class CloudflareNotificationQueueTest extends TestCase
         $this->assertCount(1, $transport->calls);
         $this->assertDatabaseHas('notification_outbox', ['id' => $id, 'status' => 'sent']);
     }
+
+    public function test_signed_internal_scheduler_endpoint_runs_laravel_schedule_once(): void
+    {
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('schedule:run', ['--no-interaction' => true])
+            ->andReturn(0);
+
+        $body = '{}';
+        $timestamp = (string) now()->timestamp;
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, self::DELIVERY_SECRET);
+
+        $this->call('POST', '/api/v1/internal/scheduler/run', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_RAVEN23_TIMESTAMP' => $timestamp,
+            'HTTP_X_RAVEN23_SIGNATURE' => $signature,
+        ], $body)
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 'completed');
+    }
+
+    public function test_internal_scheduler_endpoint_rejects_invalid_signatures(): void
+    {
+        $body = '{}';
+        $timestamp = (string) now()->timestamp;
+
+        $this->call('POST', '/api/v1/internal/scheduler/run', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_RAVEN23_TIMESTAMP' => $timestamp,
+            'HTTP_X_RAVEN23_SIGNATURE' => str_repeat('0', 64),
+        ], $body)->assertUnauthorized();
+    }
+
+    public function test_internal_scheduler_endpoint_does_not_overlap_an_active_run(): void
+    {
+        $lock = Cache::lock('raven23-internal-scheduler-run', 840);
+        $this->assertTrue($lock->get());
+
+        try {
+            Artisan::shouldReceive('call')->never();
+
+            $body = '{}';
+            $timestamp = (string) now()->timestamp;
+            $signature = hash_hmac('sha256', $timestamp.'.'.$body, self::DELIVERY_SECRET);
+
+            $this->call('POST', '/api/v1/internal/scheduler/run', [], [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_RAVEN23_TIMESTAMP' => $timestamp,
+                'HTTP_X_RAVEN23_SIGNATURE' => $signature,
+            ], $body)
+                ->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('status', 'already_running');
+        } finally {
+            $lock->release();
+        }
+    }
+
 }

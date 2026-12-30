@@ -62,7 +62,7 @@ RUN set -eu; \
       tests/Feature/AdminAuthenticationTest.php \
       database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
       tests/Integration/PostgresAuthLifecycleTest.php tests/Integration/PostgresNotificationOutboxTest.php tests/Integration/PostgresUserMediaTest.php \
-      tests/Integration/S3PrivateObjectStorageTest.php tests/Fixtures/ConcurrentWellnessSyncWorker.php docker/Caddyfile docker/entrypoint.sh docker/run-web-with-scheduler.sh \
+      tests/Integration/S3PrivateObjectStorageTest.php tests/Fixtures/ConcurrentWellnessSyncWorker.php docker/Caddyfile docker/entrypoint.sh \
       docker/queue-worker.sh docker/php-production.ini; do \
         test -s "$file" || { echo "Required project file missing or empty: $file" >&2; exit 1; }; \
     done
@@ -78,9 +78,8 @@ RUN set -eu; \
     find app bootstrap config database docker public routes tests -type f -name '*.php' -print0 \
       | xargs -0 -r -n1 php -l; \
     php artisan --version; \
-    sh -n docker/entrypoint.sh docker/run-release-migrations.sh docker/queue-worker.sh docker/run-web-with-scheduler.sh; \
+    sh -n docker/entrypoint.sh docker/run-release-migrations.sh docker/queue-worker.sh; \
     sh tests/Operational/entrypoint-migration-guard.sh; \
-    sh tests/Operational/scheduler-supervision-guard.sh; \
     APP_ENV=testing APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' \
       DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= \
       CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array \
@@ -133,7 +132,6 @@ LABEL io.raven23.dependencies-lock-revision=${RAVEN23_DEPENDENCY_LOCK_COMMIT}
 ENV PORT=10000 \
     APP_ENV=production \
     APP_DEBUG=false \
-    RAVEN23_SCHEDULER_ENABLED=true \
     LOG_CHANNEL=stderr \
     DB_CONNECTION=pgsql \
     CACHE_STORE=database \
@@ -146,7 +144,6 @@ WORKDIR /var/www/html
 COPY --from=build /opt/raven /var/www/html
 COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 COPY docker/entrypoint.sh /usr/local/bin/raven23-entrypoint
-COPY docker/run-web-with-scheduler.sh /usr/local/bin/raven23-run-web-with-scheduler
 COPY docker/run-release-migrations.sh /usr/local/bin/raven23-run-release-migrations
 COPY docker/queue-worker.sh /usr/local/bin/raven23-queue-worker
 COPY docker/php-production.ini /usr/local/etc/php/conf.d/99-raven23-production.ini
@@ -164,7 +161,7 @@ RUN set -eu; \
     if getcap /usr/local/bin/frankenphp | grep -q .; then setcap -r /usr/local/bin/frankenphp; fi; \
     mkdir -p /data /config storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs; \
     chown -R raven:raven /data /config storage bootstrap/cache; \
-    chmod 755 /usr/local/bin/raven23-entrypoint /usr/local/bin/raven23-run-web-with-scheduler /usr/local/bin/raven23-run-release-migrations /usr/local/bin/raven23-queue-worker; \
+    chmod 755 /usr/local/bin/raven23-entrypoint /usr/local/bin/raven23-run-release-migrations /usr/local/bin/raven23-queue-worker; \
     apt-get purge -y libcap2-bin linux-libc-dev; \
     apt-get autoremove -y --purge; \
     rm -rf /var/lib/apt/lists/*
