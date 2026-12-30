@@ -231,6 +231,7 @@ class AdminOperationsController extends Controller
                 'push_delivery_enabled' => (bool) config('services.raven23_push.enabled', false),
                 'push_delivery_ready' => app(AdminPushCampaignService::class)->isReady(),
                 'push_provider' => (string) config('services.raven23_push.provider', 'none'),
+                'push_dispatch_driver' => (string) config('services.raven23_push.dispatch_driver', 'database'),
                 'items' => $items,
                 'announcements' => $announcements,
             ],

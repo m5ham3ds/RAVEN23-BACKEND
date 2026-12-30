@@ -54,6 +54,7 @@ final class AdminPushCampaignService
         string $body,
         ?int $targetUserId = null,
         ?string $campaignId = null,
+        array $additionalData = [],
     ): array {
         if (! $this->isReady()) {
             throw new RuntimeException('FCM delivery is disabled or not configured on the server.');
@@ -89,8 +90,10 @@ final class AdminPushCampaignService
                     $title,
                     $body,
                     [
-                        'type' => 'admin_push',
-                        'event_id' => $campaignId,
+                        ...array_merge([
+                            'type' => 'admin_push',
+                            'event_id' => $campaignId,
+                        ], $additionalData),
                     ],
                 ));
             }
@@ -115,6 +118,7 @@ final class AdminPushCampaignService
             'Application settings were updated. Open the app to apply the latest settings.',
             null,
             'app-config-updated-'.$revisionId,
+            ['type' => 'config_refresh', 'refresh_config' => true],
         );
 
         return [

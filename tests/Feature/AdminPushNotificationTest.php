@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Jobs\DeliverNotificationOutboxJob;
 use App\Models\User;
 use App\Models\UserPushSubscription;
+use App\Services\Admin\AdminPushCampaignService;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
@@ -23,6 +25,7 @@ final class AdminPushNotificationTest extends TestCase
             'queue.default' => 'database',
             'services.raven23_push.enabled' => true,
             'services.raven23_push.provider' => 'fcm',
+            'services.raven23_push.dispatch_driver' => 'database',
             'services.raven23_push.fcm_service_account_json' => json_encode([
                 'type' => 'service_account',
                 'project_id' => 'raven23-test-project',
@@ -151,6 +154,31 @@ final class AdminPushNotificationTest extends TestCase
         $this->assertDatabaseCount('notification_outbox', 1);
         $this->assertDatabaseHas('notification_outbox', ['user_id' => $target->id, 'notification_type' => 'push_delivery']);
         $this->assertDatabaseMissing('notification_outbox', ['user_id' => $other->id]);
+    }
+
+    public function test_app_config_refresh_campaign_includes_the_client_refresh_hint(): void
+    {
+        Queue::fake();
+        $user = $this->user('config-refresh@example.test');
+        $this->subscribe($user, 'fcm-config-refresh-private-device-token');
+
+        $result = app(AdminPushCampaignService::class)->queueAppConfigRefresh(73);
+
+        $this->assertSame(1, $result['queued_accounts']);
+        $this->assertSame(1, $result['queued_devices']);
+        $record = DB::table('notification_outbox')
+            ->where('user_id', $user->id)
+            ->where('notification_type', 'push_delivery')
+            ->first();
+        $this->assertNotNull($record);
+        $payload = json_decode(
+            Crypt::decryptString((string) $record->encrypted_payload),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $this->assertSame('config_refresh', $payload['message']['data']['type']);
+        $this->assertTrue($payload['message']['data']['refresh_config']);
     }
 
     public function test_push_endpoint_rejects_requests_until_fcm_credentials_are_configured(): void
