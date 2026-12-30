@@ -76,12 +76,12 @@ class AdminOperationsController extends Controller
                     ->whereColumn('user_push_subscriptions.user_id', 'users.id'),
                 'push_subscriptions_count'
             )
-            ->selectSub(DB::table('user_account_statuses')->select('status')->whereColumn('user_account_statuses.user_id','users.id')->limit(1),'account_status')
-            ->selectSub(DB::table('user_account_statuses')->select('reason')->whereColumn('user_account_statuses.user_id','users.id')->limit(1),'suspension_reason')
-            ->selectSub(DB::table('user_entitlements')->select('starts_at')->whereColumn('user_entitlements.user_id','users.id')->where('code','ad_free')->limit(1),'ad_free_starts_at')
-            ->selectSub(DB::table('user_entitlements')->select('expires_at')->whereColumn('user_entitlements.user_id','users.id')->where('code','ad_free')->limit(1),'ad_free_expires_at')
-            ->selectSub(DB::table('user_entitlements')->select('revoked_at')->whereColumn('user_entitlements.user_id','users.id')->where('code','ad_free')->limit(1),'ad_free_revoked_at')
-            ->selectSub(DB::table('admin_memberships')->selectRaw('COUNT(*)')->whereColumn('admin_memberships.user_id','users.id'),'admin_membership_count');
+            ->selectSub(DB::table('user_account_statuses')->select('status')->whereColumn('user_account_statuses.user_id', 'users.id')->limit(1), 'account_status')
+            ->selectSub(DB::table('user_account_statuses')->select('reason')->whereColumn('user_account_statuses.user_id', 'users.id')->limit(1), 'suspension_reason')
+            ->selectSub(DB::table('user_entitlements')->select('starts_at')->whereColumn('user_entitlements.user_id', 'users.id')->where('code', 'ad_free')->limit(1), 'ad_free_starts_at')
+            ->selectSub(DB::table('user_entitlements')->select('expires_at')->whereColumn('user_entitlements.user_id', 'users.id')->where('code', 'ad_free')->limit(1), 'ad_free_expires_at')
+            ->selectSub(DB::table('user_entitlements')->select('revoked_at')->whereColumn('user_entitlements.user_id', 'users.id')->where('code', 'ad_free')->limit(1), 'ad_free_revoked_at')
+            ->selectSub(DB::table('admin_memberships')->selectRaw('COUNT(*)')->whereColumn('admin_memberships.user_id', 'users.id'), 'admin_membership_count');
 
         if ($term !== '') {
             $pattern = '%'.mb_strtolower($term).'%';
@@ -103,9 +103,9 @@ class AdminOperationsController extends Controller
         } elseif ($status === 'unverified') {
             $query->where('users.is_guest', false)->whereNull('users.email_verified_at')->where('users.is_verified', false);
         } elseif ($status === 'suspended') {
-            $query->whereExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id','users.id')->where('status','suspended'));
+            $query->whereExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id', 'users.id')->where('status', 'suspended'));
         } elseif ($status === 'active') {
-            $query->whereNotExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id','users.id')->where('status','suspended'));
+            $query->whereNotExists(fn ($q) =>$q->selectRaw('1')->from('user_account_statuses')->whereColumn('user_account_statuses.user_id', 'users.id')->where('status', 'suspended'));
         }
 
         $total = (clone $query)->count('users.id');
@@ -164,7 +164,7 @@ class AdminOperationsController extends Controller
             ->groupBy('provider')
             ->pluck('total', 'provider');
 
-        $announcements=DB::table('admin_announcements as a')->leftJoin('users as target','target.id','=','a.user_id')->whereNull('a.deleted_at')->select(['a.id','a.title','a.body','a.category','a.status','a.published_at','a.user_id as target_user_id','target.name as target_user_name','target.email as target_user_email'])->orderByDesc('a.published_at')->limit(100)->get();
+        $announcements=DB::table('admin_announcements as a')->leftJoin('users as target', 'target.id', '=', 'a.user_id')->whereNull('a.deleted_at')->select(['a.id', 'a.title', 'a.body', 'a.category', 'a.status', 'a.published_at', 'a.user_id as target_user_id', 'target.name as target_user_name', 'target.email as target_user_email'])->orderByDesc('a.published_at')->limit(100)->get();
 
         // Encrypted payloads and push tokens are deliberately never selected.
         $items = DB::table('notification_outbox as outbox')
@@ -215,12 +215,12 @@ class AdminOperationsController extends Controller
             $databaseStatus = 'unavailable';
         }
 
-        $stored=DB::table('admin_runtime_settings')->pluck('setting_value','setting_key');
-        $message=isset($stored['maintenance_message'])?json_decode((string)$stored['maintenance_message'],true):'';
+        $stored=DB::table('admin_runtime_settings')->pluck('setting_value', 'setting_key');
+        $message=isset($stored['maintenance_message'])?json_decode((string)$stored['maintenance_message'], true):'';
         return response()->json([
             'success' => true,
             'data' => [
-                'settings' => ['maintenance_mode'=>isset($stored['maintenance_mode'])&&json_decode((string)$stored['maintenance_mode'],true)===true,'maintenance_message'=>is_string($message)?$message:''],
+                'settings' => ['maintenance_mode'=>isset($stored['maintenance_mode'])&&json_decode((string)$stored['maintenance_mode'], true)===true, 'maintenance_message'=>is_string($message)?$message:''],
                 'items' => [
                     ['name' => 'Application environment', 'value' => app()->environment()],
                     ['name' => 'Laravel version', 'value' => app()->version()],
