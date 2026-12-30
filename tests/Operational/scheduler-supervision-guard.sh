@@ -18,8 +18,8 @@ cat > "$TMP/bin/php" <<'PHP'
 #!/bin/sh
 printf 'ARGS=%s\n' "$*" >> "$PHP_TRACE"
 if [ "${2:-}" = "schedule:work" ]; then
-    printf '%s\n' "started" > "$SCHEDULER_START_FILE"
     trap 'printf "%s\n" "stopped" > "$SCHEDULER_STOP_FILE"; exit 0' TERM INT
+    printf '%s\n' "started" > "$SCHEDULER_START_FILE"
     while :; do
         sleep 1 &
         wait "$!" || true
@@ -76,6 +76,7 @@ grep -Fx 'ARGS=run --config /etc/frankenphp/Caddyfile' "$WEB_TRACE" >/dev/null
 # A release migration must finish before either long-running process starts.
 : > "$TMP/php.trace"
 : > "$TMP/web.trace"
+rm -f "$TMP/scheduler.started" "$TMP/scheduler.stopped"
 env $BASE_ENV $APP_ENV_VALUES DB_MIGRATION_URL=postgresql://migrator.example/neondb \
     RAVEN23_RUN_MIGRATIONS_ON_START=once sh "$TMP/entrypoint.sh"
 first_php_line="$(sed -n '1p' "$TMP/php.trace")"
