@@ -11,14 +11,15 @@ Artisan::command('raven23:admin:bootstrap-owner {email}', function (): int {
     $email = Str::lower(trim((string) $this->argument('email')));
     $user = User::query()->where('email', $email)->first();
 
-    if (!$user || $user->is_guest || ($user->email_verified_at === null && !$user->is_verified)) {
+    if (! $user || $user->is_guest || ($user->email_verified_at === null && !$user->is_verified)) {
         $this->error('The specified email must belong to an existing, verified, non-guest RAVEN23 account.');
+
         return self::FAILURE;
     }
 
     $outcome = DB::transaction(function () use ($user): string {
         $registry = DB::table('admin_owner_registry')->where('id', 1)->lockForUpdate()->first();
-        if (!$registry) {
+        if (! $registry) {
             return 'registry_missing';
         }
         if ($registry->user_id !== null && (int) $registry->user_id !== (int) $user->getKey()) {
@@ -84,6 +85,7 @@ Artisan::command('raven23:admin:bootstrap-owner {email}', function (): int {
         $this->error($outcome === 'registry_missing'
             ? 'Admin access migration has not been applied.'
             : 'A different active owner already exists. Bootstrap did not change it.');
+
         return self::FAILURE;
     }
 
@@ -91,6 +93,7 @@ Artisan::command('raven23:admin:bootstrap-owner {email}', function (): int {
         ? 'This existing RAVEN23 account is already the active owner.'
         : 'Owner access is assigned to the existing RAVEN23 account.');
     $this->comment('No password or session was created. Enroll an authenticator during first ADMIN sign-in.');
+
     return self::SUCCESS;
 })->purpose('Grant first owner access to an existing verified RAVEN23 user from the server CLI only.');
 
