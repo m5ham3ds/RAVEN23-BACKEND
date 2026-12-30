@@ -126,7 +126,7 @@ class AdminOperationsController extends Controller
                     'status' => $guest ? 'guest' : ($verified ? 'verified' : 'unverified'),
                     'account_status' => $row->account_status ?? 'active',
                     'suspension_reason' => $row->suspension_reason,
-                    'is_admin' => (int)$row->admin_membership_count > 0,
+                    'is_admin' => (int) $row->admin_membership_count > 0,
                     'subscription_status' => $row->ad_free_revoked_at !== null
                         ? 'revoked'
                         : (($row->ad_free_starts_at !== null
@@ -226,6 +226,7 @@ class AdminOperationsController extends Controller
         $message = isset($stored['maintenance_message'])
             ? json_decode((string) $stored['maintenance_message'], true)
             : '';
+
         return response()->json([
             'success' => true,
             'data' => [
