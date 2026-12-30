@@ -18,8 +18,12 @@ cat > "$TMP/bin/php" <<'PHP'
 #!/bin/sh
 printf 'ARGS=%s\n' "$*" >> "$PHP_TRACE"
 if [ "${2:-}" = "schedule:work" ]; then
-    printf '%s\n' "$$" > "$SCHEDULER_PID_FILE"
-    exec sleep 300
+    printf '%s\n' "started" > "$SCHEDULER_START_FILE"
+    trap 'printf "%s\n" "stopped" > "$SCHEDULER_STOP_FILE"; exit 0' TERM INT
+    while :; do
+        sleep 1 &
+        wait "$!" || true
+    done
 fi
 if [ "${FAKE_PHP_FAIL:-0}" = "1" ]; then
     exit 23
@@ -33,11 +37,11 @@ case "${RAVEN23_SCHEDULER_ENABLED:-true}" in
     0|false|FALSE|False|no|NO|No|off|OFF|Off) ;;
     *)
         attempts=0
-        while [ ! -s "$SCHEDULER_PID_FILE" ] && [ "$attempts" -lt 50 ]; do
+        while [ ! -s "$SCHEDULER_START_FILE" ] && [ "$attempts" -lt 50 ]; do
             sleep 0.1
             attempts=$((attempts + 1))
         done
-        test -s "$SCHEDULER_PID_FILE"
+        test -s "$SCHEDULER_START_FILE"
         ;;
 esac
 {
@@ -49,7 +53,7 @@ esac
 SERVER
 chmod +x "$TMP/bin/frankenphp"
 
-BASE_ENV="PATH=$TMP/bin:$PATH PHP_TRACE=$TMP/php.trace WEB_TRACE=$TMP/web.trace SCHEDULER_PID_FILE=$TMP/scheduler.pid"
+BASE_ENV="PATH=$TMP/bin:$PATH PHP_TRACE=$TMP/php.trace WEB_TRACE=$TMP/web.trace SCHEDULER_START_FILE=$TMP/scheduler.started SCHEDULER_STOP_FILE=$TMP/scheduler.stopped"
 APP_ENV_VALUES="APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= APP_ENV=production APP_DEBUG=false PORT=10000 DB_URL=postgresql://app.example/neondb"
 
 # Default startup must start the Laravel scheduler and web server together.
@@ -59,11 +63,8 @@ grep -Fx 'ARGS=artisan schedule:work --no-interaction' "$TMP/php.trace" >/dev/nu
 grep -Fx 'DB_URL=postgresql://app.example/neondb' "$TMP/web.trace" >/dev/null
 grep -Fx 'DB_MIGRATION_URL=unset' "$TMP/web.trace" >/dev/null
 grep -Fx 'MIGRATION_FLAG=unset' "$TMP/web.trace" >/dev/null
-scheduler_pid="$(cat "$TMP/scheduler.pid")"
-if kill -0 "$scheduler_pid" 2>/dev/null; then
-    echo "The scheduler process survived after the web process exited." >&2
-    exit 1
-fi
+test -s "$TMP/scheduler.started"
+test -s "$TMP/scheduler.stopped"
 
 # The scheduler can be deliberately disabled without changing the web server.
 : > "$TMP/php.trace"
