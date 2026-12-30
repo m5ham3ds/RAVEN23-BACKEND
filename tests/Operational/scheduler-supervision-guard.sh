@@ -33,7 +33,7 @@ case "${RAVEN23_SCHEDULER_ENABLED:-true}" in
     0|false|FALSE|False|no|NO|No|off|OFF|Off) ;;
     *)
         attempts=0
-        while ! grep -Fqx 'ARGS=artisan schedule:work --no-interaction' "$PHP_TRACE" && [ "$attempts" -lt 50 ]; do
+        while ! grep -Fqx 'ARGS=artisan schedule:work --no-interaction' "$PHP_TRACE" 2>/dev/null && [ "$attempts" -lt 50 ]; do
             sleep 0.1
             attempts=$((attempts + 1))
         done
@@ -66,7 +66,7 @@ test -s "$TMP/scheduler.pid"
 env $BASE_ENV $APP_ENV_VALUES RAVEN23_SCHEDULER_ENABLED=false \
     sh "$TMP/entrypoint.sh"
 test ! -s "$TMP/php.trace"
-grep -Fx 'ARGS=run --config /etc/frankenphp/Caddyfile' "$WEB_TRACE" >/dev/null
+grep -Fx 'ARGS=run --config /etc/frankenphp/Caddyfile' "$TMP/web.trace" >/dev/null
 
 # A release migration must finish before either long-running process starts.
 : > "$TMP/php.trace"
