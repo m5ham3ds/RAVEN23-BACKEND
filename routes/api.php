@@ -81,6 +81,9 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::post('/devices/{deviceId}/restore', [AdminDevicesController::class, 'restore'])
                 ->whereUuid('deviceId')
                 ->middleware('admin.permission:devices.restore');
+            Route::delete('/devices/{deviceId}', [AdminDevicesController::class, 'destroy'])
+                ->whereUuid('deviceId')
+                ->middleware('admin.permission:devices.delete');
             Route::get('/users', [AdminOperationsController::class, 'users'])->middleware('admin.permission:users.read');
             Route::get('/users/{userId}', [AdminUserLifecycleController::class, 'show'])->whereNumber('userId')->middleware('admin.permission:users.read');
             Route::post('/users/{userId}/suspend', [AdminUserLifecycleController::class, 'suspend'])->whereNumber('userId')->middleware('admin.permission:users.suspend');

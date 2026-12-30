@@ -283,6 +283,100 @@ final class AdminDeviceAccessTest extends TestCase
         $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.restored']);
     }
 
+    public function test_admin_device_index_groups_reinstall_aliases_by_stable_fingerprint(): void
+    {
+        $ownerToken = $this->adminToken();
+        $firstUser = $this->user('stable-index-first@example.test');
+        $secondUser = $this->user('stable-index-second@example.test');
+        $firstInstall = (string) Str::uuid();
+        $secondInstall = (string) Str::uuid();
+        $fingerprint = hash('sha256', 'one-physical-android-device');
+
+        $this->registerDevice($firstUser, $firstInstall, $fingerprint);
+        $this->registerDevice($secondUser, $secondInstall, $fingerprint);
+
+        $this->withToken($ownerToken)
+            ->getJson('/api/v1/admin/devices')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.device_id', $firstInstall)
+            ->assertJsonPath('data.items.0.linked_accounts', 2)
+            ->assertJsonPath('data.items.0.installation_count', 2)
+            ->assertJsonPath('data.items.0.stable_identity_available', true);
+    }
+
+    public function test_admin_device_delete_removes_stable_aliases_sessions_and_push_subscriptions_only_after_unblock(): void
+    {
+        $ownerToken = $this->adminToken();
+        $firstUser = $this->user('device-delete-first@example.test');
+        $secondUser = $this->user('device-delete-second@example.test');
+        $firstInstall = (string) Str::uuid();
+        $secondInstall = (string) Str::uuid();
+        $fingerprint = hash('sha256', 'one-device-to-delete');
+
+        $this->registerDevice($firstUser, $firstInstall, $fingerprint);
+        $this->registerDevice($secondUser, $secondInstall, $fingerprint);
+
+        $firstUser->createToken('first-device-session');
+        $secondUser->createToken('second-device-session');
+        foreach ([[$firstUser, $firstInstall], [$secondUser, $secondInstall]] as [$user, $install]) {
+            DB::table('personal_access_tokens')
+                ->where('tokenable_id', $user->id)
+                ->update([
+                    'device_id' => $install,
+                    'device_fingerprint' => $fingerprint,
+                    'device_name' => 'Honor Android',
+                    'platform' => 'android',
+                ]);
+        }
+        DB::table('user_push_subscriptions')->insert([
+            'user_id' => $firstUser->id,
+            'provider' => 'fcm',
+            'token_hash' => hash('sha256', 'synthetic-delete-push-token'),
+            'token' => 'encrypted-test-push-token',
+            'platform' => 'android',
+            'app_version' => '5.0.0',
+            'device_id' => $firstInstall,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+            'last_seen_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$firstInstall.'/block', [
+                'reason' => 'Test blocked-state protection',
+            ])
+            ->assertOk();
+
+        $this->withToken($ownerToken)
+            ->deleteJson('/api/v1/admin/devices/'.$firstInstall)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'device_blocked');
+
+        $this->assertDatabaseCount('user_devices', 2);
+        $this->assertDatabaseCount('user_push_subscriptions', 1);
+
+        $this->withToken($ownerToken)
+            ->postJson('/api/v1/admin/devices/'.$secondInstall.'/restore')
+            ->assertOk();
+
+        $this->withToken($ownerToken)
+            ->deleteJson('/api/v1/admin/devices/'.$firstInstall)
+            ->assertOk()
+            ->assertJsonPath('data.installation_count', 2)
+            ->assertJsonPath('data.deleted_device_records', 2)
+            ->assertJsonPath('data.revoked_sessions', 2)
+            ->assertJsonPath('data.deleted_push_subscriptions', 1);
+
+        $this->assertDatabaseMissing('user_devices', ['device_fingerprint' => $fingerprint]);
+        $this->assertDatabaseMissing('personal_access_tokens', ['device_fingerprint' => $fingerprint]);
+        $this->assertDatabaseMissing('user_push_subscriptions', ['device_fingerprint' => $fingerprint]);
+        $this->assertDatabaseMissing('device_access_controls', ['device_fingerprint' => $fingerprint]);
+        $this->assertDatabaseHas('admin_audit_logs', ['event' => 'admin.device.deleted']);
+    }
+
     public function test_device_controls_require_separate_read_block_and_restore_permissions(): void
     {
         $ownerToken = $this->adminToken();

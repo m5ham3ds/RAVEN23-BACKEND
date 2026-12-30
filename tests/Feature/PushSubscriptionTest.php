@@ -50,6 +50,9 @@ class PushSubscriptionTest extends TestCase
                 'fcm_token' => $fcmToken,
                 'platform' => 'android',
                 'app_version' => '4.4.0+12',
+                'device_id' => '11111111-2222-4333-8444-555555555555',
+                'device_fingerprint' => str_repeat('a', 64),
+                'device_name' => 'Honor Android',
             ])
             ->assertOk()
             ->assertJsonPath('success', true);
@@ -59,6 +62,19 @@ class PushSubscriptionTest extends TestCase
         $this->assertSame('fcm', $stored->provider);
         $this->assertSame($fcmToken, $stored->token);
         $this->assertSame('android', $stored->platform);
+        $this->assertSame('11111111-2222-4333-8444-555555555555', $stored->device_id);
+        $this->assertSame(str_repeat('a', 64), $stored->device_fingerprint);
+        $this->assertSame('Honor Android', $stored->device_name);
+        $this->assertDatabaseHas('user_devices', [
+            'user_id' => $owner['id'],
+            'device_id' => '11111111-2222-4333-8444-555555555555',
+            'device_fingerprint' => str_repeat('a', 64),
+        ]);
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_id' => $owner['id'],
+            'device_id' => '11111111-2222-4333-8444-555555555555',
+            'device_fingerprint' => str_repeat('a', 64),
+        ]);
         $this->assertNotSame($fcmToken, DB::table('user_push_subscriptions')->value('token'));
         $this->assertSame(
             hash_hmac('sha256', 'fcm:'.$fcmToken, (string) config('app.key')),
@@ -71,11 +87,51 @@ class PushSubscriptionTest extends TestCase
                 'fcm_token' => $fcmToken,
                 'platform' => 'android',
                 'app_version' => '4.4.1',
+                'device_id' => '11111111-2222-4333-8444-555555555555',
+                'device_fingerprint' => str_repeat('a', 64),
+                'device_name' => 'Honor Android',
             ])
             ->assertOk();
 
         $this->assertDatabaseCount('user_push_subscriptions', 1);
         $this->assertSame('4.4.1', UserPushSubscription::query()->sole()->app_version);
+    }
+
+    public function test_fcm_registration_enriches_an_existing_installation_and_current_session_identity(): void
+    {
+        $owner = $this->account('identity refresh');
+        $deviceId = '33333333-4444-4555-8666-777777777777';
+        $fingerprint = hash('sha256', 'refreshed-device-identity');
+
+        $this->withToken($owner['token'])
+            ->postJson('/api/v1/devices/register', [
+                'fcm_token' => 'synthetic-fcm-registration-identity-0123456789',
+                'platform' => 'android',
+                'app_version' => '5.0.0',
+                'device_id' => $deviceId,
+                'device_fingerprint' => $fingerprint,
+                'device_name' => 'Honor Android',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('user_devices', [
+            'user_id' => $owner['id'],
+            'device_id' => $deviceId,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+        ]);
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_id' => $owner['id'],
+            'device_id' => $deviceId,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+        ]);
+        $this->assertDatabaseHas('user_push_subscriptions', [
+            'user_id' => $owner['id'],
+            'device_id' => $deviceId,
+            'device_fingerprint' => $fingerprint,
+            'device_name' => 'Honor Android',
+        ]);
     }
 
     public function test_onesignal_subscription_matches_flutter_contract_and_is_owner_scoped(): void

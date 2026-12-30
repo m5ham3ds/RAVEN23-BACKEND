@@ -14,6 +14,9 @@ class UserPushSubscription extends Model
         'token',
         'platform',
         'app_version',
+        'device_id',
+        'device_fingerprint',
+        'device_name',
         'last_seen_at',
     ];
 

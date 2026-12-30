@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 final class AdminDevicesController extends Controller
@@ -16,21 +18,35 @@ final class AdminDevicesController extends Controller
     {
         $term = trim((string) $request->query('q', ''));
 
+        // Android reinstalls can produce a new installation UUID while the
+        // app-scoped fingerprint remains stable. Group by that fingerprint
+        // when present; legacy UUID-only installations remain separate.
+        $identityExpression = "COALESCE(NULLIF(LOWER(TRIM(device_fingerprint)), ''), device_id)";
         $registered = DB::table('user_devices')
-            ->select('device_id')
-            ->selectRaw('MAX(device_fingerprint) AS device_fingerprint')
+            ->selectRaw("$identityExpression AS identity_key")
+            ->selectRaw("COALESCE(MIN(CASE WHEN device_fingerprint IS NOT NULL AND TRIM(device_fingerprint) <> '' THEN device_id END), MIN(device_id)) AS device_id")
+            ->selectRaw("MAX(NULLIF(LOWER(TRIM(device_fingerprint)), '')) AS device_fingerprint")
             ->selectRaw('MAX(device_name) AS device_name')
             ->selectRaw('MAX(platform) AS platform')
             ->selectRaw('MIN(first_seen_at) AS first_seen_at')
             ->selectRaw('MAX(last_seen_at) AS last_seen_at')
             ->selectRaw('COUNT(DISTINCT user_id) AS linked_accounts')
-            ->groupBy('device_id');
+            ->selectRaw('COUNT(DISTINCT device_id) AS installation_count')
+            ->groupByRaw($identityExpression);
+
+        $accessIdentityExpression = "COALESCE(NULLIF(LOWER(TRIM(device_fingerprint)), ''), device_id)";
+        $access = DB::table('device_access_controls')
+            ->selectRaw("$accessIdentityExpression AS identity_key")
+            ->selectRaw("CASE WHEN MAX(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END) = 1 THEN 'blocked' ELSE 'active' END AS status")
+            ->selectRaw('MAX(reason) AS reason')
+            ->selectRaw('MAX(blocked_at) AS blocked_at')
+            ->selectRaw('MAX(restored_at) AS restored_at')
+            ->groupByRaw($accessIdentityExpression);
 
         $query = DB::query()
             ->fromSub($registered, 'devices')
-            ->leftJoin('device_access_controls as access', function (JoinClause $join): void {
-                $join->on('access.device_id', '=', 'devices.device_id')
-                    ->orOn('access.device_fingerprint', '=', 'devices.device_fingerprint');
+            ->leftJoinSub($access, 'access', function (JoinClause $join): void {
+                $join->on('access.identity_key', '=', 'devices.identity_key');
             })
             ->select([
                 'devices.device_id',
@@ -40,6 +56,7 @@ final class AdminDevicesController extends Controller
                 'devices.first_seen_at',
                 'devices.last_seen_at',
                 'devices.linked_accounts',
+                'devices.installation_count',
                 'access.status AS access_status',
                 'access.reason AS block_reason',
                 'access.blocked_at',
@@ -50,7 +67,8 @@ final class AdminDevicesController extends Controller
             $pattern = '%'.mb_strtolower($term).'%';
             $query->where(function ($where) use ($pattern): void {
                 $where->whereRaw('LOWER(devices.device_id) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(devices.device_name) LIKE ?', [$pattern]);
+                    ->orWhereRaw('LOWER(devices.device_name) LIKE ?', [$pattern])
+                    ->orWhereRaw("LOWER(COALESCE(devices.device_fingerprint, '')) LIKE ?", [$pattern]);
             });
         }
 
@@ -64,6 +82,7 @@ final class AdminDevicesController extends Controller
                 'first_seen_at' => $row->first_seen_at,
                 'last_seen_at' => $row->last_seen_at,
                 'linked_accounts' => (int) $row->linked_accounts,
+                'installation_count' => (int) $row->installation_count,
                 'stable_identity_available' => is_string($row->device_fingerprint)
                     && preg_match('/^[a-f0-9]{64}$/iD', $row->device_fingerprint) === 1,
                 'access_status' => $row->access_status === 'blocked' ? 'blocked' : 'active',
@@ -221,6 +240,113 @@ final class AdminDevicesController extends Controller
                 'access_status' => 'active',
                 'stable_identity_available' => $fingerprint !== null,
             ],
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function destroy(Request $request, string $deviceId): JsonResponse
+    {
+        $registeredDevice = DB::table('user_devices')
+            ->where('device_id', $deviceId)
+            ->first();
+
+        if ($registeredDevice === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The registered device was not found.',
+            ], 404)->header('Cache-Control', 'no-store');
+        }
+
+        $fingerprint = is_string($registeredDevice->device_fingerprint ?? null)
+            ? strtolower(trim($registeredDevice->device_fingerprint))
+            : null;
+        if ($fingerprint !== null && preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+            $fingerprint = null;
+        }
+
+        $deviceIdsQuery = DB::table('user_devices')->select('device_id');
+        if ($fingerprint !== null) {
+            $deviceIdsQuery->whereRaw('LOWER(TRIM(device_fingerprint)) = ?', [$fingerprint]);
+        } else {
+            $deviceIdsQuery->where('device_id', $deviceId);
+        }
+        $deviceIds = $deviceIdsQuery->pluck('device_id')
+            ->map(static fn ($id): string => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
+        if ($deviceIds === []) {
+            $deviceIds = [$deviceId];
+        }
+
+        $matchesDevice = static function ($query) use ($deviceIds, $fingerprint): void {
+            $query->whereIn('device_id', $deviceIds);
+            if ($fingerprint !== null) {
+                $query->orWhere('device_fingerprint', $fingerprint);
+            }
+        };
+
+        // Never erase a ban through the delete action; restore it explicitly first.
+        $blocked = DB::table('device_access_controls')
+            ->where('status', 'blocked')
+            ->where($matchesDevice)
+            ->exists();
+        if ($blocked) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Restore the blocked device before deleting its registration.',
+                'code' => 'device_blocked',
+            ], 409)->header('Cache-Control', 'no-store');
+        }
+
+        $membership = $request->attributes->get('raven23_admin_membership');
+        if ($membership === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Administrator membership is required.',
+            ], 403)->header('Cache-Control', 'no-store');
+        }
+
+        $result = DB::transaction(function () use ($request, $membership, $deviceId, $deviceIds, $fingerprint, $matchesDevice): array {
+            $sessions = DB::table('personal_access_tokens')
+                ->where('tokenable_type', User::class)
+                ->where($matchesDevice)
+                ->delete();
+
+            $pushSubscriptions = Schema::hasTable('user_push_subscriptions')
+                ? DB::table('user_push_subscriptions')->where($matchesDevice)->delete()
+                : 0;
+
+            $controls = DB::table('device_access_controls')
+                ->where($matchesDevice)
+                ->delete();
+
+            $registrations = DB::table('user_devices')
+                ->where($matchesDevice)
+                ->delete();
+
+            $this->audit($request, 'admin.device.deleted', $deviceId, [
+                'stable_identity_available' => $fingerprint !== null,
+                'installation_count' => count($deviceIds),
+                'deleted_device_records' => $registrations,
+                'revoked_sessions' => $sessions,
+                'deleted_push_subscriptions' => $pushSubscriptions,
+                'deleted_access_controls' => $controls,
+            ]);
+
+            return [
+                'device_id' => $deviceId,
+                'stable_identity_available' => $fingerprint !== null,
+                'installation_count' => count($deviceIds),
+                'deleted_device_records' => $registrations,
+                'revoked_sessions' => $sessions,
+                'deleted_push_subscriptions' => $pushSubscriptions,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Device registrations and associated sessions were deleted.',
+            'data' => $result,
         ])->header('Cache-Control', 'no-store');
     }
 
