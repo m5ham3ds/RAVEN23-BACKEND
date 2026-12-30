@@ -99,7 +99,28 @@ final class FcmPushNotificationTransport implements PushNotificationTransport
             $subscription->delete();
         }
 
-        throw new RuntimeException('Firebase push delivery failed with HTTP '.$response->status().'.');
+        $diagnosticCodes = collect($details)
+            ->filter(static fn (mixed $detail): bool => is_array($detail))
+            ->flatMap(static function (array $detail): array {
+                return array_values(array_filter([
+                    $detail['errorCode'] ?? null,
+                    $detail['reason'] ?? null,
+                ], static fn (mixed $value): bool => is_string($value)
+                    && preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $value) === 1));
+            });
+
+        $diagnostics = collect([$response->json('error.status')])
+            ->filter(static fn (mixed $value): bool => is_string($value)
+                && preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $value) === 1)
+            ->merge($diagnosticCodes)
+            ->unique()
+            ->take(5)
+            ->implode('; ');
+
+        $suffix = $diagnostics !== '' ? ' ('.$diagnostics.')' : '';
+        throw new RuntimeException(
+            'Firebase push delivery failed with HTTP '.$response->status().$suffix.'.'
+        );
     }
 
     /** @return array<string, mixed> */
