@@ -596,5 +596,4 @@ class AdminAuthenticationTest extends TestCase
     {
         $this->getJson('/api/v1/admin/access')->assertUnauthorized();
     }
-
 }
