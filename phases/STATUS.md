@@ -1,6 +1,30 @@
 # الحالة التنفيذية الموحدة — RAVEN23 Backend
 
-**آخر تحديث:** 28 ديسمبر 2026
+**آخر تحديث:** 1 يناير 2027
+
+## Current-main reconciliation — ADMIN System Health Phase35
+
+**Current Backend main:** `496a00f62105bfe18784602584495f402b7b3ea7`
+
+This current-main addendum supersedes earlier dated status statements below when those statements describe an older source head or older CI state. The older phase decisions, deployment boundaries and production snapshots remain historical evidence.
+
+- Added protected `GET /api/v1/admin/system-health` under the separate `system.health.read` capability.
+- Current measured checks: admin API request, database readiness, required schema, temporary cache write/read probe, queue depth/stale pending/failed-job counts where supported, notification outbox status counts, and FCM configuration readiness.
+- Queue worker, scheduler and external third-party service health are explicitly `unmeasured` until a heartbeat or bounded server-side probe contract exists. The synchronous queue driver reports a separate worker `not_applicable` state.
+- Push reports `disabled` when the safe server setting is disabled, `healthy` only when enabled and configuration-ready, and `degraded` when enabled but incomplete. Secret values, tokens and private-key material are not returned.
+- Overall status precedence is `critical`, then `degraded`, then `unmeasured`, then `healthy`; the dashboard therefore does not call the complete system healthy while operational areas remain unmeasured.
+- Dedicated feature tests verify the reported check states and prove `dashboard.read` alone is denied while `system.health.read` succeeds.
+- Permission delegation now includes `system.health.read` and the accepted permission-count limit is updated accordingly.
+
+### Phase35 CI acceptance on the same Backend SHA
+
+- [Docker Validation #1108](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53164362353) — SUCCESS; includes SQLite feature tests, PostgreSQL integration tests, Neon PostgreSQL 18 migration rehearsal, backup/restore, rollback rehearsal, release-image provenance/SBOM and trusted release-evidence signing.
+- [Authentication Regression #730](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53164362369) — SUCCESS.
+- [Pint #852](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53164362370) — SUCCESS.
+- [Security Scan #854](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53164362325) — SUCCESS.
+
+This is source and automated-CI acceptance. It does not claim the updated Backend is deployed to Render, a live production database was changed, or external services/workers/scheduler have verified heartbeats. No production resource, record, secret or deployment setting was modified in Phase35.
+
 **Phase 20 (ADMIN release → RAVEN23 bootstrap and server update enforcement):** source implementation committed on `main`; CI and live deployment validation pending. Added a public, ETag-backed bootstrap route consuming the latest published stable Android/Android TV release; configurable 0–2160-hour grace period; delayed mandatory-update calculation; and HTTP 426 enforcement for stale builds on non-bootstrap app API routes. The bootstrap route remains reachable so an old client can learn its update URL. This source change does not by itself deploy to Render.
 **الفرع الدائم الوحيد:** `main`
 **Latest account-actions source SHA:** `071a68a70bd8ccd7b98c79ba79fa489ace88c84d`. The Render production service remains live on `cb916bffc16e830eb2f4ab279ed9c3c6f0b98ef8` (deploy `dep-dcmlmep42hec73f11m7g`, 24 December); the new fail-closed email-change guard is not deployed. Render Auto Deploy remains intentionally disabled.
