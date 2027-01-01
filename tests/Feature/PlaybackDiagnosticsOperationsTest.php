@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -70,7 +71,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             'provider_key' => 'vidking',
             'failure_category' => 'other',
             'reason_code' => 'user_exit',
-            'outcome' => 'interrupted',
+            'outcome' => 'exited',
             'network_class' => 'wifi',
             'startup_ms' => 1200,
             'watched_ms' => 300000,
@@ -124,7 +125,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             'provider_key' => 'vidking',
             'failure_category' => 'buffering',
             'reason_code' => 'route_disposed',
-            'outcome' => 'interrupted',
+            'outcome' => 'exited',
             'network_class' => 'wifi',
             'startup_ms' => 1800,
             'watched_ms' => 300000,
@@ -225,6 +226,109 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
                 'events' => [$this->payload((string) Str::uuid(), ['watched_ms' => -1])],
             ])
             ->assertUnprocessable();
+    }
+
+
+    public function test_client_v1_enums_and_occurred_at_are_accepted_and_persisted(): void
+    {
+        $user = $this->user('client-v1@example.test');
+        $this->consent($user);
+        $token = $this->token($user);
+        $occurredAt = now('UTC')->subMinutes(5);
+
+        $payload = $this->payload((string) Str::uuid(), [
+            'event_type' => 'subtitle_failure',
+            'media_type' => 'anime',
+            'provider_key' => 'quickjs',
+            'failure_category' => 'subtitles',
+            'reason_code' => 'subtitle_unavailable',
+            'outcome' => 'partial',
+            'network_class' => 'none',
+            'occurred_at' => $occurredAt->toIso8601String(),
+        ]);
+        unset($payload['startup_ms']);
+
+        $this->withToken($token)
+            ->postJson('/api/v1/diagnostics/playback', [
+                'schema_version' => 1,
+                'events' => [$payload],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.accepted', 1);
+
+        $row = DB::table('playback_diagnostic_events')->first();
+        $this->assertSame('subtitle_failure', $row->event_type);
+        $this->assertSame('anime', $row->media_type);
+        $this->assertSame('quickjs', $row->provider_key);
+        $this->assertSame('subtitles', $row->failure_category);
+        $this->assertSame('subtitle_unavailable', $row->reason_code);
+        $this->assertSame('partial', $row->outcome);
+        $this->assertSame('none', $row->network_class);
+        $this->assertNull($row->startup_ms);
+        $this->assertSame(
+            $occurredAt->timestamp,
+            CarbonImmutable::parse($row->occurred_at)->timestamp,
+        );
+    }
+
+    public function test_omitted_optional_diagnostics_fields_use_safe_storage_defaults(): void
+    {
+        $user = $this->user('optional-v1@example.test');
+        $this->consent($user);
+        $token = $this->token($user);
+
+        $payload = $this->payload((string) Str::uuid());
+        unset($payload['failure_category'], $payload['network_class'], $payload['startup_ms']);
+
+        $this->withToken($token)
+            ->postJson('/api/v1/diagnostics/playback', [
+                'schema_version' => 1,
+                'events' => [$payload],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.accepted', 1);
+
+        $row = DB::table('playback_diagnostic_events')->first();
+        $this->assertSame('other', $row->failure_category);
+        $this->assertSame('unknown', $row->network_class);
+        $this->assertNull($row->startup_ms);
+    }
+
+    public function test_rejects_event_timestamps_outside_the_fifteen_minute_clock_window(): void
+    {
+        $user = $this->user('clock-window@example.test');
+        $this->consent($user);
+        $token = $this->token($user);
+        $payload = $this->payload((string) Str::uuid(), [
+            'occurred_at' => now('UTC')->subMinutes(16)->toIso8601String(),
+        ]);
+
+        $this->withToken($token)
+            ->postJson('/api/v1/diagnostics/playback', [
+                'schema_version' => 1,
+                'events' => [$payload],
+            ])
+            ->assertUnprocessable();
+
+        $this->assertSame(0, DB::table('playback_diagnostic_events')->count());
+    }
+
+    public function test_rejects_batches_larger_than_sixteen_kib_before_validation_or_storage(): void
+    {
+        $user = $this->user('oversized-batch@example.test');
+        $this->consent($user);
+        $token = $this->token($user);
+        $payload = $this->payload((string) Str::uuid());
+
+        $this->withToken($token)
+            ->postJson('/api/v1/diagnostics/playback', [
+                'schema_version' => 1,
+                'events' => [$payload],
+                'untrusted' => str_repeat('x', 16 * 1024),
+            ])
+            ->assertStatus(413);
+
+        $this->assertSame(0, DB::table('playback_diagnostic_events')->count());
     }
 
     public function test_low_volume_aggregates_are_suppressed_and_permission_is_isolated(): void

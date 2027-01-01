@@ -1,87 +1,46 @@
 # Phase37 — Playback Diagnostics ingestion and aggregate ADMIN contract
 
-- **Status:** IN_PROGRESS — source audit and contract design only.
+- **Status:** Backend ingest, consent storage, retention and aggregate-only API implemented; cross-repository verification pending.
 - **Date:** 1 January 2027.
-- **Repository:** `m5ham3ds/RAVEN23-BACKEND`.
-- **Companion client:** `m5ham3ds/RAVEN23`.
-- **Companion console:** `m5ham3ds/RAVEN23-ADMIN`.
-- **Previous accepted phase:** Phase36 Billing & Finance.
-- **Runtime changes in this opening audit:** none.
+- **Repository:** \`m5ham3ds/RAVEN23-BACKEND\`.
+- **Companion client:** \`m5ham3ds/RAVEN23\`.
+- **Companion console:** \`m5ham3ds/RAVEN23-ADMIN\`.
 
-## Current Backend findings
+## Client-v1 API
 
-No first-party player-diagnostic ingest model, route, migration, retention policy or ADMIN aggregate endpoint exists. The existing `QueueWorkerTelemetry` is infrastructure/queue telemetry, not playback telemetry. Existing Mixpanel events do not become Backend records and are not imported.
+- \`POST /api/v1/diagnostics/playback/consent\`: authenticated non-guest account only; explicit consent version 1; revocation stops future ingest.
+- \`POST /api/v1/diagnostics/playback\`: separate active consent required. Requires top-level \`schema_version: 1\`, a batch of 1–10 typed records, at most 16 KiB, unique UUIDs, and timestamps within ±15 minutes.
+- Per-account rate ceiling is 20 event records per hour (configurable). Duplicate UUIDs are idempotent.
+- Server derives version/build/platform from validated \`X-RAVEN23-VERSION\`, \`X-RAVEN23-BUILD\` and \`X-RAVEN23-PLATFORM\` headers.
+- The strict allow-list exactly matches the RAVEN23 v1 DTO: \`occurred_at\`, finite event/media/surface/provider/failure/reason/outcome/network enumerations, and bounded integer startup/watch/buffering/count metrics. Unknown properties and nested blobs are rejected.
+- Optional \`failure_category\`, \`network_class\`, and \`startup_ms\` use safe storage defaults or null; no raw provider or network label is accepted.
+- Account identity is transiently HMAC-pseudonymized with a server secret. No account ID, email, stable device ID, content ID/title, channel ID, URL, token, raw error or Mixpanel properties are stored.
 
-## Proposed endpoints (draft only)
+## Database and retention
 
-### Client ingest
+- Consent is stored separately and can be revoked.
+- Event UUID is a primary key for idempotency.
+- Server receipt time \`created_at\` remains separate from client event time \`occurred_at\`.
+- Migration 000037 is immutable. Migration 000038 adds nullable \`occurred_at\` so already-migrated databases upgrade without rebuilding the diagnostics tables; new events always receive a validated timestamp.
+- The 30-day pruning command removes only expired event rows. Scheduler execution still needs deployment evidence in the target environment.
 
-`POST /api/v1/diagnostics/playback`
+## Aggregate-only ADMIN API
 
-- Requires a valid authenticated app account and a separate explicit opt-in preference from the client.
-- The client must not send if consent is OFF. Consent is not inferred from login, account state, device registration or Mixpanel.
-- Accept only a versioned bounded batch (initial proposed cap: 10 events or 16 KiB, whichever is reached first).
-- Require an event UUID and idempotent uniqueness; event time is bounded to a small clock-skew window.
-- Apply a dedicated per-account rate limit (initial proposed ceiling: 20 event records per hour per account; tune only after synthetic load proof).
-- Derive version/build/platform from the validated `X-RAVEN23-VERSION`, `X-RAVEN23-BUILD` and `X-RAVEN23-PLATFORM` request headers. Do not trust arbitrary client strings for these dimensions.
-- Upload failure is non-blocking and must not affect playback, navigation or authentication.
+- \`GET /api/v1/admin/support/playback/overview?days=7|30\` requires the separate \`support.playback.read\` permission.
+- A minimum cohort of 10 distinct consenting accounts is required for any summary or grouped dimension. Smaller cohorts return a suppressed response with empty groups and no raw rows.
+- Returns aggregate report counts, startup/playback/buffering/slow-start/provider/network/subtitle/decode dimensions and grouped provider, failure, version/build/platform and surface values.
+- No raw event browser, account lookup, device lookup or event-level detail endpoint exists.
 
-### ADMIN aggregates
+## Tests
 
-`GET /api/v1/admin/support/playback/overview`
+- Consent/revocation, guest rejection, UUID deduplication, trusted version headers and unknown-field rejection.
+- Client-v1 enum acceptance (including anime, quickjs, subtitle failure and partial outcome), optional field defaults and event-time persistence.
+- ±15-minute event clock-skew check, 16 KiB batch cap, 10-event batch cap and per-account rate ceiling.
+- Cohort suppression below ten distinct accounts, permission isolation from dashboard/billing, aggregate-only response and 30-day pruning.
+- Docker SQLite/PostgreSQL feature tests, Auth Regression, Pint and security scans remain required.
 
-- Requires proposed `support.playback.read`, separate from dashboard, finance, users, devices and audit permissions.
-- Returns date-windowed aggregates only: event counts, consented sample volume, app versions/build/platform, media type/surface, canonical provider, normalized failure category, startup/buffering distribution and subtitle-failure counts.
-- Does not return a raw event list, user email, user ID, stable device ID, content title/ID, channel identifier or an event payload.
-- Use a minimum cohort threshold (proposed 10 distinct consenting accounts) before exposing any dimension combination. Suppress smaller cells rather than returning a potentially identifying breakdown.
+## Remaining cross-repository work
 
-Paths and limits above are design proposals, not implemented API contracts. They must be finalized with the client and Admin tests before routes are created.
-
-## Proposed v1 allow-list
-
-Allowed fields only:
-- `schema_version`, `event_id` (UUID), `event_type` finite enum;
-- `media_type`, `surface`, `provider_key` from server/client-shared enumerations;
-- `failure_category`, `reason_code`, `outcome` from finite enumerations;
-- bounded integer `startup_ms`, `watched_ms`, `buffering_ms`, `buffer_count`, `error_count`, `source_switch_count`;
-- optional coarse `network_class`, only where it adds operational value.
-
-All unknown keys and arbitrary nested objects must be rejected, not silently persisted. No raw exception string or stack trace is accepted. Do not accept caller-supplied account/device identity or app version/build/platform fields.
-
-## Never ingest
-
-- media, stream, manifest, subtitle, scraper, proxy or provider URLs;
-- authorization headers, cookies, tokens, API keys, credentials or session IDs;
-- user email/name/username, stable device fingerprint or installation UUID;
-- TMDB ID, title, season/episode identifiers, live channel IDs, playlist IDs or search terms;
-- Mixpanel distinct ID, raw Mixpanel property map, raw error message or stack trace;
-- free-form support notes in this initial diagnostics phase.
-
-## Storage, deduplication and deletion
-
-- Prefer compact event rows with only allow-listed typed columns and bounded time fields. Never persist the original client JSON blob.
-- Use a database uniqueness constraint on event UUID and a documented replay response.
-- Use authenticated user identity transiently for authorization/throttling. If distinct-consenting-account aggregates are required, derive a keyed server-side pseudonym; never return it to the client or ADMIN. Document rotation and deletion implications before migration.
-- Draft event retention is 30 days, followed by a scheduled and testable purge. The scheduler's actual execution evidence must be part of acceptance; a configured schedule alone is not proof.
-- Aggregation windows are bounded (7/30 days), query plans are indexed and rate-limited, and small cohorts are suppressed.
-
-## Tests required
-
-- missing/false consent prevents client HTTP submission;
-- normal playback and screen navigation remain unaffected if reporting fails;
-- validation rejects unknown, nested, overlong, negative, out-of-range or forbidden properties;
-- no account/device/content/URL/token/error text reaches persistent event columns;
-- authentication, per-account throttling, duplicate UUID idempotency and event-time boundaries;
-- aggregate results group provider/category/version/platform/time correctly and suppress cohorts below threshold;
-- expiry/purge deletes records beyond retention;
-- `dashboard.read` and `billing.read` do not grant `support.playback.read`;
-- regular user tokens cannot call the Admin aggregate route;
-- Docker SQLite/PostgreSQL, auth, Pint and security gates pass.
-
-## Out of scope
-
-This phase does not add payment changes, external providers, an automatic always-on worker, a raw event browser, direct user/device lookup, live stream probing, or a helpdesk ticket lifecycle. A future ticketing feature must have a separately approved user-submitted case, privacy and operator workflow contract.
-
-## Current phase decision
-
-Phase37 is opened at audit/design only. Do not implement a migration, ingest route or Admin page until explicit client consent and the finite v1 payload are implemented together and tested.
+- RAVEN23 must synchronize explicit client consent to the Backend route and configure the reporter writer only after authentication and server consent are confirmed. Local consent remains fail-closed and separate from Mixpanel.
+- RAVEN23-ADMIN still needs a dedicated aggregate screen and permission-grant UI for \`support.playback.read\`.
+- Final RAVEN23 → Backend → ADMIN end-to-end verification remains pending.
