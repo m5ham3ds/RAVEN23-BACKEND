@@ -129,4 +129,5 @@ Schedule::command('queue-workers:prune')
 
 Schedule::command('playback-diagnostics:prune')
     ->dailyAt('04:20')
+    ->timezone('UTC')
     ->withoutOverlapping();
