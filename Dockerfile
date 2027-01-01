@@ -24,6 +24,7 @@ RUN set -eu; \
       app/Http/Controllers/Api/AuthController.php app/Http/Controllers/Api/HealthController.php \
       app/Http/Controllers/Api/AdminAuthController.php app/Http/Controllers/Api/AdminAdministratorsController.php \
       app/Http/Controllers/Api/AdminOperationsController.php app/Http/Controllers/Api/AdminReleasesController.php app/Http/Controllers/Api/AdminUserLifecycleController.php app/Http/Controllers/Api/AdminAnnouncementController.php app/Http/Controllers/Api/AdminRuntimeSettingsController.php app/Http/Controllers/Api/UserAnnouncementController.php \
+      app/Http/Controllers/Api/SupportTicketController.php app/Http/Controllers/Api/AdminSupportTicketController.php \
       app/Http/Middleware/RequireActiveUserAccount.php app/Http/Middleware/PlatformAvailability.php \
       app/Http/Middleware/AuthenticateAdminSession.php \
       app/Http/Controllers/Api/AccountStateSyncController.php \
@@ -31,10 +32,10 @@ RUN set -eu; \
       app/Http/Middleware/RequestCorrelationId.php app/Providers/AppServiceProvider.php \
       app/Models/UserProfile.php app/Models/UserPreference.php app/Models/UserDevice.php \
       app/Models/UserMedia.php app/Jobs/DeletePrivateObjectJob.php app/Jobs/DeliverNotificationOutboxJob.php app/Http/Controllers/Api/UserMediaController.php app/Console/Commands/CleanupOrphanedPrivateMedia.php app/Console/Commands/DispatchPendingNotificationOutbox.php \
-      app/Console/Commands/NotificationOutboxStatus.php \
+      app/Console/Commands/NotificationOutboxStatus.php app/Console/Commands/PruneSupportTickets.php \
       app/Contracts/Notifications/NotificationOutboxTransport.php app/Contracts/Notifications/PushNotificationTransport.php app/Services/Notifications/DisabledPushNotificationTransport.php app/Services/Notifications/NotificationOutboxService.php app/Services/Notifications/LaravelNotificationOutboxTransport.php \
       database/migrations/2026_11_23_000014_create_user_media_table.php database/migrations/2026_11_24_000015_create_notification_outbox_table.php \
-      config/cors.php config/security.php config/notifications.php \
+      config/cors.php config/security.php config/notifications.php config/support_tickets.php \
       app/Support/GoogleIdTokenVerifier.php app/Support/Raven23AuthSchema.php \
       database/migrations/0001_01_01_000000_create_users_table.php \
       database/migrations/2026_11_18_000001_add_raven23_auth_fields_to_users.php \
@@ -50,7 +51,7 @@ RUN set -eu; \
       tests/Feature/AccountStateSyncTest.php \
       tests/Feature/UserDataFoundationMigrationTest.php \
       tests/Feature/LaravelFoundationTest.php tests/Feature/RuntimeHealthTest.php \
-      tests/Feature/SecurityResponseTest.php tests/Feature/QueuedNotificationsTest.php tests/Fixtures/IdempotentNotificationOutboxTransportFake.php tests/Fixtures/TransientFailingNotificationOutboxTransportFake.php tests/Feature/PrivateObjectStorageTest.php tests/Feature/UserMediaTest.php \
+      tests/Feature/SecurityResponseTest.php tests/Feature/SupportTicketsTest.php tests/Feature/SupportTicketRetentionTest.php tests/Feature/QueuedNotificationsTest.php tests/Fixtures/IdempotentNotificationOutboxTransportFake.php tests/Fixtures/TransientFailingNotificationOutboxTransportFake.php tests/Feature/PrivateObjectStorageTest.php tests/Feature/UserMediaTest.php \
       app/Services/Storage/PrivateMediaMigrationVerifier.php tests/Feature/PrivateMediaMigrationVerifierTest.php \
       app/Services/Storage/PrivateMediaMigrationManifestBuilder.php tests/Feature/PrivateMediaMigrationManifestBuilderTest.php \
       app/Services/Storage/PrivateMediaMigrationJournal.php app/Services/Storage/PrivateMediaMigrationSnapshotService.php \
@@ -58,6 +59,7 @@ RUN set -eu; \
       database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
       database/migrations/2026_12_25_000028_create_admin_access_tables.php \
       database/migrations/2026_12_26_000029_create_admin_releases_table.php database/migrations/2026_12_26_000030_create_admin_operational_tables.php \
+      database/migrations/2027_01_02_000039_create_support_ticket_tables.php \
       tests/Feature/AdminOperationsTest.php \
       tests/Feature/AdminAuthenticationTest.php \
       database/migrations/2026_12_25_000027_create_user_account_state_documents.php \
