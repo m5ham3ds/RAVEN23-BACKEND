@@ -205,12 +205,36 @@ class UserMediaTest extends TestCase
             ])
             ->assertUnprocessable();
 
-        $this->withToken($account['token'])
-            ->post('/api/v1/user/media', [
-                'purpose' => 'attachment',
-                'file' => UploadedFile::fake()->createWithContent('large.txt', str_repeat('x', 10 * 1024 * 1024 + 1)),
-            ])
-            ->assertUnprocessable();
+        $largePath = tempnam(sys_get_temp_dir(), 'raven23-large-upload-');
+        $this->assertNotFalse($largePath);
+
+        $stream = fopen($largePath, 'wb');
+        $this->assertIsResource($stream);
+        $chunk = str_repeat('x', 64 * 1024);
+        $remaining = 10 * 1024 * 1024 + 1;
+
+        try {
+            while ($remaining > 0) {
+                $length = min(strlen($chunk), $remaining);
+                $written = fwrite($stream, substr($chunk, 0, $length));
+                $this->assertNotFalse($written);
+                $this->assertGreaterThan(0, $written);
+                $remaining -= $written;
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        try {
+            $this->withToken($account['token'])
+                ->post('/api/v1/user/media', [
+                    'purpose' => 'attachment',
+                    'file' => new UploadedFile($largePath, 'large.txt', 'text/plain', null, true),
+                ])
+                ->assertUnprocessable();
+        } finally {
+            @unlink($largePath);
+        }
 
         $this->assertDatabaseCount('user_media', 0);
     }
