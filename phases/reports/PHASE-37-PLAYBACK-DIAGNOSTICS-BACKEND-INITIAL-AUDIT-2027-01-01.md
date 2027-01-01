@@ -1,6 +1,6 @@
 # Phase37 Backend initial audit — 1 January 2027
 
-**Status:** IN_PROGRESS — audit/design only; no Backend runtime code changed.
+**Status:** ACCEPTED — this file is the historical initial audit; implementation and Backend CI acceptance are recorded below.
 
 ## Source review
 
@@ -29,3 +29,14 @@ Phase36 implementation SHA `1a34742360bb04821ff103e2a3a027a8553867a8` passed Doc
 ## Next
 
 Finalize the typed allow-list with the client and ADMIN, implement explicit opt-in and client redaction first, then build authenticated ingest, retention, aggregate API and UI. Cross-repository HTTP tests must prove the consent and privacy boundary end-to-end.
+
+## Final implementation and CI acceptance — 1 January 2027
+
+Accepted Backend source SHA: \`cd2c09b5f6dd7fe2d7ef4fe4123456045ecea253\`.
+
+- Docker / Neon PostgreSQL rehearsal #1124 passed (32/32 steps).
+- Auth Regression #746, Pint #868 and Security #870 passed.
+- Client v1 ingestion now accepts only the shared typed allow-list, requires explicit authenticated non-guest consent, validates event time and bounded batch/metrics, deduplicates UUIDs, rate-limits, stores only pseudonymous account hashes and expires rows after 30 days.
+- Migration 000037 was restored unchanged; the additive migration 000038 stores client event time for already-existing installations.
+- ADMIN aggregate API remains separately protected by \`support.playback.read\` and suppresses cohorts below ten distinct consenting accounts.
+- Client and ADMIN companion CI gates passed. Production target migration, scheduler execution, hash-key configuration and actual deployed telemetry remain separate rollout checks.
