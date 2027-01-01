@@ -29,7 +29,7 @@ class AdminBillingController
             ->values();
 
         $walletSummary = DB::table('user_wallets')
-            ->selectRaw('COUNT(*) AS total, SUM(CASE WHEN frozen = 1 THEN 1 ELSE 0 END) AS frozen, SUM(CASE WHEN status <> ? THEN 1 ELSE 0 END) AS inactive', ['active'])
+            ->selectRaw('COUNT(*) AS total, SUM(CASE WHEN frozen = true THEN 1 ELSE 0 END) AS frozen, SUM(CASE WHEN status <> ? THEN 1 ELSE 0 END) AS inactive', ['active'])
             ->first();
 
         $transactions = DB::table('wallet_transactions as transaction')
