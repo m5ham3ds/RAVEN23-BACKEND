@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -102,9 +103,12 @@ final class SupportTicketsTest extends TestCase
         $otherToken = $this->userToken($this->user('second-owner@example.test'));
         $ticketId = $this->createTicket($ownerToken);
 
+        Auth::forgetGuards();
         $this->withToken($otherToken)->getJson('/api/v1/support/tickets')
             ->assertOk()->assertJsonPath('data.items', []);
+        Auth::forgetGuards();
         $this->withToken($otherToken)->getJson('/api/v1/support/tickets/'.$ticketId)->assertNotFound();
+        Auth::forgetGuards();
         $this->withToken($otherToken)->postJson('/api/v1/support/tickets/'.$ticketId.'/messages', [
             'message' => 'Attempted unauthorized reply.',
         ])->assertNotFound();
