@@ -275,7 +275,16 @@ class AdminAuthController extends Controller
                 ->where('status', 'active')
                 ->first();
 
-            if ($membership !== null) {
+            $membershipCanAuthenticate = $membership !== null
+                && (
+                    (bool) $membership->mfa_enabled === false
+                    || (
+                        $membership->mfa_confirmed_at !== null
+                        && filled($membership->mfa_secret)
+                    )
+                );
+
+            if ($membershipCanAuthenticate) {
                 $canAccessAdmin = $membership->role !== 'owner'
                     || (int) DB::table('admin_owner_registry')
                         ->where('id', 1)

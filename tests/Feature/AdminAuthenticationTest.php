@@ -592,6 +592,36 @@ class AdminAuthenticationTest extends TestCase
         $this->assertDatabaseCount('admin_sessions', 0);
     }
 
+    public function test_admin_access_requires_a_usable_optional_mfa_configuration(): void
+    {
+        $user = $this->user('mfa-capability@example.test');
+        $membershipId = $this->membership(
+            $user,
+            'administrator',
+            ['dashboard.read'],
+            null,
+            true,
+        );
+        $token = $user->createToken('raven23-android')->plainTextToken;
+
+        // Enabled MFA without an enrolled secret cannot complete admin login.
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', false);
+
+        $secret = app(AdminTotp::class)->generateSecret();
+        DB::table('admin_memberships')->where('id', $membershipId)->update([
+            'mfa_secret' => Crypt::encryptString($secret),
+            'mfa_confirmed_at' => now(),
+        ]);
+
+        // A properly enrolled factor can proceed through the normal admin MFA challenge.
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', true);
+        $this->assertDatabaseCount('admin_sessions', 0);
+    }
+
     public function test_admin_access_probe_requires_an_authenticated_user_session(): void
     {
         $this->getJson('/api/v1/admin/access')->assertUnauthorized();
