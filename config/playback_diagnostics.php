@@ -8,5 +8,4 @@ return [
     'minimum_cohort' => 10,
     'max_batch_size' => 10,
     'max_records_per_hour' => 20,
-    'requests_per_hour' => 12,
 ];
