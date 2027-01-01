@@ -101,7 +101,7 @@ class AdminBillingController
             $query->where(function ($where) use ($pattern): void {
                 $where->whereRaw('LOWER(users.name) LIKE ?', [$pattern])
                     ->orWhereRaw('LOWER(users.email) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(wallet.id) LIKE ?', [$pattern]);
+                    ->orWhereRaw('LOWER(CAST(wallet.id AS TEXT)) LIKE ?', [$pattern]);
             });
         }
 
