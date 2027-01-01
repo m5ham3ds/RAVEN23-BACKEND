@@ -248,7 +248,7 @@ class AdminOperationsController extends Controller
         $databaseStatus = 'available';
         try {
             DB::select('SELECT 1');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $databaseStatus = 'unavailable';
         }
 
