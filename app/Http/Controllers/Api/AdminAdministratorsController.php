@@ -13,6 +13,7 @@ class AdminAdministratorsController extends Controller
 {
     private const PERMISSIONS = [
         'dashboard.read',
+        'system.health.read',
         'users.read',
         'users.suspend',
         'users.restore',
@@ -84,7 +85,7 @@ class AdminAdministratorsController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email:rfc', 'max:230'],
-            'permissions' => ['required', 'array', 'max:30'],
+            'permissions' => ['required', 'array', 'max:31'],
             'permissions.*' => ['required', 'string', 'distinct'],
         ]);
 
@@ -171,7 +172,7 @@ class AdminAdministratorsController extends Controller
     public function updatePermissions(Request $request, int $administrator): JsonResponse
     {
         $data = $request->validate([
-            'permissions' => ['required', 'array', 'max:30'],
+            'permissions' => ['required', 'array', 'max:31'],
             'permissions.*' => ['required', 'string', 'distinct'],
         ]);
         $permissions = array_values(array_unique($data['permissions']));

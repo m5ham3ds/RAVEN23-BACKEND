@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminPushCampaignService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class AdminOperationsController extends Controller
 {
@@ -275,6 +278,232 @@ class AdminOperationsController extends Controller
                     ['name' => 'Push provider', 'value' => (string) config('services.raven23_push.provider', 'none')],
                     ['name' => 'Server time', 'value' => now()->toIso8601String()],
                 ],
+            ],
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function systemHealth(): JsonResponse
+    {
+        $readinessResponse = app(HealthController::class)->readiness();
+        $readiness = $readinessResponse->getData(true);
+        $readinessChecks = is_array($readiness['checks'] ?? null) ? $readiness['checks'] : [];
+
+        $databaseReady = ($readinessChecks['database'] ?? null) === 'ok';
+        $schemaReady = ($readinessChecks['schema'] ?? null) === 'ready';
+
+        $checks = [
+            [
+                'key' => 'application',
+                'status' => 'healthy',
+                'summary' => 'The protected ADMIN API request is being served.',
+                'metrics' => [],
+            ],
+            [
+                'key' => 'database',
+                'status' => $databaseReady ? 'healthy' : 'critical',
+                'summary' => $databaseReady
+                    ? 'The configured database accepted a readiness query.'
+                    : 'The database readiness query failed.',
+                'metrics' => ['connected' => $databaseReady],
+            ],
+            [
+                'key' => 'schema',
+                'status' => $schemaReady ? 'healthy' : 'degraded',
+                'summary' => $schemaReady
+                    ? 'Required application tables and columns passed the readiness check.'
+                    : 'The readiness check found an incomplete or unavailable schema.',
+                'metrics' => ['ready' => $schemaReady],
+            ],
+        ];
+
+        $cacheKey = null;
+        $cacheStore = null;
+        $cacheReady = false;
+        try {
+            $cacheStore = Cache::store();
+            $cacheKey = 'raven23:admin-health:'.bin2hex(random_bytes(12));
+            $probeValue = bin2hex(random_bytes(12));
+            $cacheStore->put($cacheKey, $probeValue, now()->addSeconds(15));
+            $cacheReady = hash_equals($probeValue, (string) $cacheStore->get($cacheKey, ''));
+        } catch (Throwable) {
+            $cacheReady = false;
+        } finally {
+            if ($cacheKey !== null && $cacheStore !== null) {
+                try {
+                    $cacheStore->forget($cacheKey);
+                } catch (Throwable) {
+                    // The short-lived probe key expires even if cleanup fails.
+                }
+            }
+        }
+
+        $checks[] = [
+            'key' => 'cache',
+            'status' => $cacheReady ? 'healthy' : 'degraded',
+            'summary' => $cacheReady
+                ? 'The configured cache store passed a temporary write/read probe.'
+                : 'The configured cache store did not pass its temporary write/read probe.',
+            'metrics' => ['driver' => (string) config('cache.default', 'unknown')],
+        ];
+
+        $queueDriver = (string) config('queue.default', 'unknown');
+        $queueStatus = 'unmeasured';
+        $queueSummary = 'The configured queue driver has no metrics adapter in this health endpoint.';
+        $queueMetrics = ['driver' => $queueDriver];
+
+        if ($queueDriver === 'sync') {
+            $queueStatus = 'healthy';
+            $queueSummary = 'The sync queue executes jobs inline and does not require a separate worker.';
+            $queueMetrics['pending_jobs'] = null;
+            $queueMetrics['failed_jobs'] = null;
+        } elseif ($queueDriver === 'database') {
+            try {
+                if (! Schema::hasTable('jobs')) {
+                    throw new \RuntimeException('The database jobs table is missing.');
+                }
+
+                $pendingJobs = DB::table('jobs')->whereNull('reserved_at')->count();
+                $oldestAvailable = DB::table('jobs')
+                    ->whereNull('reserved_at')
+                    ->min('available_at');
+                $failedJobs = Schema::hasTable('failed_jobs')
+                    ? DB::table('failed_jobs')->count()
+                    : null;
+                $stalePending = $oldestAvailable !== null
+                    && (int) $oldestAvailable <= now()->subMinutes(15)->timestamp;
+
+                $queueStatus = ($failedJobs ?? 0) > 0 || $stalePending
+                    ? 'degraded'
+                    : 'healthy';
+                $queueSummary = $queueStatus === 'healthy'
+                    ? 'Database queue tables are available and no aged pending work or failed jobs were detected.'
+                    : 'The database queue has failed jobs or pending work older than 15 minutes.';
+                $queueMetrics += [
+                    'pending_jobs' => (int) $pendingJobs,
+                    'failed_jobs' => $failedJobs === null ? null : (int) $failedJobs,
+                    'oldest_pending_at' => $oldestAvailable === null
+                        ? null
+                        : now()->setTimestamp((int) $oldestAvailable)->toIso8601String(),
+                ];
+            } catch (Throwable) {
+                $queueStatus = 'critical';
+                $queueSummary = 'The database queue could not be inspected.';
+            }
+        }
+
+        $checks[] = [
+            'key' => 'queue',
+            'status' => $queueStatus,
+            'summary' => $queueSummary,
+            'metrics' => $queueMetrics,
+        ];
+
+        $workerApplicable = $queueDriver !== 'sync';
+        $checks[] = [
+            'key' => 'queue_worker',
+            'status' => $workerApplicable ? 'unmeasured' : 'not_applicable',
+            'summary' => $workerApplicable
+                ? 'No worker-heartbeat contract is configured; queue depth does not prove a worker is online.'
+                : 'A separate worker is not required by the sync queue driver.',
+            'metrics' => [],
+        ];
+
+        $checks[] = [
+            'key' => 'scheduler',
+            'status' => 'unmeasured',
+            'summary' => 'No scheduler heartbeat or last-run record is configured for verification.',
+            'metrics' => [],
+        ];
+
+        try {
+            if (! Schema::hasTable('notification_outbox')) {
+                throw new \RuntimeException('The notification outbox table is unavailable.');
+            }
+
+            $notificationCounts = DB::table('notification_outbox')
+                ->selectRaw('status, COUNT(*) AS total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->map(static fn ($value): int => (int) $value)
+                ->all();
+            $failedNotifications = (int) ($notificationCounts['failed'] ?? 0);
+
+            $checks[] = [
+                'key' => 'notifications',
+                'status' => $failedNotifications > 0 ? 'degraded' : 'healthy',
+                'summary' => $failedNotifications > 0
+                    ? 'The notification outbox contains failed deliveries that need review.'
+                    : 'The notification outbox is queryable and contains no failed deliveries.',
+                'metrics' => [
+                    'pending' => (int) ($notificationCounts['pending'] ?? 0),
+                    'processing' => (int) ($notificationCounts['processing'] ?? 0),
+                    'sent' => (int) ($notificationCounts['sent'] ?? 0),
+                    'failed' => $failedNotifications,
+                ],
+            ];
+        } catch (Throwable) {
+            $checks[] = [
+                'key' => 'notifications',
+                'status' => 'degraded',
+                'summary' => 'The notification outbox could not be inspected.',
+                'metrics' => [],
+            ];
+        }
+
+        try {
+            $pushReadiness = app(AdminPushCampaignService::class)->readinessStatus();
+            $pushEnabled = (bool) ($pushReadiness['enabled'] ?? false);
+            $pushReady = (bool) ($pushReadiness['ready'] ?? false);
+            $pushStatus = ! $pushEnabled
+                ? 'disabled'
+                : ($pushReady ? 'healthy' : 'degraded');
+
+            $checks[] = [
+                'key' => 'push',
+                'status' => $pushStatus,
+                'summary' => ! $pushEnabled
+                    ? 'Push delivery is intentionally disabled by the current server configuration.'
+                    : ($pushReady
+                        ? 'The configured FCM sender passed its configuration-readiness checks.'
+                        : 'Push delivery is enabled but its configuration is incomplete.'),
+                'metrics' => [
+                    'enabled' => $pushEnabled,
+                    'ready' => $pushReady,
+                    'provider' => (string) ($pushReadiness['provider'] ?? 'unknown'),
+                    'dispatch_driver' => (string) ($pushReadiness['dispatch_driver'] ?? 'unknown'),
+                    'missing_requirements' => array_values(array_filter(
+                        is_array($pushReadiness['missing'] ?? null) ? $pushReadiness['missing'] : [],
+                        'is_string',
+                    )),
+                ],
+            ];
+        } catch (Throwable) {
+            $checks[] = [
+                'key' => 'push',
+                'status' => 'degraded',
+                'summary' => 'Push readiness could not be evaluated.',
+                'metrics' => [],
+            ];
+        }
+
+        $checks[] = [
+            'key' => 'external_services',
+            'status' => 'unmeasured',
+            'summary' => 'Scraper, TMDB, subtitle and other external integrations do not yet expose an approved server-side health-probe contract.',
+            'metrics' => [],
+        ];
+
+        $statuses = array_column($checks, 'status');
+        $overallStatus = in_array('critical', $statuses, true)
+            ? 'critical'
+            : (in_array('degraded', $statuses, true) ? 'degraded' : 'healthy');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'overall_status' => $overallStatus,
+                'generated_at' => now()->toIso8601String(),
+                'checks' => $checks,
             ],
         ])->header('Cache-Control', 'no-store');
     }

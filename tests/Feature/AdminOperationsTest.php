@@ -421,6 +421,48 @@ final class AdminOperationsTest extends TestCase
         $this->assertSame('2.0.0', $metadata['version']);
     }
 
+    public function test_system_health_reports_verified_checks_and_unmeasured_services_honestly(): void
+    {
+        config([
+            'services.raven23_push.enabled' => false,
+            'services.raven23_push.provider' => 'none',
+        ]);
+        $adminToken = $this->adminToken();
+
+        $response = $this->withToken($adminToken)
+            ->getJson('/api/v1/admin/system-health')
+            ->assertOk()
+            ->assertJsonPath('data.overall_status', 'healthy');
+
+        $checks = collect($response->json('data.checks'))->keyBy('key');
+        $this->assertSame('healthy', $checks['application']['status']);
+        $this->assertSame('healthy', $checks['database']['status']);
+        $this->assertSame('healthy', $checks['schema']['status']);
+        $this->assertSame('healthy', $checks['cache']['status']);
+        $this->assertSame('healthy', $checks['queue']['status']);
+        $this->assertSame('not_applicable', $checks['queue_worker']['status']);
+        $this->assertSame('unmeasured', $checks['scheduler']['status']);
+        $this->assertSame('healthy', $checks['notifications']['status']);
+        $this->assertSame('disabled', $checks['push']['status']);
+        $this->assertSame('unmeasured', $checks['external_services']['status']);
+        $this->assertArrayNotHasKey('service_account_json', $checks['push']['metrics']);
+        $this->assertArrayNotHasKey('private_key', $checks['push']['metrics']);
+    }
+
+    public function test_system_health_requires_its_dedicated_read_permission(): void
+    {
+        $dashboardOnlyToken = $this->limitedAdminToken(['dashboard.read']);
+        $this->withToken($dashboardOnlyToken)
+            ->getJson('/api/v1/admin/system-health')
+            ->assertForbidden();
+
+        $healthReaderToken = $this->limitedAdminToken(['system.health.read']);
+        $this->withToken($healthReaderToken)
+            ->getJson('/api/v1/admin/system-health')
+            ->assertOk()
+            ->assertJsonPath('data.checks.0.key', 'application');
+    }
+
     private function limitedAdminToken(array $permissions): string
     {
         $user = $this->user('limited-'.Str::lower(Str::random(10)).'@example.test');

@@ -73,6 +73,8 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
             Route::get('/overview', [AdminOperationsController::class, 'overview'])
                 ->middleware('admin.permission:dashboard.read');
+            Route::get('/system-health', [AdminOperationsController::class, 'systemHealth'])
+                ->middleware('admin.permission:system.health.read');
             Route::get('/devices', [AdminDevicesController::class, 'index'])
                 ->middleware('admin.permission:devices.read');
             Route::post('/devices/{deviceId}/block', [AdminDevicesController::class, 'block'])
