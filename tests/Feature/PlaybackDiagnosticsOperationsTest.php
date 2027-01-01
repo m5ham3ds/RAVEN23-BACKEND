@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -408,8 +409,16 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             $this->event((string) Str::uuid(), $hash, ['created_at' => now('UTC')->subDays(29)]),
         ]);
 
+        Log::spy();
+
         $this->artisan('playback-diagnostics:prune')->assertExitCode(0);
         $this->assertSame(1, DB::table('playback_diagnostic_events')->count());
+        Log::shouldHaveReceived('info')
+            ->once()
+            ->with('Playback diagnostics retention completed.', [
+                'deleted_records' => 1,
+                'retention_days' => 30,
+            ]);
     }
 
     public function test_batch_is_capped_at_ten_reports_and_rate_limit_is_per_account(): void
