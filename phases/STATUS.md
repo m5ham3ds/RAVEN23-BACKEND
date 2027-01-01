@@ -2,7 +2,38 @@
 
 **آخر تحديث:** 1 يناير 2027
 
-## Current-main reconciliation — ADMIN System Health Phase35
+## Current-main reconciliation — ADMIN Billing & Finance Phase36 (accepted)
+
+**Current Backend main:** `1a34742360bb04821ff103e2a3a027a8553867a8`.
+
+Phase36 adds authenticated, read-only administrative finance endpoints consumed by RAVEN23-ADMIN:
+
+- Five `GET /api/v1/admin/billing/*` endpoints: overview, wallets, wallet transactions, Plus entitlements and append-only subscription-event history.
+- Every route requires the dedicated `billing.read` capability. `dashboard.read` alone is denied; ordinary user Sanctum tokens do not authenticate as ADMIN.
+- Financial amounts remain integer cents and are aggregated by currency, never summed across currencies. Lists are bounded and paginated; responses set `Cache-Control: no-store`.
+- Idempotency keys, payload hashes and event hashes are not projected to the ADMIN client.
+- Purchases remain disabled under Phase09/D-050/D-051. Top-ups, payment settlement, coupons and automatic renewal are explicitly reported unavailable. No balance-write, refund, settlement, webhook or ledger-delete route was added.
+
+### Phase36 CI acceptance on the same Backend SHA
+
+- [Docker Validation #1114](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53169182009) — SUCCESS. SQLite suite: 188 passed / 2,070 assertions; PostgreSQL: 45 passed / 773 assertions (2 optional skips). All four `AdminBillingOperationsTest` cases passed. PostgreSQL 18 migration rehearsal, encrypted/full-schema synthetic restore, non-root readiness/PHP asset block, isolated rollback traffic switch, SHA-bound provenance/SBOM and trusted-main signed release manifest all passed.
+- [Authentication Regression #736](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53169182016) — SUCCESS.
+- [Pint #858](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53169182057) — SUCCESS.
+- [Security Scan #860](https://github.com/m5ham3ds/RAVEN23-BACKEND/actions/runs/53169182048) — SUCCESS.
+
+### Root causes fixed during Phase36 CI
+
+- Quoted the reserved SQL alias `transaction` inside raw aggregate/reference expressions, resolving the SQLite/PostgreSQL HTTP 500s.
+- Corrected the test's entitlement revision from 4 to 5 because applying the subscription-ledger event advances the materialized projection revision.
+- Earlier Pint/Security/Docker failures were on intermediate commits; final four workflows passed on the exact accepted SHA.
+
+This is source/CI acceptance only. No Render deployment, production Neon migration, live balance operation, secret update or production resource mutation was performed.
+
+Specification and evidence: `phases/PHASE-36-ADMIN-BILLING-READ-API-2027-01-01.md` and `phases/reports/PHASE-36-ADMIN-BILLING-READ-API-ACCEPTANCE-2027-01-01.md`.
+
+---
+
+## Historical current-main reconciliation — ADMIN System Health Phase35
 
 **Current Backend main:** `496a00f62105bfe18784602584495f402b7b3ea7`
 

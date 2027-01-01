@@ -1,7 +1,7 @@
 # مساحة مراحل تطوير RAVEN23 Backend
 
-> **Current main snapshot — 1 January 2027:** `496a00f62105bfe18784602584495f402b7b3ea7`. The D4 SHA and CI tuple below remain the historical acceptance point for Phase12A D4, not the current repository head.
-> **Current integrated ADMIN System Health contract:** protected `GET /api/v1/admin/system-health`, permission `system.health.read`, accepted on Docker #1108, Authentication #730, Pint #852 and Security #854. See `STATUS.md` and `reports/PHASE-ADMIN-SYSTEM-HEALTH-API-2027-01-01.md`.
+> **Current main snapshot — 1 January 2027:** `1a34742360bb04821ff103e2a3a027a8553867a8` — Phase36 Billing & Finance API accepted on Backend CI.
+> **Current integrated ADMIN contracts:** protected `GET /api/v1/admin/system-health` (`system.health.read`) and five read-only `GET /api/v1/admin/billing/*` endpoints (`billing.read`). Billing API CI #1114/#736/#858/#860 — all SUCCESS. See `STATUS.md`, the Phase35 health report and `PHASE-36-ADMIN-BILLING-READ-API-2027-01-01.md`.
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
@@ -50,7 +50,7 @@
 
 راجع `STATUS.md` بوصفه سجل الحالة الحاكم؛ أضيفت إليه مقدمة Current-main reconciliation بتاريخ 1 يناير 2027، بينما تبقى الفقرات الأقدم أدلة تاريخية. D4 bounded RecentlyWatched pull أصبحت CI-ACCEPTED على SHA `63de2a07e94c907905bb7e341884f6bca6170876`؛ Docker #816 وSecurity #562 وAuthentication #438 وPint #560 نجحت على SHA نفسه، مع trusted-main signing وrollback. D1/D2/D3/D4 backend slices مقبولة؛ Phase12A الكلية تبقى IN_PROGRESS بسبب D5 device-wide barrier/manifest/delta وowner re-key/Firebase exchange المحجوبة بـD-054 وقرارات الهوية. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة.
 
-`main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
+`main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. Phase36 Billing & Finance API accepted on `1a34742360bb04821ff103e2a3a027a8553867a8`: dedicated `billing.read`, read-only wallet/transaction/Plus/event resources, per-currency integer accounting, all four Backend CI gates green. No payment provider, top-up, settlement, coupon, refund, auto-renewal or balance-write capability was introduced. See `PHASE-36-ADMIN-BILLING-READ-API-2027-01-01.md` and its report. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
 
 ## قواعد هذا المجلد
 
