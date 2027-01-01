@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Throwable;
 
 class AdminOperationsController extends Controller
@@ -359,7 +360,7 @@ class AdminOperationsController extends Controller
         } elseif ($queueDriver === 'database') {
             try {
                 if (! Schema::hasTable('jobs')) {
-                    throw new \RuntimeException('The database jobs table is missing.');
+                    throw new RuntimeException('The database jobs table is missing.');
                 }
 
                 $pendingJobs = DB::table('jobs')->whereNull('reserved_at')->count();
@@ -417,7 +418,7 @@ class AdminOperationsController extends Controller
 
         try {
             if (! Schema::hasTable('notification_outbox')) {
-                throw new \RuntimeException('The notification outbox table is unavailable.');
+                throw new RuntimeException('The notification outbox table is unavailable.');
             }
 
             $notificationCounts = DB::table('notification_outbox')
