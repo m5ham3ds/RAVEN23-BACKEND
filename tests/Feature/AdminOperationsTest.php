@@ -432,7 +432,7 @@ final class AdminOperationsTest extends TestCase
         $response = $this->withToken($adminToken)
             ->getJson('/api/v1/admin/system-health')
             ->assertOk()
-            ->assertJsonPath('data.overall_status', 'healthy');
+            ->assertJsonPath('data.overall_status', 'unmeasured');
 
         $checks = collect($response->json('data.checks'))->keyBy('key');
         $this->assertSame('healthy', $checks['application']['status']);

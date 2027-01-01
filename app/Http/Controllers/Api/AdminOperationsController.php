@@ -497,7 +497,9 @@ class AdminOperationsController extends Controller
         $statuses = array_column($checks, 'status');
         $overallStatus = in_array('critical', $statuses, true)
             ? 'critical'
-            : (in_array('degraded', $statuses, true) ? 'degraded' : 'healthy');
+            : (in_array('degraded', $statuses, true)
+                ? 'degraded'
+                : (in_array('unmeasured', $statuses, true) ? 'unmeasured' : 'healthy'));
 
         return response()->json([
             'success' => true,
