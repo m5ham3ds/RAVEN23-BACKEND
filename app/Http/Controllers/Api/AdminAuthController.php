@@ -258,6 +258,37 @@ class AdminAuthController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
+    /**
+     * Safe, credential-less capability check for the authenticated RAVEN23
+     * account. This never creates an administrator session or returns
+     * membership details; it mirrors the membership and owner checks required
+     * before the ADMIN app can use its own session.
+     */
+    public function access(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $canAccessAdmin = false;
+
+        if ($user instanceof User && $this->isVerifiedUser($user)) {
+            $membership = DB::table('admin_memberships')
+                ->where('user_id', $user->getKey())
+                ->where('status', 'active')
+                ->first();
+
+            if ($membership !== null) {
+                $canAccessAdmin = $membership->role !== 'owner'
+                    || (int) DB::table('admin_owner_registry')
+                        ->where('id', 1)
+                        ->value('user_id') === (int) $user->getKey();
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'can_access_admin' => $canAccessAdmin,
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function me(Request $request): JsonResponse
     {
         return response()->json([

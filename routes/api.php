@@ -193,6 +193,7 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
         Route::post('/user/announcements/{announcement}/read', [UserAnnouncementController::class, 'read'])->whereUuid('announcement');
         Route::get('/wallet', [WalletController::class, 'show']);
         Route::get('/wallet/transactions', [WalletController::class, 'transactions']);
+        Route::get('/admin/access', [AdminAuthController::class, 'access'])->middleware('throttle:30,1');
         Route::get('/user/profile', [AuthController::class, 'profile']);
         Route::put('/user/profile', [AuthController::class, 'updateProfile']);
         Route::get('/user/preferences', [AuthController::class, 'preferences']);

@@ -534,4 +534,67 @@ class AdminAuthenticationTest extends TestCase
             'password' => 'anything',
         ])->assertNotFound();
     }
+
+    public function test_regular_raven23_session_can_check_admin_access_without_receiving_an_admin_session(): void
+    {
+        $user = $this->user('membership-check@example.test');
+        $token = $user->createToken('raven23-android')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', false);
+
+        $membershipId = $this->membership($user, 'administrator', ['dashboard.read']);
+
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', true);
+
+        // Checking eligibility never upgrades the normal Sanctum token or
+        // creates the separate ADMIN session used by the ADMIN application.
+        $this->assertDatabaseCount('admin_sessions', 0);
+        $this->assertDatabaseHas('admin_memberships', [
+            'id' => $membershipId,
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+
+        DB::table('admin_memberships')->where('id', $membershipId)->update(['status' => 'revoked']);
+
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', false);
+        $this->assertDatabaseCount('admin_sessions', 0);
+    }
+
+    public function test_owner_admin_access_requires_the_registered_owner_identity(): void
+    {
+        $owner = $this->user('owner-capability@example.test');
+        $this->membership($owner, 'owner');
+        $token = $owner->createToken('raven23-android')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', false);
+
+        DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $owner->id]);
+
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', true);
+
+        $other = $this->user('other-owner@example.test');
+        DB::table('admin_owner_registry')->where('id', 1)->update(['user_id' => $other->id]);
+
+        $this->withToken($token)->getJson('/api/v1/admin/access')
+            ->assertOk()
+            ->assertJsonPath('can_access_admin', false);
+        $this->assertDatabaseCount('admin_sessions', 0);
+    }
+
+    public function test_admin_access_probe_requires_an_authenticated_user_session(): void
+    {
+        $this->getJson('/api/v1/admin/access')->assertUnauthorized();
+    }
+
 }
