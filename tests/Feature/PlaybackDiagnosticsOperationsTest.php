@@ -390,7 +390,11 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             ->assertJsonPath('data.summary.reporting_accounts', 10)
             ->assertJsonPath('data.summary.report_count', 10)
             ->assertJsonPath('data.by_provider.0.provider_key', 'vidking')
-            ->assertJsonPath('data.by_provider.0.reporting_accounts', 10);
+            ->assertJsonPath('data.by_provider.0.reporting_accounts', 10)
+            ->assertJsonPath('data.by_media_type.0.media_type', 'tv')
+            ->assertJsonPath('data.by_media_type.0.reporting_accounts', 10)
+            ->assertJsonPath('data.by_network_class.0.network_class', 'wifi')
+            ->assertJsonPath('data.by_network_class.0.reporting_accounts', 10);
 
         $this->assertStringNotContainsString('user_hash', $response->getContent());
         $this->assertStringNotContainsString('aggregate-1@example.test', $response->getContent());

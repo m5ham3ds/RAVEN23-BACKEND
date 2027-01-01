@@ -28,6 +28,8 @@ class AdminPlaybackDiagnosticsController
             'summary' => null,
             'by_provider' => [],
             'by_failure_category' => [],
+            'by_media_type' => [],
+            'by_network_class' => [],
             'by_version' => [],
             'by_surface' => [],
             'by_platform' => [],
@@ -68,6 +70,8 @@ class AdminPlaybackDiagnosticsController
 
             $data['by_provider'] = $this->groupRows($base, ['provider_key']);
             $data['by_failure_category'] = $this->groupRows($base, ['failure_category']);
+            $data['by_media_type'] = $this->groupRows($base, ['media_type']);
+            $data['by_network_class'] = $this->groupRows($base, ['network_class']);
             $data['by_version'] = $this->groupRows($base, ['app_version', 'app_build', 'platform']);
             $data['by_surface'] = $this->groupRows($base, ['surface']);
             $data['by_platform'] = $this->groupRows($base, ['platform']);
