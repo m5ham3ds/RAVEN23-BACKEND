@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAnnouncementController;
 use App\Http\Controllers\Api\AdminBillingController;
+use App\Http\Controllers\Api\AdminPlaybackDiagnosticsController;
+use App\Http\Controllers\Api\PlaybackDiagnosticsController;
 use App\Http\Controllers\Api\AdminAppConfigController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminDevicesController;
@@ -83,6 +85,8 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
                 Route::get('/entitlements', [AdminBillingController::class, 'entitlements']);
                 Route::get('/subscription-events', [AdminBillingController::class, 'subscriptionEvents']);
             });
+            Route::get('/support/playback/overview', [AdminPlaybackDiagnosticsController::class, 'overview'])
+                ->middleware('admin.permission:support.playback.read');
             Route::get('/devices', [AdminDevicesController::class, 'index'])
                 ->middleware('admin.permission:devices.read');
             Route::post('/devices/{deviceId}/block', [AdminDevicesController::class, 'block'])
@@ -198,6 +202,10 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             ->middleware('throttle:60,1');
         Route::post('/user/media', [UserMediaController::class, 'store'])->middleware('throttle:12,1');
         Route::delete('/user/media/{media}', [UserMediaController::class, 'destroy'])->whereUuid('media')->middleware('throttle:12,1');
+        Route::post('/diagnostics/playback/consent', [PlaybackDiagnosticsController::class, 'consent'])
+            ->middleware('throttle:30,1');
+        Route::post('/diagnostics/playback', [PlaybackDiagnosticsController::class, 'ingest'])
+            ->middleware('throttle:120,1');
         Route::get('/user/entitlements', [EntitlementController::class, 'show']);
         Route::get('/user/announcements', [UserAnnouncementController::class, 'index']);
         Route::post('/user/announcements/{announcement}/read', [UserAnnouncementController::class, 'read'])->whereUuid('announcement');

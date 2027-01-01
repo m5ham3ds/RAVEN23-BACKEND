@@ -126,3 +126,7 @@ Schedule::command('notifications:push-subscriptions-prune')
 Schedule::command('queue-workers:prune')
     ->dailyAt('04:00')
     ->withoutOverlapping();
+
+Schedule::command('playback-diagnostics:prune')
+    ->dailyAt('04:20')
+    ->withoutOverlapping();
