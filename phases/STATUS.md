@@ -33,6 +33,23 @@ Specification and evidence: `phases/PHASE-36-ADMIN-BILLING-READ-API-2027-01-01.m
 
 ---
 
+## Current-main reconciliation — Phase37 Playback Diagnostics (IN_PROGRESS — audit/design only)
+
+**Backend documentation head at Phase37 opening:** `65af0bf54a1ffcac7039362c3c154bcd5cd9871c`.  
+**Phase36 accepted implementation SHA:** `1a34742360bb04821ff103e2a3a027a8553867a8`.
+
+The player currently emits sampled `stream_playback_report` and survey events to Mixpanel. The Backend does not currently ingest them; there is no player-diagnostics data model, authenticated ingest route, retention/purge policy, or aggregate ADMIN read endpoint. Existing queue-worker telemetry is not player telemetry.
+
+The Backend must not mirror legacy Mixpanel records. Phase37 starts by defining a new, opt-in, allow-listed first-party contract. The proposed consent preference is explicit, separate from Mixpanel, OFF by default and revocable. The proposed Admin permission is `support.playback.read`; it is not implemented yet. Admin responses must contain aggregates only, with small cohorts suppressed. No raw stream/subtitle URLs, content/channel IDs, account/device IDs, session tokens, credentials, stack traces or free-form feedback text.
+
+Phase36 remains accepted on its implementation SHA. The documentation-only current-main CI revalidation for Phase36 was running at Phase37 opening; it does not change the accepted implementation tuple:
+- Docker #1114 / Auth #736 / Pint #858 / Security #860 — all SUCCESS on `1a347423`.
+- Documentation-head Docker #1115 and Security #861 — pending at this report snapshot.
+
+See `PHASE-37-PLAYBACK-DIAGNOSTICS-INGEST-AND-ADMIN-AGGREGATES-2027-01-01.md` and `reports/PHASE-37-PLAYBACK-DIAGNOSTICS-BACKEND-INITIAL-AUDIT-2027-01-01.md`.
+
+---
+
 ## Historical current-main reconciliation — ADMIN System Health Phase35
 
 **Current Backend main:** `496a00f62105bfe18784602584495f402b7b3ea7`

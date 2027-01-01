@@ -1,7 +1,7 @@
 # مساحة مراحل تطوير RAVEN23 Backend
 
-> **Current main snapshot — 1 January 2027:** `1a34742360bb04821ff103e2a3a027a8553867a8` — Phase36 Billing & Finance API accepted on Backend CI.
-> **Current integrated ADMIN contracts:** protected `GET /api/v1/admin/system-health` (`system.health.read`) and five read-only `GET /api/v1/admin/billing/*` endpoints (`billing.read`). Billing API CI #1114/#736/#858/#860 — all SUCCESS. See `STATUS.md`, the Phase35 health report and `PHASE-36-ADMIN-BILLING-READ-API-2027-01-01.md`.
+> **Current main snapshot — 1 January 2027:** `65af0bf54a1ffcac7039362c3c154bcd5cd9871c` — Phase36 code/docs accepted; Phase37 privacy/data-contract audit opened.
+> **Current integrated ADMIN contracts:** protected System Health and read-only Billing & Finance remain accepted. Phase36 code SHA `1a34742360bb04821ff103e2a3a027a8553867a8` passed Docker #1114/Auth #736/Pint #858/Security #860. Phase37 has no runtime endpoints yet; see `PHASE-37-PLAYBACK-DIAGNOSTICS-INGEST-AND-ADMIN-AGGREGATES-2027-01-01.md`.
 
 > المستودع: m5ham3ds/RAVEN23-BACKEND  
 > الفرع الأساسي: main  
@@ -50,7 +50,17 @@
 
 راجع `STATUS.md` بوصفه سجل الحالة الحاكم؛ أضيفت إليه مقدمة Current-main reconciliation بتاريخ 1 يناير 2027، بينما تبقى الفقرات الأقدم أدلة تاريخية. D4 bounded RecentlyWatched pull أصبحت CI-ACCEPTED على SHA `63de2a07e94c907905bb7e341884f6bca6170876`؛ Docker #816 وSecurity #562 وAuthentication #438 وPint #560 نجحت على SHA نفسه، مع trusted-main signing وrollback. D1/D2/D3/D4 backend slices مقبولة؛ Phase12A الكلية تبقى IN_PROGRESS بسبب D5 device-wide barrier/manifest/delta وowner re-key/Firebase exchange المحجوبة بـD-054 وقرارات الهوية. 12B/12C/13B وعمليات Neon الحية تبقى HOLD/WAITING_EXTERNAL حتى الموافقات المحددة.
 
-`main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. Phase36 Billing & Finance API accepted on `1a34742360bb04821ff103e2a3a027a8553867a8`: dedicated `billing.read`, read-only wallet/transaction/Plus/event resources, per-currency integer accounting, all four Backend CI gates green. No payment provider, top-up, settlement, coupon, refund, auto-renewal or balance-write capability was introduced. See `PHASE-36-ADMIN-BILLING-READ-API-2027-01-01.md` and its report. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
+`main` هو الفرع التشغيلي الوحيد؛ branch listing الحالي يعيد main فقط. جميع اختبارات Feature/Integration/Auth موجودة على main. Phase36 Billing & Finance API accepted on `1a34742360bb04821ff103e2a3a027a8553867a8`: dedicated `billing.read`, read-only wallet/transaction/Plus/event resources, per-currency integer accounting, all four Backend implementation CI gates green. Phase37 is now IN_PROGRESS at source-audit/design only: no player diagnostics ingest model, route or Admin aggregate endpoint exists yet. New first-party ingest must have separate explicit opt-in, allow-listed fields, rate limits, idempotency, 30-day retention and aggregate-only Admin reads. No raw content IDs, URLs, sessions, credentials or free text. See `PHASE-37-PLAYBACK-DIAGNOSTICS-INGEST-AND-ADMIN-AGGREGATES-2027-01-01.md`. أزيلت workflows التي كانت تكتب على Render production؛ راجع `WORKFLOW_INVENTORY.md`.
+
+## Phase37 — Playback diagnostics ingestion and aggregate ADMIN contract (IN_PROGRESS — audit/design only)
+
+- The Backend currently has queue-worker operational telemetry, but no first-party player-diagnostic event table, user ingest route, retention policy for playback reports, or aggregate ADMIN endpoint.
+- Mixpanel events from the RAVEN23 player are not a trusted Backend support data source and must not be imported wholesale.
+- The proposed ingest endpoint is user-authenticated and requires an independently stored explicit user opt-in on the client. Consent OFF means no upload. Do not infer consent from login, Mixpanel state or a device registration.
+- Store only finite, typed, allow-listed metrics; reject unknown keys, arbitrary nested values, URLs, raw errors, identity and content identifiers. Enforce bounded batches, idempotency and per-account throttling.
+- Admin access is aggregate-only under a separate proposed `support.playback.read` permission. No event-level rows or ticket-like queue are to be exposed.
+- Draft retention is 30 days with a tested purge; low-volume cohorts are suppressed. These are acceptance requirements, not implemented policies yet.
+- See [Phase37 specification](PHASE-37-PLAYBACK-DIAGNOSTICS-INGEST-AND-ADMIN-AGGREGATES-2027-01-01.md) and [initial Backend audit report](reports/PHASE-37-PLAYBACK-DIAGNOSTICS-BACKEND-INITIAL-AUDIT-2027-01-01.md).
 
 ## قواعد هذا المجلد
 
