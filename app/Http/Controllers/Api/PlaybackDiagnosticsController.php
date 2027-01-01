@@ -141,7 +141,7 @@ class PlaybackDiagnosticsController
             'events.*.reason_code' => ['required', 'string', 'in:completed,user_exit,content_switch,route_disposed,startup_timeout,source_unavailable,network_unavailable,decode_failure,subtitle_unavailable,provider_unavailable,other,unknown'],
             'events.*.outcome' => ['required', 'string', 'in:completed,exited,failed,partial,unknown'],
             'events.*.network_class' => ['sometimes', 'nullable', 'string', 'in:wifi,cellular,ethernet,none,other,unknown'],
-            'events.*.startup_ms' => ['present', 'nullable', 'integer', 'min:0', 'max:600000'],
+            'events.*.startup_ms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:600000'],
             'events.*.watched_ms' => ['required', 'integer', 'min:0', 'max:86400000'],
             'events.*.buffering_ms' => ['required', 'integer', 'min:0', 'max:86400000'],
             'events.*.buffer_count' => ['required', 'integer', 'min:0', 'max:10000'],
@@ -157,6 +157,17 @@ class PlaybackDiagnosticsController
                 'success' => false,
                 'message' => 'Playback diagnostics are not configured.',
             ], 503)->header('Cache-Control', 'no-store');
+        }
+
+        $now = now('UTC');
+        foreach ($data['events'] as $event) {
+            $occurredAt = CarbonImmutable::parse($event['occurred_at']);
+            if (abs($occurredAt->getTimestamp() - $now->getTimestamp()) > 900) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'A diagnostic event timestamp is outside the accepted clock-skew window.',
+                ], 422)->header('Cache-Control', 'no-store');
+            }
         }
 
         $rateKey = 'playback-diagnostics:'.hash_hmac('sha256', $userId, $hashKey);
@@ -190,17 +201,9 @@ class PlaybackDiagnosticsController
         );
 
         $userHash = hash_hmac('sha256', $userId, $hashKey);
-        $now = now('UTC');
         $rows = [];
         foreach ($data['events'] as $event) {
             $occurredAt = CarbonImmutable::parse($event['occurred_at']);
-            if (abs($occurredAt->getTimestamp() - $now->getTimestamp()) > 900) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'A diagnostic event timestamp is outside the accepted clock-skew window.',
-                ], 422)->header('Cache-Control', 'no-store');
-            }
-
             $rows[] = [
                 'event_id' => strtolower((string) $event['event_id']),
                 'occurred_at' => $occurredAt,

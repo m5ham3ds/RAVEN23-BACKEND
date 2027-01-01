@@ -38,9 +38,13 @@ class AdminPlaybackDiagnosticsController
                 'COUNT(*) AS report_count, '
                 .'COUNT(DISTINCT user_hash) AS reporting_accounts, '
                 ."SUM(CASE WHEN failure_category = 'startup' THEN 1 ELSE 0 END) AS failed_start_count, "
-                ."SUM(CASE WHEN failure_category = 'player_error' THEN 1 ELSE 0 END) AS playback_error_count, "
+                .'SUM(CASE WHEN error_count > 0 THEN 1 ELSE 0 END) AS playback_error_count, '
                 ."SUM(CASE WHEN failure_category = 'buffering' THEN 1 ELSE 0 END) AS buffering_issue_count, "
-                ."SUM(CASE WHEN failure_category = 'slow_start' THEN 1 ELSE 0 END) AS slow_start_count, "
+                .'SUM(CASE WHEN startup_ms >= 10000 THEN 1 ELSE 0 END) AS slow_start_count, '
+                ."SUM(CASE WHEN failure_category = 'provider' THEN 1 ELSE 0 END) AS provider_issue_count, "
+                ."SUM(CASE WHEN failure_category = 'network' THEN 1 ELSE 0 END) AS network_issue_count, "
+                ."SUM(CASE WHEN failure_category = 'subtitles' THEN 1 ELSE 0 END) AS subtitle_issue_count, "
+                ."SUM(CASE WHEN failure_category = 'decoding' THEN 1 ELSE 0 END) AS decoding_issue_count, "
                 .'AVG(startup_ms) AS average_startup_ms, '
                 .'AVG(buffering_ms) AS average_buffering_ms, '
                 .'AVG(watched_ms) AS average_watched_ms',
@@ -53,6 +57,10 @@ class AdminPlaybackDiagnosticsController
                 'playback_error_count' => (int) ($summary->playback_error_count ?? 0),
                 'buffering_issue_count' => (int) ($summary->buffering_issue_count ?? 0),
                 'slow_start_count' => (int) ($summary->slow_start_count ?? 0),
+                'provider_issue_count' => (int) ($summary->provider_issue_count ?? 0),
+                'network_issue_count' => (int) ($summary->network_issue_count ?? 0),
+                'subtitle_issue_count' => (int) ($summary->subtitle_issue_count ?? 0),
+                'decoding_issue_count' => (int) ($summary->decoding_issue_count ?? 0),
                 'average_startup_ms' => $summary->average_startup_ms === null ? null : (int) round((float) $summary->average_startup_ms),
                 'average_buffering_ms' => $summary->average_buffering_ms === null ? null : (int) round((float) $summary->average_buffering_ms),
                 'average_watched_ms' => $summary->average_watched_ms === null ? null : (int) round((float) $summary->average_watched_ms),
