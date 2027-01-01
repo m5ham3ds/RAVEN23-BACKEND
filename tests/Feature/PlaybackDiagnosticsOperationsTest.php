@@ -64,7 +64,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
         return array_merge([
             'event_id' => $id,
             'user_hash' => $userHash,
-            'event_type' => 'playback_report',
+            'event_type' => 'playback_end',
             'media_type' => 'tv',
             'surface' => 'mobile',
             'provider_key' => 'vidking',
@@ -116,7 +116,8 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
         return [
             'schema_version' => 1,
             'event_id' => $eventId,
-            'event_type' => 'playback_report',
+            'occurred_at' => now('UTC')->toIso8601String(),
+            'event_type' => 'playback_end',
             'media_type' => 'tv',
             'surface' => 'tv',
             'provider_key' => 'vidking',
@@ -141,7 +142,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
         $event = $this->payload((string) Str::uuid());
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', ['events' => [$event]])
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,'events' => [$event]])
             ->assertForbidden()
             ->assertJsonPath('code', 'playback_diagnostics_consent_required');
 
@@ -150,7 +151,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             'consent_version' => 1,
         ])->assertOk()->assertJsonPath('data.enabled', true);
 
-        $this->withToken($token)->postJson('/api/v1/diagnostics/playback', [
+        $this->withToken($token)->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,
             'events' => [$event],
         ])->assertOk()->assertJsonPath('data.accepted', 1);
 
@@ -160,7 +161,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
         ])->assertOk()->assertJsonPath('data.enabled', false);
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', ['events' => [$this->payload((string) Str::uuid())]])
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,'events' => [$this->payload((string) Str::uuid())]])
             ->assertForbidden();
 
         $this->assertSame(1, DB::table('playback_diagnostic_events')->count());
@@ -177,7 +178,7 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             'consent_version' => 1,
         ])->assertForbidden();
 
-        $this->withToken($token)->postJson('/api/v1/diagnostics/playback', [
+        $this->withToken($token)->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,
             'events' => [$this->payload((string) Str::uuid())],
         ])->assertForbidden();
     }
@@ -195,12 +196,12 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
                 'X-RAVEN23-BUILD' => '105',
                 'X-RAVEN23-PLATFORM' => 'android_tv',
             ])
-            ->postJson('/api/v1/diagnostics/playback', ['events' => [$this->payload($eventId)]])
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,'events' => [$this->payload($eventId)]])
             ->assertOk()
             ->assertJsonPath('data.accepted', 1);
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', ['events' => [$this->payload($eventId)]])
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,'events' => [$this->payload($eventId)]])
             ->assertOk()
             ->assertJsonPath('data.accepted', 0)
             ->assertJsonPath('data.duplicates', 1);
@@ -213,13 +214,13 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
         $this->assertObjectNotHasProperty('user_id', $row);
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', [
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,
                 'events' => [$this->payload((string) Str::uuid(), ['tmdb_id' => '1399'])],
             ])
             ->assertUnprocessable();
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', [
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,
                 'events' => [$this->payload((string) Str::uuid(), ['watched_ms' => -1])],
             ])
             ->assertUnprocessable();
@@ -311,12 +312,12 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
         $token = $this->token($user);
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', [
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,
                 'events' => [$this->payload((string) Str::uuid())],
             ])->assertOk();
 
         $this->withToken($token)
-            ->postJson('/api/v1/diagnostics/playback', [
+            ->postJson('/api/v1/diagnostics/playback', ['schema_version' => 1,'schema_version' => 1,
                 'events' => [$this->payload((string) Str::uuid())],
             ])->assertStatus(429);
     }

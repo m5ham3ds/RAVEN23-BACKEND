@@ -25,10 +25,10 @@ return new class extends Migration
             $table->string('media_type', 16);
             $table->string('surface', 16);
             $table->string('provider_key', 32);
-            $table->string('failure_category', 24);
+            $table->string('failure_category', 24)->nullable();
             $table->string('reason_code', 24);
             $table->string('outcome', 16);
-            $table->string('network_class', 16);
+            $table->string('network_class', 16)->nullable();
             $table->unsignedInteger('startup_ms')->nullable();
             $table->unsignedInteger('watched_ms');
             $table->unsignedInteger('buffering_ms');
@@ -38,6 +38,7 @@ return new class extends Migration
             $table->string('app_version', 32);
             $table->string('app_build', 24);
             $table->string('platform', 16);
+            $table->timestamp('occurred_at');
             $table->timestamp('created_at');
 
             $table->index(['user_hash', 'created_at'], 'playback_diag_user_time_idx');

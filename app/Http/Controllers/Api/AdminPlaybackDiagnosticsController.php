@@ -101,7 +101,7 @@ class AdminPlaybackDiagnosticsController
                 'total_errors' => (int) ($row->total_errors ?? 0),
             ];
             foreach ($columns as $column) {
-                $result[$column] = (string) $row->{$column};
+                $result[$column] = $row->{$column} === null ? null : (string) $row->{$column};
             }
 
             return $result;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -109,7 +110,14 @@ class PlaybackDiagnosticsController
             ], 403)->header('Cache-Control', 'no-store');
         }
 
-        $allowedTopLevel = ['events'];
+        if (strlen($request->getContent()) > 16 * 1024) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The diagnostic batch exceeds the 16 KiB limit.',
+            ], 413)->header('Cache-Control', 'no-store');
+        }
+
+        $allowedTopLevel = ['schema_version', 'events'];
         if (array_diff(array_keys($request->all()), $allowedTopLevel) !== []) {
             return response()->json([
                 'success' => false,
@@ -119,18 +127,20 @@ class PlaybackDiagnosticsController
 
         $keys = implode(',', self::EVENT_KEYS);
         $data = $request->validate([
+            'schema_version' => ['required', 'integer', 'in:1'],
             'events' => ['required', 'array', 'min:1', 'max:'.(int) config('playback_diagnostics.max_batch_size', 10)],
             'events.*' => ['required', 'array:'.$keys],
             'events.*.schema_version' => ['required', 'integer', 'in:1'],
             'events.*.event_id' => ['required', 'uuid', 'distinct'],
-            'events.*.event_type' => ['required', 'string', 'in:playback_report'],
-            'events.*.media_type' => ['required', 'string', 'in:movie,tv,live_tv,other'],
+            'events.*.event_type' => ['required', 'string', 'in:playback_end,playback_failure,subtitle_failure,provider_health_result'],
+            'events.*.occurred_at' => ['required', 'date'],
+            'events.*.media_type' => ['required', 'string', 'in:movie,tv,anime,live_tv,other'],
             'events.*.surface' => ['required', 'string', 'in:mobile,tv,other'],
-            'events.*.provider_key' => ['required', 'string', 'in:vidking,flixhq,vidsrc,vidplay,other'],
-            'events.*.failure_category' => ['required', 'string', 'in:none,startup,player_error,buffering,slow_start,other'],
-            'events.*.reason_code' => ['required', 'string', 'in:user_exit,content_switch,route_disposed,other'],
-            'events.*.outcome' => ['required', 'string', 'in:completed,interrupted,failed,unknown'],
-            'events.*.network_class' => ['required', 'string', 'in:wifi,cellular,ethernet,other,unknown'],
+            'events.*.provider_key' => ['required', 'string', 'in:quickjs,stremio,vidking,web_embed,anime_site,live_tv,other,unknown'],
+            'events.*.failure_category' => ['sometimes', 'nullable', 'string', 'in:network,provider,startup,buffering,decoding,subtitles,configuration,other'],
+            'events.*.reason_code' => ['required', 'string', 'in:completed,user_exit,content_switch,route_disposed,startup_timeout,source_unavailable,network_unavailable,decode_failure,subtitle_unavailable,provider_unavailable,other,unknown'],
+            'events.*.outcome' => ['required', 'string', 'in:completed,exited,failed,partial,unknown'],
+            'events.*.network_class' => ['sometimes', 'nullable', 'string', 'in:wifi,cellular,ethernet,none,other,unknown'],
             'events.*.startup_ms' => ['present', 'nullable', 'integer', 'min:0', 'max:600000'],
             'events.*.watched_ms' => ['required', 'integer', 'min:0', 'max:86400000'],
             'events.*.buffering_ms' => ['required', 'integer', 'min:0', 'max:86400000'],
@@ -183,17 +193,26 @@ class PlaybackDiagnosticsController
         $now = now('UTC');
         $rows = [];
         foreach ($data['events'] as $event) {
+            $occurredAt = CarbonImmutable::parse($event['occurred_at']);
+            if (abs($occurredAt->getTimestamp() - $now->getTimestamp()) > 900) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'A diagnostic event timestamp is outside the accepted clock-skew window.',
+                ], 422)->header('Cache-Control', 'no-store');
+            }
+
             $rows[] = [
                 'event_id' => strtolower((string) $event['event_id']),
+                'occurred_at' => $occurredAt,
                 'user_hash' => $userHash,
                 'event_type' => $event['event_type'],
                 'media_type' => $event['media_type'],
                 'surface' => $event['surface'],
                 'provider_key' => $event['provider_key'],
-                'failure_category' => $event['failure_category'],
+                'failure_category' => $event['failure_category'] ?? null,
                 'reason_code' => $event['reason_code'],
                 'outcome' => $event['outcome'],
-                'network_class' => $event['network_class'],
+                'network_class' => $event['network_class'] ?? null,
                 'startup_ms' => $event['startup_ms'],
                 'watched_ms' => $event['watched_ms'],
                 'buffering_ms' => $event['buffering_ms'],
