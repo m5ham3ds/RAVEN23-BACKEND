@@ -34,7 +34,7 @@ class AdminBillingController
 
         $transactions = DB::table('wallet_transactions as transaction')
             ->join('user_wallets as wallet', 'wallet.id', '=', 'transaction.wallet_id')
-            ->selectRaw('wallet.currency, COUNT(*) AS transaction_count, COALESCE(SUM(CASE WHEN transaction.amount_cents > 0 THEN transaction.amount_cents ELSE 0 END), 0) AS credited_cents, COALESCE(SUM(CASE WHEN transaction.amount_cents < 0 THEN -transaction.amount_cents ELSE 0 END), 0) AS debited_cents')
+            ->selectRaw('wallet.currency, COUNT(*) AS transaction_count, COALESCE(SUM(CASE WHEN "transaction".amount_cents > 0 THEN "transaction".amount_cents ELSE 0 END), 0) AS credited_cents, COALESCE(SUM(CASE WHEN "transaction".amount_cents < 0 THEN -"transaction".amount_cents ELSE 0 END), 0) AS debited_cents')
             ->groupBy('wallet.currency')
             ->orderBy('wallet.currency')
             ->get()
@@ -168,7 +168,7 @@ class AdminBillingController
             $query->where(function ($where) use ($pattern): void {
                 $where->whereRaw('LOWER(users.name) LIKE ?', [$pattern])
                     ->orWhereRaw('LOWER(users.email) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(transaction.reference) LIKE ?', [$pattern]);
+                    ->orWhereRaw('LOWER("transaction".reference) LIKE ?', [$pattern]);
             });
         }
 

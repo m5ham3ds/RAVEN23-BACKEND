@@ -121,7 +121,6 @@ final class AdminBillingOperationsTest extends TestCase
             ->assertUnauthorized();
 
         $financeToken = $this->adminToken(['billing.read']);
-        $this->withoutExceptionHandling();
         $this->withToken($financeToken)
             ->getJson('/api/v1/admin/billing/overview')
             ->assertOk()
@@ -188,7 +187,6 @@ final class AdminBillingOperationsTest extends TestCase
         );
 
         $token = $this->adminToken(['billing.read']);
-        $this->withoutExceptionHandling();
         $response = $this->withToken($token)
             ->getJson('/api/v1/admin/billing/overview')
             ->assertOk();
