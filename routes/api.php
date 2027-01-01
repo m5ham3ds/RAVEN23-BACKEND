@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountStateSyncController;
 use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAnnouncementController;
+use App\Http\Controllers\Api\AdminBillingController;
 use App\Http\Controllers\Api\AdminAppConfigController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminDevicesController;
@@ -75,6 +76,13 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
                 ->middleware('admin.permission:dashboard.read');
             Route::get('/system-health', [AdminOperationsController::class, 'systemHealth'])
                 ->middleware('admin.permission:system.health.read');
+            Route::prefix('billing')->middleware('admin.permission:billing.read')->group(function (): void {
+                Route::get('/overview', [AdminBillingController::class, 'overview']);
+                Route::get('/wallets', [AdminBillingController::class, 'wallets']);
+                Route::get('/transactions', [AdminBillingController::class, 'transactions']);
+                Route::get('/entitlements', [AdminBillingController::class, 'entitlements']);
+                Route::get('/subscription-events', [AdminBillingController::class, 'subscriptionEvents']);
+            });
             Route::get('/devices', [AdminDevicesController::class, 'index'])
                 ->middleware('admin.permission:devices.read');
             Route::post('/devices/{deviceId}/block', [AdminDevicesController::class, 'block'])

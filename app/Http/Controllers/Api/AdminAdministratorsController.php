@@ -14,6 +14,7 @@ class AdminAdministratorsController extends Controller
     private const PERMISSIONS = [
         'dashboard.read',
         'system.health.read',
+        'billing.read',
         'users.read',
         'users.suspend',
         'users.restore',
