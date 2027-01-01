@@ -228,7 +228,6 @@ final class PlaybackDiagnosticsOperationsTest extends TestCase
             ->assertUnprocessable();
     }
 
-
     public function test_client_v1_enums_and_occurred_at_are_accepted_and_persisted(): void
     {
         $user = $this->user('client-v1@example.test');
