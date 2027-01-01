@@ -210,6 +210,36 @@ class AppServiceProvider extends ServiceProvider
             return $limits;
         });
 
+        RateLimiter::for('support-ticket-create', function (Request $request) use ($limit, $ipFingerprint, $fingerprint): array {
+            $limits = [
+                $limit('support-ticket-create:'.$ipFingerprint($request), 12),
+            ];
+
+            if ($request->user()) {
+                $limits[] = $limit(
+                    'support-ticket-create:'.$fingerprint('user', (string) $request->user()->getAuthIdentifier()),
+                    (int) config('support_tickets.create_limit_per_minute', 3),
+                );
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('support-ticket-reply', function (Request $request) use ($limit, $ipFingerprint, $fingerprint): array {
+            $limits = [
+                $limit('support-ticket-reply:'.$ipFingerprint($request), 40),
+            ];
+
+            if ($request->user()) {
+                $limits[] = $limit(
+                    'support-ticket-reply:'.$fingerprint('user', (string) $request->user()->getAuthIdentifier()),
+                    (int) config('support_tickets.reply_limit_per_minute', 15),
+                );
+            }
+
+            return $limits;
+        });
+
         RateLimiter::for('auth-device-management', function (Request $request) use ($limit, $ipFingerprint, $fingerprint): array {
             $perMinute = (int) config('security.rate_limits.device_management_per_minute', 30);
             $limits = [$limit('device-management:'.$ipFingerprint($request), $perMinute)];

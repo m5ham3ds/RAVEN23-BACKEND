@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AdminAdministratorsController;
 use App\Http\Controllers\Api\AdminAnnouncementController;
 use App\Http\Controllers\Api\AdminBillingController;
 use App\Http\Controllers\Api\AdminPlaybackDiagnosticsController;
+use App\Http\Controllers\Api\AdminSupportTicketController;
 use App\Http\Controllers\Api\PlaybackDiagnosticsController;
 use App\Http\Controllers\Api\AdminAppConfigController;
 use App\Http\Controllers\Api\AdminAuthController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Api\InternalSchedulerController;
 use App\Http\Controllers\Api\PlaylistSharingController;
 use App\Http\Controllers\Api\PlaylistSyncController;
 use App\Http\Controllers\Api\PreferenceSyncController;
+use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\PublicMediaController;
 use App\Http\Controllers\Api\PublicSubtitleController;
 use App\Http\Controllers\Api\PushSubscriptionController;
@@ -87,6 +89,17 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             });
             Route::get('/support/playback/overview', [AdminPlaybackDiagnosticsController::class, 'overview'])
                 ->middleware('admin.permission:support.playback.read');
+            Route::get('/support/tickets', [AdminSupportTicketController::class, 'index'])
+                ->middleware('admin.permission:support.tickets.read');
+            Route::get('/support/tickets/{ticket}', [AdminSupportTicketController::class, 'show'])
+                ->whereUuid('ticket')
+                ->middleware('admin.permission:support.tickets.read');
+            Route::post('/support/tickets/{ticket}/messages', [AdminSupportTicketController::class, 'reply'])
+                ->whereUuid('ticket')
+                ->middleware(['admin.permission:support.tickets.reply', 'throttle:12,1']);
+            Route::patch('/support/tickets/{ticket}/status', [AdminSupportTicketController::class, 'updateStatus'])
+                ->whereUuid('ticket')
+                ->middleware('admin.permission:support.tickets.manage');
             Route::get('/devices', [AdminDevicesController::class, 'index'])
                 ->middleware('admin.permission:devices.read');
             Route::post('/devices/{deviceId}/block', [AdminDevicesController::class, 'block'])
@@ -202,6 +215,15 @@ Route::prefix('v1')->middleware('platform.available')->group(function (): void {
             ->middleware('throttle:60,1');
         Route::post('/user/media', [UserMediaController::class, 'store'])->middleware('throttle:12,1');
         Route::delete('/user/media/{media}', [UserMediaController::class, 'destroy'])->whereUuid('media')->middleware('throttle:12,1');
+        Route::get('/support/tickets', [SupportTicketController::class, 'index']);
+        Route::post('/support/tickets', [SupportTicketController::class, 'store'])
+            ->middleware('throttle:support-ticket-create');
+        Route::get('/support/tickets/{ticket}', [SupportTicketController::class, 'show'])
+            ->whereUuid('ticket');
+        Route::post('/support/tickets/{ticket}/messages', [SupportTicketController::class, 'reply'])
+            ->whereUuid('ticket')
+            ->middleware('throttle:support-ticket-reply');
+
         Route::post('/diagnostics/playback/consent', [PlaybackDiagnosticsController::class, 'consent'])
             ->middleware('throttle:30,1');
         Route::post('/diagnostics/playback', [PlaybackDiagnosticsController::class, 'ingest'])

@@ -16,6 +16,9 @@ class AdminAdministratorsController extends Controller
         'system.health.read',
         'billing.read',
         'support.playback.read',
+        'support.tickets.read',
+        'support.tickets.reply',
+        'support.tickets.manage',
         'users.read',
         'users.suspend',
         'users.restore',
@@ -87,7 +90,7 @@ class AdminAdministratorsController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email:rfc', 'max:230'],
-            'permissions' => ['required', 'array', 'max:33'],
+            'permissions' => ['required', 'array', 'max:36'],
             'permissions.*' => ['required', 'string', 'distinct'],
         ]);
 
@@ -174,7 +177,7 @@ class AdminAdministratorsController extends Controller
     public function updatePermissions(Request $request, int $administrator): JsonResponse
     {
         $data = $request->validate([
-            'permissions' => ['required', 'array', 'max:33'],
+            'permissions' => ['required', 'array', 'max:36'],
             'permissions.*' => ['required', 'string', 'distinct'],
         ]);
         $permissions = array_values(array_unique($data['permissions']));

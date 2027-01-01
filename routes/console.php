@@ -131,3 +131,8 @@ Schedule::command('playback-diagnostics:prune')
     ->dailyAt('04:20')
     ->timezone('UTC')
     ->withoutOverlapping();
+
+Schedule::command('support-tickets:prune')
+    ->dailyAt('04:30')
+    ->timezone('UTC')
+    ->withoutOverlapping();
