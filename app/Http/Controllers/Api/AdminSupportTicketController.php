@@ -121,6 +121,19 @@ class AdminSupportTicketController
                 'last_message_at' => $now,
                 'updated_at' => $now,
             ]);
+            DB::table('admin_announcements')->insert([
+                'id' => (string) Str::uuid(),
+                'user_id' => (int) $record->user_id,
+                'created_by_membership_id' => $membership->id,
+                'title' => 'New reply to your RAVEN23 support request / رد جديد على طلب الدعم',
+                'body' => 'RAVEN23 Support replied to request RV-'.strtoupper(substr(str_replace('-', '', (string) $ticket), -8)).'. Open Contact Support in your account to read the response. / رد فريق الدعم على طلبك. افتح صفحة الدعم في حسابك لقراءة الرد.',
+                'category' => 'info',
+                'status' => 'published',
+                'published_at' => $now,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
             DB::table('admin_audit_logs')->insert([
                 'id' => (string) Str::uuid(),
                 'actor_membership_id' => $membership->id,
