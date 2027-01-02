@@ -185,6 +185,10 @@ final class SupportTicketsTest extends TestCase
         $this->assertStringContainsString('support request', strtolower((string) $notice->title));
         $this->assertStringContainsString('RV-', (string) $notice->body);
         $this->assertStringNotContainsString($privateReply, (string) $notice->body);
+        $auditMetadata = (string) DB::table('admin_audit_logs')
+            ->where('event', 'admin.support.ticket.replied')
+            ->value('metadata');
+        $this->assertStringNotContainsString($privateReply, $auditMetadata);
         $this->assertDatabaseHas('admin_announcements', [
             'id' => $notice->id,
             'user_id' => $owner->id,
@@ -206,7 +210,8 @@ final class SupportTicketsTest extends TestCase
 
     public function test_admin_reply_and_user_reply_drive_waiting_user_and_in_progress_states(): void
     {
-        $userToken = $this->userToken($this->user('reply-owner@example.test'));
+        $owner = $this->user('reply-owner@example.test');
+        $userToken = $this->userToken($owner);
         $ticketId = $this->createTicket($userToken);
         $replyToken = $this->adminToken(['support.tickets.reply']);
 
@@ -221,6 +226,14 @@ final class SupportTicketsTest extends TestCase
         $this->withToken($manager)->patchJson('/api/v1/admin/support/tickets/'.$ticketId.'/status', [
             'status' => 'closed',
         ])->assertOk()->assertJsonPath('data.status', 'closed');
+        $ownerNoticeCount = DB::table('admin_announcements')->where('user_id', $owner->id)->count();
+        $this->withToken($replyToken)->postJson('/api/v1/admin/support/tickets/'.$ticketId.'/messages', [
+            'message' => 'A closed ticket cannot publish a new support notice.',
+        ])->assertStatus(409)->assertJsonPath('code', 'support_ticket_not_replyable');
+        $this->assertSame(
+            $ownerNoticeCount,
+            DB::table('admin_announcements')->where('user_id', $owner->id)->count(),
+        );
         $this->withToken($userToken)->postJson('/api/v1/support/tickets/'.$ticketId.'/messages', [
             'message' => 'This reply must be rejected after closure.',
         ])->assertStatus(409)->assertJsonPath('code', 'support_ticket_not_replyable');
