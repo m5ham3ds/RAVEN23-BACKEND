@@ -295,6 +295,4 @@ final class SupportTicketsTest extends TestCase
             'message' => 'This follow-up should hit the user reply limit.',
         ])->assertStatus(429);
     }
-
-
 }
