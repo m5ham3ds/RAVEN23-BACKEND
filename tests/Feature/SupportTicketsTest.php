@@ -161,6 +161,49 @@ final class SupportTicketsTest extends TestCase
         $this->assertStringNotContainsString('Our support team is looking into this report.', $metadata);
     }
 
+    public function test_admin_reply_publishes_a_private_in_app_notice_for_only_the_ticket_owner(): void
+    {
+        $owner = $this->user('reply-alert-owner@example.test');
+        $other = $this->user('reply-alert-other@example.test');
+        $ownerToken = $this->userToken($owner);
+        $otherToken = $this->userToken($other);
+        $ticketId = $this->createTicket($ownerToken);
+        $privateReply = 'Internal troubleshooting detail must remain in the private ticket thread.';
+        $replyToken = $this->adminToken(['support.tickets.reply']);
+
+        $this->withToken($replyToken)->postJson('/api/v1/admin/support/tickets/'.$ticketId.'/messages', [
+            'message' => $privateReply,
+        ])->assertOk()->assertJsonPath('data.status', 'waiting_user');
+
+        $notice = DB::table('admin_announcements')
+            ->where('user_id', $owner->id)
+            ->where('category', 'info')
+            ->where('status', 'published')
+            ->first();
+
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString('support request', strtolower((string) $notice->title));
+        $this->assertStringContainsString('RV-', (string) $notice->body);
+        $this->assertStringNotContainsString($privateReply, (string) $notice->body);
+        $this->assertDatabaseHas('admin_announcements', [
+            'id' => $notice->id,
+            'user_id' => $owner->id,
+            'status' => 'published',
+            'category' => 'info',
+        ]);
+
+        Auth::forgetGuards();
+        $this->withToken($ownerToken)->getJson('/api/v1/user/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $notice->id)
+            ->assertJsonPath('data.items.0.read_at', null);
+
+        Auth::forgetGuards();
+        $this->withToken($otherToken)->getJson('/api/v1/user/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.items', []);
+    }
+
     public function test_admin_reply_and_user_reply_drive_waiting_user_and_in_progress_states(): void
     {
         $userToken = $this->userToken($this->user('reply-owner@example.test'));
