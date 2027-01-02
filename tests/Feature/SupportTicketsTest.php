@@ -208,6 +208,62 @@ final class SupportTicketsTest extends TestCase
             ->assertJsonPath('data.items', []);
     }
 
+    public function test_admin_status_change_publishes_a_private_in_app_notice_for_only_the_ticket_owner(): void
+    {
+        $owner = $this->user('status-alert-owner@example.test');
+        $other = $this->user('status-alert-other@example.test');
+        $ownerToken = $this->userToken($owner);
+        $otherToken = $this->userToken($other);
+        $ticketId = $this->createTicket($ownerToken);
+        $manager = $this->adminToken(['support.tickets.manage']);
+
+        $this->withToken($manager)->patchJson('/api/v1/admin/support/tickets/'.$ticketId.'/status', [
+            'status' => 'in_progress',
+        ])->assertOk()->assertJsonPath('data.status', 'in_progress');
+
+        $notice = DB::table('admin_announcements')
+            ->where('user_id', $owner->id)
+            ->where('category', 'info')
+            ->where('status', 'published')
+            ->first();
+
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString('support request status changed', strtolower((string) $notice->title));
+        $this->assertStringContainsString('RV-', (string) $notice->body);
+        $this->assertStringContainsString('in progress', strtolower((string) $notice->body));
+        $this->assertStringNotContainsString($owner->email, (string) $notice->body);
+        $this->assertDatabaseHas('admin_announcements', [
+            'id' => $notice->id,
+            'user_id' => $owner->id,
+            'created_by_membership_id' => DB::table('admin_memberships')
+                ->where('role', 'administrator')
+                ->where('status', 'active')
+                ->value('id'),
+            'status' => 'published',
+            'category' => 'info',
+        ]);
+
+        Auth::forgetGuards();
+        $this->withToken($ownerToken)->getJson('/api/v1/user/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $notice->id)
+            ->assertJsonPath('data.items.0.read_at', null);
+
+        Auth::forgetGuards();
+        $this->withToken($otherToken)->getJson('/api/v1/user/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.items', []);
+
+        $noticeCount = DB::table('admin_announcements')->where('user_id', $owner->id)->count();
+        $this->withToken($manager)->patchJson('/api/v1/admin/support/tickets/'.$ticketId.'/status', [
+            'status' => 'in_progress',
+        ])->assertUnprocessable()->assertJsonPath('code', 'support_ticket_invalid_transition');
+        $this->assertSame(
+            $noticeCount,
+            DB::table('admin_announcements')->where('user_id', $owner->id)->count(),
+        );
+    }
+
     public function test_admin_reply_and_user_reply_drive_waiting_user_and_in_progress_states(): void
     {
         $owner = $this->user('reply-owner@example.test');
