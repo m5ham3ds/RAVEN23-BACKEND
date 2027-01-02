@@ -96,6 +96,13 @@ historical_only = {
  "database/migrations/2026_12_26_000030_create_admin_operational_tables.php":1,
  "tests/Feature/AdminAuthenticationTest.php":1,
  "tests/Feature/AdminOperationsTest.php":1,
+ "app/Http/Controllers/Api/SupportTicketController.php":1,
+ "app/Http/Controllers/Api/AdminSupportTicketController.php":1,
+ "app/Console/Commands/PruneSupportTickets.php":1,
+ "database/migrations/2027_01_02_000039_create_support_ticket_tables.php":1,
+ "config/support_tickets.php":1,
+ "tests/Feature/SupportTicketsTest.php":1,
+ "tests/Feature/SupportTicketRetentionTest.php":1,
 }
 for relative_path, expected_count in historical_only.items():
  count=source.count(relative_path)
