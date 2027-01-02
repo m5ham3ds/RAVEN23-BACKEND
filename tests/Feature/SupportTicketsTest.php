@@ -211,4 +211,90 @@ final class SupportTicketsTest extends TestCase
             'message' => str_repeat('A', 9000),
         ])->assertStatus(413)->assertJsonPath('code', 'support_ticket_payload_too_large');
     }
+
+    public function test_user_ticket_list_is_paginated_and_creation_rate_limit_is_enforced(): void
+    {
+        config(['support_tickets.create_limit_per_minute' => 2]);
+        $token = $this->userToken($this->user('pagination-support@example.test'));
+
+        for ($index = 1; $index <= 2; $index++) {
+            Auth::forgetGuards();
+            $this->withToken($token)->postJson('/api/v1/support/tickets', [
+                'category' => 'other',
+                'subject' => 'Pagination ticket '.$index,
+                'message' => 'Please help with the request number '.$index.'.',
+            ])->assertCreated();
+        }
+
+        Auth::forgetGuards();
+        $firstPage = $this->withToken($token)
+            ->getJson('/api/v1/support/tickets?per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.pagination.current_page', 1)
+            ->assertJsonPath('data.pagination.per_page', 1)
+            ->assertJsonPath('data.pagination.total', 2)
+            ->assertJsonPath('data.pagination.last_page', 2);
+        $this->assertCount(1, $firstPage->json('data.items'));
+
+        Auth::forgetGuards();
+        $secondPage = $this->withToken($token)
+            ->getJson('/api/v1/support/tickets?per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonPath('data.pagination.current_page', 2);
+        $this->assertCount(1, $secondPage->json('data.items'));
+
+        Auth::forgetGuards();
+        $this->withToken($token)->postJson('/api/v1/support/tickets', [
+            'category' => 'other',
+            'subject' => 'Rate limited ticket',
+            'message' => 'This request should hit the user creation limit.',
+        ])->assertStatus(429);
+    }
+
+    public function test_user_ticket_message_history_is_paginated_and_reply_rate_limit_is_enforced(): void
+    {
+        config([
+            'support_tickets.reply_limit_per_minute' => 2,
+            'support_tickets.message_page_size' => 2,
+        ]);
+        $user = $this->user('message-pagination@example.test');
+        $token = $this->userToken($user);
+        $ticketId = $this->createTicket($token);
+
+        for ($index = 1; $index <= 3; $index++) {
+            DB::table('support_ticket_messages')->insert([
+                'id' => (string) Str::uuid(),
+                'ticket_id' => $ticketId,
+                'sender_type' => 'user',
+                'sender_user_id' => $user->id,
+                'sender_admin_membership_id' => null,
+                'body' => 'Historical pagination fixture '.$index.'.',
+                'created_at' => now()->addSeconds($index),
+                'updated_at' => now()->addSeconds($index),
+            ]);
+        }
+
+        Auth::forgetGuards();
+        $page = $this->withToken($token)
+            ->getJson('/api/v1/support/tickets/'.$ticketId.'?message_page=2')
+            ->assertOk()
+            ->assertJsonPath('data.messages_pagination.current_page', 2)
+            ->assertJsonPath('data.messages_pagination.per_page', 2)
+            ->assertJsonPath('data.messages_pagination.total', 4);
+        $this->assertCount(2, $page->json('data.messages'));
+
+        for ($index = 1; $index <= 2; $index++) {
+            Auth::forgetGuards();
+            $this->withToken($token)->postJson('/api/v1/support/tickets/'.$ticketId.'/messages', [
+                'message' => 'Follow-up message number '.$index.'.',
+            ])->assertOk();
+        }
+
+        Auth::forgetGuards();
+        $this->withToken($token)->postJson('/api/v1/support/tickets/'.$ticketId.'/messages', [
+            'message' => 'This follow-up should hit the user reply limit.',
+        ])->assertStatus(429);
+    }
+
+
 }
