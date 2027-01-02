@@ -199,6 +199,27 @@ class AdminSupportTicketController
                 'ip_fingerprint' => hash_hmac('sha256', 'ip:'.(string) ($request->ip() ?: 'unknown'), (string) config('app.key')),
                 'created_at' => $now,
             ]);
+            $statusLabels = [
+                'in_progress' => ['in progress / قيد المعالجة', 'قيد المعالجة'],
+                'waiting_user' => ['waiting for you / بانتظارك', 'بانتظارك'],
+                'resolved' => ['resolved / تم الحل', 'تم الحل'],
+                'closed' => ['closed / مغلقة', 'مغلقة'],
+            ];
+            [$statusLabel, $statusArabic] = $statusLabels[$targetStatus];
+            $reference = 'RV-'.strtoupper(substr(str_replace('-', '', (string) $ticket), -8));
+            DB::table('admin_announcements')->insert([
+                'id' => (string) Str::uuid(),
+                'user_id' => (int) $record->user_id,
+                'created_by_membership_id' => $membership->id,
+                'title' => 'Your RAVEN23 support request status changed / تم تحديث حالة طلب الدعم',
+                'body' => 'RAVEN23 Support updated request '.$reference.'. Status: '.$statusLabel.'. Open Contact Support in your account for details. / حدّث فريق الدعم حالة طلبك إلى '.$statusArabic.'. افتح صفحة الدعم في حسابك لمعرفة التفاصيل.',
+                'category' => 'info',
+                'status' => 'published',
+                'published_at' => $now,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
 
             return ['result' => 'updated'];
         });
